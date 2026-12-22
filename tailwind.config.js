@@ -2,8 +2,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"DM Sans"', 'sans-serif'],
-        mono: ['"DM Mono"', 'monospace'],
+        sans: ['"Inter"', "sans-serif"],
+        mono: ['"DM Mono"', "monospace"],
       },
       animation: {
         fadeUp: "fadeUp 0.4s ease both",

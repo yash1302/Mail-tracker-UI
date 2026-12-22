@@ -8,7 +8,6 @@ const AuthLayout = ({ children, onBack }) => (
       minHeight: "100vh",
       display: "grid",
       gridTemplateColumns: "1fr 1fr",
-      fontFamily: "DM Sans,sans-serif",
     }}
   >
     {/* Left panel – branding */}
@@ -277,7 +276,6 @@ const AuthLayout = ({ children, onBack }) => (
           color: "#94a3b8",
           fontSize: 13,
           fontWeight: 500,
-          fontFamily: "DM Sans,sans-serif",
           transition: "color 0.15s",
         }}
         onMouseEnter={(e) => (e.currentTarget.style.color = "#374151")}

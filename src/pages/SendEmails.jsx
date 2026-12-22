@@ -1,6 +1,7 @@
 import { useState, useContext } from "react";
-import { FiEdit3, FiInbox } from "react-icons/fi";
+import { FiClock, FiEdit3, FiInbox } from "react-icons/fi";
 import ComposeEmail from "../components/email/compose email/ComposeEmail.jsx";
+import ScheduledEmailsCard from "../components/email/scheduled email/ScheduledEmailsCard.jsx";
 import SentEmailsCard from "../components/email/sent email/SentEmailsCard.jsx";
 import { userContext } from "../context/userContext.js";
 
@@ -13,6 +14,7 @@ const SendEmails = () => {
       <div className="flex border-b-2 border-slate-100 mb-[20px]">
         {[
           ["compose", "Compose Email", <FiEdit3 size={14} />],
+          ["scheduled", "Scheduled", <FiClock size={14} />],
           ["sent", "Conversations", <FiInbox size={14} />],
         ].map(([key, label, icon]) => (
           <button
@@ -31,6 +33,7 @@ const SendEmails = () => {
       </div>
       <div className="flex-1 overflow-y-hidden">
         {tab === "compose" && <ComposeEmail demoMode={demoMode} />}
+        {tab === "scheduled" && <ScheduledEmailsCard />}
         {tab === "sent" && (
           <SentEmailsCard setTab={setTab} demoMode={demoMode} />
         )}

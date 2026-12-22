@@ -252,3 +252,44 @@ export const generateAIReplyApi = async (emailData) => {
     throw error?.response?.data?.message || "Failed to generate AI reply";
   }
 };
+
+export const scheduleEmailApi = async (formData) => {
+  try {
+    const response = await axiosclient.post(apiConfig.SCHEDULE, formData);
+    return response.data;
+  } catch (error) {
+    throw error?.response?.data?.message || "Failed to schedule email";
+  }
+};
+
+export const getScheduledEmailsApi = async (params) => {
+  try {
+    const response = await axiosclient.get(apiConfig.SCHEDULE, { params });
+    return response.data;
+  } catch (error) {
+    throw error?.response?.data?.message || "Failed to fetch scheduled emails";
+  }
+};
+
+export const updateScheduledEmailApi = async (scheduledEmailId, formData) => {
+  try {
+    const response = await axiosclient.put(
+      `${apiConfig.SCHEDULE}/${scheduledEmailId}`,
+      formData,
+    );
+    return response.data;
+  } catch (error) {
+    throw error?.response?.data?.message || "Failed to update scheduled email";
+  }
+};
+
+export const cancelScheduledEmailApi = async (scheduledEmailId) => {
+  try {
+    const response = await axiosclient.patch(
+      `${apiConfig.SCHEDULE}/${scheduledEmailId}/cancel`,
+    );
+    return response.data;
+  } catch (error) {
+    throw error?.response?.data?.message || "Failed to cancel scheduled email";
+  }
+};
