@@ -88,9 +88,9 @@ const DemoConversionToast = ({
 
       <div style={{ padding: "16px" }}>
         <p style={{ fontSize: 13, color: "#334155", lineHeight: 1.6, margin: "0 0 14px" }}>
-          This was sample data — sign up free to connect your own Gmail and
-          start tracking real applications. Takes about 10 seconds, same
-          Google account.
+          This was sample data. Sign up free to connect your own Gmail and
+          start tracking real applications; it takes about 10 seconds with
+          the same Google account.
         </p>
 
         <button

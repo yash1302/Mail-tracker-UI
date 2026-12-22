@@ -53,16 +53,19 @@ export const deleteGmailAccount = async (gmailAccountId) => {
   }
 };
 
+export const toApiError = (error, fallback) => {
+  const apiError = new Error(error?.response?.data?.message || fallback);
+  apiError.status = error?.response?.status;
+  apiError.details = error?.response?.data?.details;
+  return apiError;
+};
+
 export const sendEmail = async (emailData) => {
   try {
-    const response = await axiosclient.post(SEND_MAIL, emailData, {
-      headers: {
-        "Content-Type": "application/form-data",
-      },
-    });
+    const response = await axiosclient.post(SEND_MAIL, emailData);
     return response.data;
   } catch (error) {
-    throw error.response.data.message;
+    throw toApiError(error, "Failed to send email");
   }
 };
 
@@ -258,7 +261,7 @@ export const scheduleEmailApi = async (formData) => {
     const response = await axiosclient.post(apiConfig.SCHEDULE, formData);
     return response.data;
   } catch (error) {
-    throw error?.response?.data?.message || "Failed to schedule email";
+    throw toApiError(error, "Failed to schedule email");
   }
 };
 
@@ -279,7 +282,7 @@ export const updateScheduledEmailApi = async (scheduledEmailId, formData) => {
     );
     return response.data;
   } catch (error) {
-    throw error?.response?.data?.message || "Failed to update scheduled email";
+    throw toApiError(error, "Failed to update scheduled email");
   }
 };
 
@@ -291,5 +294,82 @@ export const cancelScheduledEmailApi = async (scheduledEmailId) => {
     return response.data;
   } catch (error) {
     throw error?.response?.data?.message || "Failed to cancel scheduled email";
+  }
+};
+
+export const validatePersonalizationApi = async (payload) => {
+  try {
+    const response = await axiosclient.post(apiConfig.PERSONALIZE_VALIDATE, payload);
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, "Failed to check personalization");
+  }
+};
+
+export const previewPersonalizationApi = async (payload) => {
+  try {
+    const response = await axiosclient.post(apiConfig.PERSONALIZE_PREVIEW, payload);
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, "Failed to load preview");
+  }
+};
+
+export const parseSheetApi = async ({ file, emailColumn, subject, body }) => {
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    emailColumn && formData.append("emailColumn", emailColumn);
+    subject && formData.append("subject", subject);
+    body && formData.append("body", body);
+    const response = await axiosclient.post(apiConfig.PARSE_SHEET, formData);
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, "Failed to read the sheet");
+  }
+};
+
+export const getContactsApi = async (params) => {
+  try {
+    const response = await axiosclient.get(apiConfig.CONTACTS, { params });
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, "Failed to fetch contacts");
+  }
+};
+
+export const createContactApi = async (contact) => {
+  try {
+    const response = await axiosclient.post(apiConfig.CONTACTS, contact);
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, "Failed to create contact");
+  }
+};
+
+export const updateContactApi = async (contactId, contact) => {
+  try {
+    const response = await axiosclient.put(`${apiConfig.CONTACTS}/${contactId}`, contact);
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, "Failed to update contact");
+  }
+};
+
+export const deleteContactApi = async (contactId) => {
+  try {
+    const response = await axiosclient.delete(`${apiConfig.CONTACTS}/${contactId}`);
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, "Failed to delete contact");
+  }
+};
+
+export const bulkUpsertContactsApi = async (contacts) => {
+  try {
+    const response = await axiosclient.post(`${apiConfig.CONTACTS}/bulk`, { contacts });
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, "Failed to import contacts");
   }
 };

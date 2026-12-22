@@ -74,10 +74,10 @@ const ExitIntentNudge = ({ onExploreDemo, scrollThreshold = 0.7 }) => {
 
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 13.5, fontWeight: 700, color: "#f1f5f9", marginBottom: 2 }}>
-          Curious how it actually works?
+          Want to see how it works?
         </div>
         <div style={{ fontSize: 12, color: "#94a3b8" }}>
-          Explore the live demo — no signup needed, no card required.
+          Try the live demo. You don't need to sign up or add a card.
         </div>
       </div>
 

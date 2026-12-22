@@ -31,10 +31,10 @@ const DemoSignupBanner = () => {
         </div>
         <div className="min-w-0">
           <p className="text-[12px] font-bold text-indigo-900 truncate">
-            You're viewing sample demo data
+            You're viewing sample data
           </p>
           <p className="text-[10.5px] text-indigo-500/80 truncate">
-            Sign up free to connect your Gmail and keep real data — no credit card needed
+            Sign up free to connect your Gmail and keep real data. No credit card needed.
           </p>
         </div>
       </div>

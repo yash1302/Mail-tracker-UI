@@ -21,4 +21,8 @@ export const apiConfig = {
   VERIFY_OTP: "/api/auth/verify-otp",
   GENERATE_AI_REPLY: "/api/ai/generate-reply",
   SCHEDULE: "/api/schedule",
+  PERSONALIZE_PREVIEW: "/api/personalize/preview",
+  PERSONALIZE_VALIDATE: "/api/personalize/validate",
+  PARSE_SHEET: "/api/personalize/parse-sheet",
+  CONTACTS: "/api/contacts",
 };

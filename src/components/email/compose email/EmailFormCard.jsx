@@ -11,6 +11,7 @@ import {
   FiLink2,
   FiClock,
   FiX,
+  FiAlertTriangle,
 } from "react-icons/fi";
 
 import DraftPicker from "./DraftPicker.jsx";
@@ -30,6 +31,17 @@ import { toast } from "react-toastify";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import isEmail from "validator/lib/isEmail";
+import { useBlocker } from "react-router-dom";
+import usePersonalization from "../../../hooks/usePersonalization.js";
+import PersonalizationPanel from "../../personalize/PersonalizationPanel.jsx";
+import VariablePicker from "../../personalize/VariablePicker.jsx";
+import MissingValuesDialog from "../../personalize/MissingValuesDialog.jsx";
+import ConfirmDialog from "../../common/ConfirmDialog.jsx";
+import {
+  LARGE_SEND_THRESHOLD,
+  placeholderFor,
+  summarizeSendResult,
+} from "../../../utils/personalization.js";
 
 const EmailFormCard = ({
   setSubject,
@@ -50,7 +62,6 @@ const EmailFormCard = ({
   const [ccRecipients, setCCRecipients] = useState([]);
   const [bccRecipients, setBCCRecipients] = useState([]);
   const fileRef = useRef(null);
-  const editorRef = useRef(null);
   const [canSend, setCanSend] = useState(false);
   const [containsLinks, setContainsLinks] = useState(false);
   const [draftId, setDraftId] = useState(null);
@@ -58,7 +69,36 @@ const EmailFormCard = ({
   const [showSchedule, setShowSchedule] = useState(false);
   const [scheduleAt, setScheduleAt] = useState("");
 
+  const [missingPrompt, setMissingPrompt] = useState(null);
+  const subjectRef = useRef(null);
+
   const { accounts, demoMode } = useContext(userContext);
+
+  const personalization = usePersonalization({
+    targets: recipients,
+    subject,
+    body: editorContent,
+    gmailAccountId: accounts?.[0]?.gmailAccountId,
+    demoMode,
+  });
+
+  const variableKeys = [
+    ...personalization.columns,
+    ...personalization.templateKeys,
+  ];
+
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      personalization.hasUnsavedData &&
+      currentLocation.pathname !== nextLocation.pathname,
+  );
+
+  useEffect(() => {
+    if (!personalization.hasUnsavedData) return;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [personalization.hasUnsavedData]);
 
   const hasLinks = (text) => {
     return /(https?:\/\/|<a\s+href=)/i.test(text);
@@ -208,12 +248,15 @@ const EmailFormCard = ({
     setBCCRecipients([]);
     setShowSchedule(false);
     setScheduleAt("");
+    personalization.reset();
     editor?.commands.clearContent();
   };
 
   const getTargets = () => [
-    ...recipients,
-    ...(recipientInput.trim() ? [recipientInput.trim()] : []),
+    ...new Set([
+      ...recipients,
+      ...(recipientInput.trim() ? [recipientInput.trim()] : []),
+    ]),
   ];
 
   const buildFormData = (targets) => {
@@ -236,67 +279,110 @@ const EmailFormCard = ({
     return formData;
   };
 
-  const handleSchedule = async () => {
+  const runAction = async (action, onMissing = "reject") => {
     const targets = getTargets();
     if (!targets.length || !subject.trim() || !editorContent.trim()) return;
 
-    const timeError = validateScheduleTime(scheduleAt);
-    if (timeError) {
-      toast.warning(timeError);
-      return;
+    if (action === "schedule") {
+      const timeError = validateScheduleTime(scheduleAt);
+      if (timeError) {
+        toast.warning(timeError);
+        return;
+      }
     }
 
     if (demoMode) {
-      toast.info("Demo mode — scheduling email is simulated.");
+      toast.info(
+        `Demo mode — ${action === "schedule" ? "scheduling" : "sending"} email is simulated.`,
+      );
       resetForm();
       return;
     }
 
     setSending(true);
     try {
+      if (personalization.active && personalization.usesPlaceholders && onMissing === "reject") {
+        const check = await personalization.runValidation();
+        if (check?.invalidPlaceholders?.length) {
+          toast.error(`Fix invalid placeholders: ${check.invalidPlaceholders.join(", ")}`);
+          return;
+        }
+        if (check?.missing?.length) {
+          setMissingPrompt({ action, missing: check.missing, total: check.total });
+          return;
+        }
+      }
+
       const formData = buildFormData(targets);
-      formData.append("scheduledAt", toScheduleISO(scheduleAt));
-      formData.append("timezone", userTimezone());
-      await scheduleEmailApi(formData);
-      toast.success(`Email scheduled for ${formatScheduledAt(scheduleAt)}`);
+      personalization.appendToFormData(formData, onMissing);
+
+      if (action === "schedule") {
+        formData.append("scheduledAt", toScheduleISO(scheduleAt));
+        formData.append("timezone", userTimezone());
+        await scheduleEmailApi(formData);
+        toast.success(`Email scheduled for ${formatScheduledAt(scheduleAt)}`);
+      } else {
+        formData.append("userId", accounts?.[0]?.id);
+        const result = await sendEmail(formData);
+        const data = result?.data;
+        if (data?.personalized) {
+          const hasProblems =
+            data.results?.some((r) => !r.success) || data.skipped?.length > 0;
+          toast[hasProblems ? "warning" : "success"](summarizeSendResult(data));
+        } else {
+          toast.success("Email sent successfully!");
+        }
+      }
       resetForm();
     } catch (error) {
-      toast.error(
-        typeof error === "string" ? error : "Failed to schedule email.",
-      );
+      const details = error?.details;
+      if (error?.status === 422 && details?.missingVariables?.length) {
+        setMissingPrompt({
+          action,
+          missing: details.missingVariables,
+          total: targets.length,
+        });
+      } else if (error?.status === 422 && details?.invalidPlaceholders?.length) {
+        toast.error(`Fix invalid placeholders: ${details.invalidPlaceholders.join(", ")}`);
+      } else {
+        toast.error(error?.message || `Failed to ${action} email. Please try again.`);
+      }
     } finally {
       setSending(false);
     }
   };
 
-  const handleSend = async () => {
-    if (demoMode) {
-      toast.info("Demo mode — sending email is simulated.");
-      resetForm();
-      return;
-    }
-    try {
-      const targets = getTargets();
+  const handleSchedule = () => runAction("schedule");
+  const handleSend = () => runAction("send");
 
-      if (!targets.length || !subject.trim() || !editorContent.trim()) return;
-
-      setSending(true);
-
-      const formData = buildFormData(targets);
-      formData.append("userId", accounts?.[0]?.id);
-
-      await sendEmail(formData);
-
-      resetForm();
-
-      toast.success("Email sent successfully!");
-    } catch (error) {
-      console.error("Error sending email:", error);
-      toast.error("Failed to send email. Please try again.");
-    } finally {
-      setSending(false);
-    }
+  const resolveMissing = (onMissing) => {
+    const { action } = missingPrompt;
+    setMissingPrompt(null);
+    runAction(action, onMissing);
   };
+
+  const insertIntoSubject = (key) => {
+    const input = subjectRef.current;
+    const token = placeholderFor(key);
+    const start = input?.selectionStart ?? subject.length;
+    const end = input?.selectionEnd ?? subject.length;
+    setSubject(subject.slice(0, start) + token + subject.slice(end));
+    requestAnimationFrame(() => {
+      input?.focus();
+      input?.setSelectionRange(start + token.length, start + token.length);
+    });
+  };
+
+  const insertIntoBody = (key) =>
+    editor?.chain().focus().insertContent(placeholderFor(key)).run();
+
+  const addTargets = (emails) =>
+    setRecipients((prev) => [
+      ...prev,
+      ...emails.filter(
+        (e) => !prev.includes(e) && !ccRecipients.includes(e) && !bccRecipients.includes(e),
+      ),
+    ]);
 
   useEffect(() => {
     setAllTo([
@@ -436,11 +522,20 @@ const EmailFormCard = ({
 
         {/* Subject */}
         <div className="flex flex-col gap-[5px]">
-          <label className="flex items-center gap-[5px] text-[11px] font-bold text-slate-400 uppercase tracking-[0.05em]">
-            <FiType size={11} />
-            Subject
-          </label>
+          <div className="flex items-center justify-between">
+            <label className="flex items-center gap-[5px] text-[11px] font-bold text-slate-400 uppercase tracking-[0.05em]">
+              <FiType size={11} />
+              Subject
+            </label>
+            <VariablePicker
+              compact
+              extraKeys={variableKeys}
+              onInsert={insertIntoSubject}
+              disabled={sending}
+            />
+          </div>
           <input
+            ref={subjectRef}
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="e.g. Quick question about your product"
@@ -469,6 +564,13 @@ const EmailFormCard = ({
               >
                 I
               </button>
+              <div className="ml-auto">
+                <VariablePicker
+                  extraKeys={variableKeys}
+                  onInsert={insertIntoBody}
+                  disabled={sending}
+                />
+              </div>
             </div>
             <EditorContent editor={editor} />
           </div>
@@ -493,6 +595,28 @@ const EmailFormCard = ({
           addFiles={addFiles}
           disabled={sending}
         />
+
+        <PersonalizationPanel
+          personalization={personalization}
+          targets={recipients}
+          subject={subject}
+          body={editorContent}
+          hasCcOrBcc={ccRecipients.length > 0 || bccRecipients.length > 0}
+          disabled={sending}
+          demoMode={demoMode}
+          onAddTargets={addTargets}
+          onRemoveTarget={removeRecipient}
+        />
+
+        {allTo.length > LARGE_SEND_THRESHOLD && (
+          <div className="flex items-start gap-[6px] text-[11.5px] text-amber-700 bg-amber-50 border border-amber-200 rounded-[8px] px-[10px] py-[8px]">
+            <FiAlertTriangle size={12} className="mt-[2px] shrink-0" />
+            <span>
+              You're sending to {allTo.length} people. Gmail allows about 500
+              emails a day on personal accounts and 2,000 on Workspace.
+            </span>
+          </div>
+        )}
 
         {showSchedule && (
           <div className="flex flex-wrap items-end gap-[10px] bg-indigo-50/60 border border-indigo-100 rounded-[10px] px-[12px] py-[10px]">
@@ -575,6 +699,27 @@ const EmailFormCard = ({
           </div>
         </div>
       </div>
+      {missingPrompt && (
+        <MissingValuesDialog
+          missing={missingPrompt.missing}
+          total={missingPrompt.total}
+          onFix={() => setMissingPrompt(null)}
+          onSkip={() => resolveMissing("skip")}
+          onBlank={() => resolveMissing("blank")}
+        />
+      )}
+
+      {blocker.state === "blocked" && (
+        <ConfirmDialog
+          title="Leave without sending?"
+          message="Your recipient table and imported sheet values will be lost."
+          confirmLabel="Leave"
+          cancelLabel="Stay"
+          danger
+          onConfirm={() => blocker.proceed()}
+          onClose={() => blocker.reset()}
+        />
+      )}
     </div>
   );
 };

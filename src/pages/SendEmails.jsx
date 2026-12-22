@@ -32,7 +32,9 @@ const SendEmails = () => {
         ))}
       </div>
       <div className="flex-1 overflow-y-hidden">
-        {tab === "compose" && <ComposeEmail demoMode={demoMode} />}
+        <div className={tab === "compose" ? "h-full" : "hidden"}>
+          <ComposeEmail demoMode={demoMode} />
+        </div>
         {tab === "scheduled" && <ScheduledEmailsCard />}
         {tab === "sent" && (
           <SentEmailsCard setTab={setTab} demoMode={demoMode} />

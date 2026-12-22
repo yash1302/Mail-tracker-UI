@@ -19,7 +19,7 @@ import {
   formatScheduledAt,
 } from "../../../utils/scheduleUtils.js";
 import StatusBadge from "../sent email/StatusBadge.jsx";
-import Modal from "../../common/Modal.jsx";
+import ConfirmDialog from "../../common/ConfirmDialog.jsx";
 import EditScheduledEmailModal from "./EditScheduledEmailModal.jsx";
 
 const FILTERS = ["All", ...SCHEDULE_STATUSES];
@@ -133,11 +133,20 @@ const ScheduledEmailsCard = () => {
 
     return filtered.map((email) => {
       const isEditable = email.status === "Scheduled";
-      const failedRecipients = (email.results || []).filter((r) => !r.success);
+      const failedRecipients = (email.results || []).filter(
+        (r) => !r.success && !r.skipped,
+      );
+      const skippedRecipients = (email.results || []).filter((r) => r.skipped);
       const errorText =
         email.lastError ||
-        (failedRecipients.length &&
-          `Failed for: ${failedRecipients.map((r) => r.recipient).join(", ")}`);
+        [
+          failedRecipients.length &&
+            `Failed for: ${failedRecipients.map((r) => r.recipient).join(", ")}`,
+          skippedRecipients.length &&
+            `Skipped (missing values): ${skippedRecipients.map((r) => r.recipient).join(", ")}`,
+        ]
+          .filter(Boolean)
+          .join(" · ");
 
       return (
         <tr
@@ -269,34 +278,16 @@ const ScheduledEmailsCard = () => {
       )}
 
       {cancelTarget && (
-        <Modal onClose={() => !cancelling && setCancelTarget(null)} width="420px">
-          <div className="px-[22px] py-[20px]">
-            <h3 className="text-[15px] font-bold text-slate-900 mb-[6px]">
-              Cancel scheduled email?
-            </h3>
-            <p className="text-[13px] text-slate-500">
-              “{cancelTarget.subject || "(no subject)"}” will not be sent. This
-              can’t be undone.
-            </p>
-          </div>
-          <div className="flex justify-end gap-[8px] px-[22px] py-[14px] border-t border-slate-100 bg-slate-50">
-            <button
-              onClick={() => setCancelTarget(null)}
-              disabled={cancelling}
-              className="px-[16px] py-[8px] text-[13px] font-medium border border-slate-200 rounded-[10px] text-slate-600 hover:bg-white cursor-pointer disabled:opacity-50"
-            >
-              Keep it
-            </button>
-            <button
-              onClick={handleCancel}
-              disabled={cancelling}
-              className="flex items-center gap-[6px] px-[16px] py-[8px] text-[13px] font-semibold rounded-[10px] bg-red-500 text-white hover:bg-red-600 cursor-pointer disabled:opacity-60"
-            >
-              {cancelling && <FiRefreshCw size={13} className="animate-spin" />}
-              Cancel Email
-            </button>
-          </div>
-        </Modal>
+        <ConfirmDialog
+          title="Cancel scheduled email?"
+          message={`“${cancelTarget.subject || "(no subject)"}” will not be sent. This can’t be undone.`}
+          confirmLabel="Cancel Email"
+          cancelLabel="Keep it"
+          danger
+          loading={cancelling}
+          onConfirm={handleCancel}
+          onClose={() => setCancelTarget(null)}
+        />
       )}
     </div>
   );

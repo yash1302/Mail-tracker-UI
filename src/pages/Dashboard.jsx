@@ -21,7 +21,7 @@ const WALKTHROUGH_STEPS = [
   {
     key: "analytics",
     title: "Your outreach analytics",
-    desc: "See applications sent, reply rate, and click rate at a glance — updated automatically as you send.",
+    desc: "See applications sent, reply rate, and click rate. The numbers update as you send.",
   },
   {
     key: "followups",
@@ -31,7 +31,7 @@ const WALKTHROUGH_STEPS = [
   {
     key: "outreach",
     title: "Recent outreach",
-    desc: "Every application you've sent, with opens, clicks, and reply status — click any row for the full thread.",
+    desc: "Every application you've sent, with opens, clicks, and reply status. Click any row to see the full thread.",
   },
 ];
 
