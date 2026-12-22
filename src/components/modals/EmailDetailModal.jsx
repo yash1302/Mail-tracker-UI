@@ -341,8 +341,12 @@ const EmailDetailModal = ({
   forceCompose = false,
   onFollowupSent,
 }) => {
-  console.log(viewMail, "viewMail in modal");
-  const [mode, setMode] = useState(forceCompose ? "compose" : "thread");
+  const hasIncomingReply = !!viewMail?.messages?.some(
+    (m) => m.type === "reply" && m.direction === "incoming",
+  );
+  const [mode, setMode] = useState(
+    forceCompose && !hasIncomingReply ? "compose" : "thread",
+  );
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [attachments, setAttachments] = useState([]);
@@ -356,6 +360,23 @@ const EmailDetailModal = ({
   const { accounts } = useContext(userContext);
   const [generatingAiReply, setGeneratingAiReply] = useState(false);
   const { demoMode } = useContext(userContext);
+
+  const editor = useEditor({
+    extensions: [StarterKit],
+    content: "",
+
+    onUpdate: ({ editor }) => {
+      const html = editor.getHTML();
+      setMessage(html);
+    },
+
+    editorProps: {
+      attributes: {
+        class:
+          "w-full px-[13px] py-[10px] text-[13px] min-h-[140px] outline-none leading-[1.5] [&_p]:mb-[14px] [&_ul]:mb-[14px] [&_ol]:mb-[14px] [&_li]:mb-[6px] [&_strong]:font-semibold [&_a]:text-indigo-500 [&_a]:underline",
+      },
+    },
+  });
 
   if (!viewMail) return null;
   const hue = (viewMail.name.charCodeAt(0) * 17) % 360;
@@ -452,31 +473,10 @@ const EmailDetailModal = ({
     }
   };
 
-  const hasIncomingReply = viewMail.messages?.some(
-    (m) => m.type === "reply" && m.direction === "incoming",
-  );
-
-  const editor = useEditor({
-    extensions: [StarterKit],
-    content: "",
-
-    onUpdate: ({ editor }) => {
-      const html = editor.getHTML();
-      setMessage(html);
-    },
-
-    editorProps: {
-      attributes: {
-        class:
-          "w-full px-[13px] py-[10px] text-[13px] min-h-[140px] outline-none leading-[1.5] [&_p]:mb-[14px] [&_ul]:mb-[14px] [&_ol]:mb-[14px] [&_li]:mb-[6px] [&_strong]:font-semibold [&_a]:text-indigo-500 [&_a]:underline",
-      },
-    },
-  });
-
   const handleGenerateAiReply = async () => {
     try {
       if (demoMode) {
-        toast.info("Demo mode — AI reply generation is simulated.");
+        toast.info("Demo mode — AI follow-up generation is simulated.");
         return;
       }
       setGeneratingAiReply(true);
@@ -484,12 +484,12 @@ const EmailDetailModal = ({
       const response = await generateAIReplyApi({
         threadId: viewMail.threadId,
         tone: "professional",
-        type: hasIncomingReply ? "reply" : "followup",
+        type: "followup",
       });
       const result = await response.data;
 
       if (!result.success) {
-        throw new Error(result.message || "Failed to generate AI reply");
+        throw new Error(result.message || "Failed to generate AI follow-up");
       }
 
       if (result.data.subject) {
@@ -499,11 +499,11 @@ const EmailDetailModal = ({
       // Set body returned by AI
       editor?.commands.setContent(result.data.reply);
 
-      toast.success("AI reply generated!");
+      toast.success("AI follow-up generated!");
     } catch (error) {
       console.error(error);
 
-      toast.error(error.message || "Failed to generate AI reply");
+      toast.error(error.message || "Failed to generate AI follow-up");
     } finally {
       setGeneratingAiReply(false);
     }
@@ -537,11 +537,9 @@ const EmailDetailModal = ({
             )}
             <div className="min-w-0 flex-1">
               <h3 className="text-[15px] font-extrabold text-white truncate">
-                {forceCompose
-                  ? `Follow-up to ${viewMail.name}`
-                  : mode === "thread"
-                    ? "Email Thread"
-                    : `${hasIncomingReply ? "Reply" : "Follow-up"} to ${viewMail.name}`}
+                {mode === "thread"
+                  ? "Email Thread"
+                  : `Follow-up to ${viewMail.name}`}
               </h3>
               <p className="text-[12px] text-white/70 truncate">
                 {viewMail.email}
@@ -586,7 +584,7 @@ const EmailDetailModal = ({
         </div>
 
         {/* ── THREAD VIEW ── */}
-        {!forceCompose && mode === "thread" && (
+        {mode === "thread" && (
           <div className="flex-1 overflow-y-auto px-[22px] py-[16px] space-y-[12px]">
             {threadItems.length > 0 ? (
               threadItems.map((item, idx) => (
@@ -831,7 +829,7 @@ const EmailDetailModal = ({
 
         {/* ── FOOTER ── */}
         <div className="px-[22px] py-[14px] border-t border-slate-100 bg-slate-50 flex-shrink-0">
-          {!forceCompose && mode === "thread" ? (
+          {mode === "thread" ? (
             <div className="flex items-center justify-between">
               <div className="text-[11.5px] text-slate-500">
                 {threadItems.length} message
@@ -844,15 +842,17 @@ const EmailDetailModal = ({
                 >
                   Close
                 </button>
-                <button
-                  onClick={() => {
-                    setMode("compose");
-                    setSubject(`Re: ${viewMail.subject}`);
-                  }}
-                  className="px-[16px] py-[8px] rounded-[10px] text-[13px] font-bold bg-indigo-500 text-white hover:bg-indigo-600 shadow-md transition"
-                >
-                  {hasIncomingReply ? "Reply →" : "Send Follow-up →"}
-                </button>
+                {!hasIncomingReply && (
+                  <button
+                    onClick={() => {
+                      setMode("compose");
+                      setSubject(`Re: ${viewMail.subject}`);
+                    }}
+                    className="px-[16px] py-[8px] rounded-[10px] text-[13px] font-bold bg-indigo-500 text-white hover:bg-indigo-600 shadow-md transition"
+                  >
+                    Send Follow-up →
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -924,7 +924,7 @@ const EmailDetailModal = ({
                 ) : (
                   <>
                     <FiCpu size={11} />
-                    <span>AI Reply</span>
+                    <span>AI Follow-up</span>
                   </>
                 )}
               </button>
@@ -968,7 +968,7 @@ const EmailDetailModal = ({
                   ) : (
                     <>
                       <FiSend size={11} />
-                      {hasIncomingReply ? "Reply" : "Send Follow-up"}
+                      Send Follow-up
                       {attachments.length > 0 && (
                         <span className="ml-[2px] px-[5px] py-[1px] bg-indigo-400 text-white text-[9px] rounded-full">
                           {attachments.length}

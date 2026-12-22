@@ -210,134 +210,11 @@ const LandingPage = () => {
         minHeight: "100vh",
         background: "#0f172a",
         overflowX: "hidden",
-        fontFamily: "DM Sans,sans-serif",
         color: "#e2e8f0",
       }}
     >
-      <style>{`
-        * { box-sizing: border-box; }
-
-        @keyframes fadeSlideUp {
-          from { opacity: 0; transform: translateY(24px) }
-          to { opacity: 1; transform: translateY(0) }
-        }
-        @keyframes blobDrift {
-          0%,100% { transform: translate(0,0) scale(1); }
-          50% { transform: translate(30px,-20px) scale(1.08); }
-        }
-
-        .google-btn {
-          display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-          padding: 13px 26px; border-radius: 11px; font-size: 14.5px; font-weight: 600;
-          border: 1px solid #dadce0; background: #ffffff; color: #3c4043; cursor: pointer;
-          font-family: 'DM Sans,sans-serif'; transition: all 0.2s ease;
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-        .google-btn:hover {
-          background: #f8f9fa; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14); transform: translateY(-1px);
-        }
-        .google-btn-navbar {
-          display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-          padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
-          border: 1px solid #dadce0; background: #ffffff; color: #3c4043; cursor: pointer;
-          font-family: 'DM Sans,sans-serif'; transition: all 0.2s ease;
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-        .google-btn-navbar:hover {
-          background: #f8f9fa; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12); transform: translateY(-1px);
-        }
-        .text-link-btn {
-          display: inline-flex; align-items: center; gap: 6px;
-          background: none; border: none; cursor: pointer;
-          color: #94a3b8; font-size: 14px; font-weight: 600;
-          font-family: 'DM Sans,sans-serif'; padding: 13px 6px;
-          transition: color 0.2s ease;
-        }
-        .text-link-btn:hover { color: #c7d2fe; }
-        .text-link-btn svg { transition: transform 0.2s ease; }
-        .text-link-btn:hover svg { transform: translateX(3px); }
-
-        .feature-accordion-item {
-          background: rgba(255,255,255,0.035);
-          border: 1px solid rgba(255,255,255,0.08);
-          border-radius: 14px;
-          overflow: hidden;
-          transition: border-color 0.2s ease, background 0.2s ease;
-        }
-        .feature-accordion-item.open {
-          border-color: rgba(129,140,248,0.35);
-          background: rgba(255,255,255,0.05);
-        }
-        .feature-accordion-header {
-          display: flex; align-items: center; gap: 14px; width: 100%;
-          padding: 16px 18px; background: transparent; border: none; cursor: pointer;
-          text-align: left; font-family: 'DM Sans,sans-serif';
-        }
-        .feature-accordion-panel {
-          display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.28s ease;
-        }
-        .feature-accordion-panel.open { grid-template-rows: 1fr; }
-        .feature-accordion-panel-inner { overflow: hidden; }
-        .learn-more-arrow {
-          display: inline-flex; align-items: center; gap: 4px;
-          font-size: 11px; font-weight: 700; color: #818cf8;
-          letter-spacing: 0.02em; flex-shrink: 0; transition: transform 0.25s ease;
-        }
-        .learn-more-arrow.open { transform: rotate(90deg); }
-
-        .faq-item {
-          background: rgba(255,255,255,0.035);
-          border: 1px solid rgba(255,255,255,0.08);
-          border-radius: 14px; overflow: hidden;
-          transition: border-color 0.2s ease;
-        }
-        .faq-item.open { border-color: rgba(129,140,248,0.3); }
-        .faq-header {
-          display: flex; align-items: center; justify-content: space-between; gap: 14px;
-          width: 100%; padding: 16px 18px; background: transparent; border: none;
-          cursor: pointer; text-align: left; font-family: 'DM Sans,sans-serif';
-        }
-        .faq-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.25s ease; }
-        .faq-panel.open { grid-template-rows: 1fr; }
-        .faq-panel-inner { overflow: hidden; }
-        .chevron { transition: transform 0.25s ease; flex-shrink: 0; }
-        .chevron.open { transform: rotate(180deg); }
-
-        .navbar {
-          position: sticky; top: 0; z-index: 40;
-          display: flex; align-items: center; justify-content: space-between;
-          padding: 18px 60px;
-          border-bottom: 1px solid rgba(255,255,255,0.06);
-          transition: background 0.25s ease, backdrop-filter 0.25s ease, box-shadow 0.25s ease;
-        }
-        .navbar.scrolled {
-          background: rgba(15,23,42,0.75);
-          backdrop-filter: blur(10px);
-          box-shadow: 0 4px 24px rgba(0,0,0,0.25);
-        }
-
-        .compare-col {
-          border-radius: 16px;
-          padding: 26px 24px;
-          border: 1px solid rgba(255,255,255,0.08);
-        }
-        .compare-row {
-          display: flex; align-items: flex-start; gap: 10px;
-          font-size: 13.5px; line-height: 1.6; padding: 9px 0;
-        }
-
-        .social-icon {
-          width: 34px; height: 34px; border-radius: 9px;
-          display: flex; align-items: center; justify-content: center;
-          background: rgba(255,255,255,0.04);
-          border: 1px solid rgba(255,255,255,0.08);
-          color: #94a3b8; transition: all 0.2s ease;
-        }
-        .social-icon:hover { color: #c7d2fe; border-color: rgba(129,140,248,0.35); }
-      `}</style>
-
       {/* Navbar */}
-      <nav className={`navbar${scrolled ? " scrolled" : ""}`}>
+      <nav className={`sticky top-0 z-40 flex items-center justify-between border-b border-white/[0.06] px-[60px] py-[18px] transition-all duration-[250ms] ${scrolled ? "bg-slate-900/75 shadow-[0_4px_24px_rgba(0,0,0,0.25)] backdrop-blur-[10px]" : ""}`}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div
             style={{
@@ -353,7 +230,7 @@ const LandingPage = () => {
             Mail Tracker
           </span>
         </div>
-        <button onClick={handleGoogleAuth} className="google-btn-navbar">
+        <button onClick={handleGoogleAuth} className="inline-flex items-center justify-center gap-[6px] rounded-[10px] border border-[#dadce0] bg-white px-4 py-2 text-[13px] font-semibold text-[#3c4043] shadow-[0_2px_4px_rgba(0,0,0,0.1)] transition-all duration-200 hover:-translate-y-px hover:bg-[#f8f9fa] hover:shadow-[0_4px_8px_rgba(0,0,0,0.12)]">
           <FcGoogle size={16} />
           Sign in
         </button>
@@ -433,11 +310,11 @@ const LandingPage = () => {
           </p>
 
           <div style={{ display: "flex", gap: 4, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
-            <button onClick={handleGoogleAuth} className="google-btn">
+            <button onClick={handleGoogleAuth} className="inline-flex items-center justify-center gap-[10px] rounded-[11px] border border-[#dadce0] bg-white px-[26px] py-[13px] text-[14.5px] font-semibold text-[#3c4043] shadow-[0_2px_4px_rgba(0,0,0,0.1)] transition-all duration-200 hover:-translate-y-px hover:bg-[#f8f9fa] hover:shadow-[0_4px_10px_rgba(0,0,0,0.14)]">
               <FcGoogle size={19} />
               Continue with Google
             </button>
-            <button onClick={handleDemo} className="text-link-btn" type="button">
+            <button onClick={handleDemo} className="inline-flex items-center gap-[6px] bg-transparent px-[6px] py-[13px] text-[14px] font-semibold text-slate-400 transition-colors duration-200 hover:text-indigo-200 [&>svg]:transition-transform [&>svg]:duration-200 hover:[&>svg]:translate-x-[3px]" type="button">
               Explore the demo <FiArrowRight size={14} />
             </button>
           </div>
@@ -504,8 +381,8 @@ const LandingPage = () => {
               const isOpen = openFeature === i;
               return (
                 <Reveal key={i} delay={i * 40}>
-                  <div className={`feature-accordion-item${isOpen ? " open" : ""}`}>
-                    <button className="feature-accordion-header" onClick={() => setOpenFeature(isOpen ? null : i)} aria-expanded={isOpen}>
+                  <div className={`overflow-hidden rounded-[14px] border transition-colors duration-200 ${isOpen ? "border-indigo-400/35 bg-white/[0.05]" : "border-white/[0.08] bg-white/[0.035]"}`}>
+                    <button className="flex w-full items-center gap-[14px] border-0 bg-transparent px-[18px] py-4 text-left" onClick={() => setOpenFeature(isOpen ? null : i)} aria-expanded={isOpen}>
                       <div
                         style={{
                           width: 36, height: 36, borderRadius: 10,
@@ -523,12 +400,12 @@ const LandingPage = () => {
                           </div>
                         )}
                       </div>
-                      <span className={`learn-more-arrow${isOpen ? " open" : ""}`}>
+                      <span className={`inline-flex shrink-0 items-center gap-1 text-[11px] font-bold tracking-[0.02em] text-indigo-400 transition-transform duration-[250ms] ${isOpen ? "rotate-90" : ""}`}>
                         <FiArrowRight size={13} />
                       </span>
                     </button>
-                    <div className={`feature-accordion-panel${isOpen ? " open" : ""}`}>
-                      <div className="feature-accordion-panel-inner">
+                    <div className={`grid transition-[grid-template-rows] duration-[280ms] ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                      <div className="overflow-hidden">
                         <p style={{ margin: 0, padding: "0 18px 18px 68px", fontSize: 13, color: "#94a3b8", fontWeight: 400, lineHeight: 1.7 }}>
                           {f.detail}
                         </p>
@@ -599,7 +476,7 @@ const LandingPage = () => {
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
             <Reveal delay={60}>
-              <div className="compare-col" style={{ background: "rgba(248,113,113,0.05)", borderColor: "rgba(248,113,113,0.18)" }}>
+              <div className="rounded-2xl border border-white/[0.08] px-6 py-[26px]" style={{ background: "rgba(248,113,113,0.05)", borderColor: "rgba(248,113,113,0.18)" }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: "#fca5a5", marginBottom: 14, letterSpacing: "0.02em" }}>
                   WITHOUT MAILTRACKER
                 </div>
@@ -609,7 +486,7 @@ const LandingPage = () => {
                   "Forgetting to follow up until it's too late",
                   "No idea if a recruiter even opened your resume",
                 ].map((line, i) => (
-                  <div className="compare-row" key={i}>
+                  <div className="flex items-start gap-[10px] py-[9px] text-[13.5px] leading-[1.6]" key={i}>
                     <FiX size={15} color="#f87171" style={{ marginTop: 2, flexShrink: 0 }} />
                     <span style={{ color: "#94a3b8" }}>{line}</span>
                   </div>
@@ -618,7 +495,7 @@ const LandingPage = () => {
             </Reveal>
 
             <Reveal delay={120}>
-              <div className="compare-col" style={{ background: "rgba(129,140,248,0.06)", borderColor: "rgba(129,140,248,0.25)" }}>
+              <div className="rounded-2xl border border-white/[0.08] px-6 py-[26px]" style={{ background: "rgba(129,140,248,0.06)", borderColor: "rgba(129,140,248,0.25)" }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: "#a5b4fc", marginBottom: 14, letterSpacing: "0.02em" }}>
                   WITH MAILTRACKER
                 </div>
@@ -628,7 +505,7 @@ const LandingPage = () => {
                   "Auto follow-up queue — never forget again",
                   "Know the moment a recruiter clicks your resume",
                 ].map((line, i) => (
-                  <div className="compare-row" key={i}>
+                  <div className="flex items-start gap-[10px] py-[9px] text-[13.5px] leading-[1.6]" key={i}>
                     <FiCheck size={15} color="#818cf8" style={{ marginTop: 2, flexShrink: 0 }} />
                     <span style={{ color: "#cbd5e1" }}>{line}</span>
                   </div>
@@ -655,13 +532,13 @@ const LandingPage = () => {
             const isOpen = openFaq === i;
             return (
               <Reveal key={i} delay={i * 40}>
-                <div className={`faq-item${isOpen ? " open" : ""}`}>
-                  <button className="faq-header" onClick={() => setOpenFaq(isOpen ? null : i)} aria-expanded={isOpen}>
+                <div className={`overflow-hidden rounded-[14px] border bg-white/[0.035] transition-colors duration-200 ${isOpen ? "border-indigo-400/30" : "border-white/[0.08]"}`}>
+                  <button className="flex w-full items-center justify-between gap-[14px] border-0 bg-transparent px-[18px] py-4 text-left" onClick={() => setOpenFaq(isOpen ? null : i)} aria-expanded={isOpen}>
                     <span style={{ fontSize: 14, fontWeight: 700, color: "#f1f5f9" }}>{item.q}</span>
-                    <FiChevronDown size={17} color="#64748b" className={`chevron${isOpen ? " open" : ""}`} />
+                    <FiChevronDown size={17} color="#64748b" className={`shrink-0 transition-transform duration-[250ms] ${isOpen ? "rotate-180" : ""}`} />
                   </button>
-                  <div className={`faq-panel${isOpen ? " open" : ""}`}>
-                    <div className="faq-panel-inner">
+                  <div className={`grid transition-[grid-template-rows] duration-[250ms] ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                    <div className="overflow-hidden">
                       <p style={{ margin: 0, padding: "0 18px 18px", fontSize: 13, color: "#94a3b8", fontWeight: 400, lineHeight: 1.7 }}>
                         {item.a}
                       </p>
@@ -690,11 +567,11 @@ const LandingPage = () => {
               Start managing your job applications, recruiter replies, and followups from one place.
             </p>
             <div style={{ display: "flex", gap: 4, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
-              <button onClick={handleGoogleAuth} className="google-btn">
+              <button onClick={handleGoogleAuth} className="inline-flex items-center justify-center gap-[10px] rounded-[11px] border border-[#dadce0] bg-white px-[26px] py-[13px] text-[14.5px] font-semibold text-[#3c4043] shadow-[0_2px_4px_rgba(0,0,0,0.1)] transition-all duration-200 hover:-translate-y-px hover:bg-[#f8f9fa] hover:shadow-[0_4px_10px_rgba(0,0,0,0.14)]">
                 <FcGoogle size={19} />
                 Create your free account
               </button>
-              <button onClick={handleDemo} className="text-link-btn" type="button">
+              <button onClick={handleDemo} className="inline-flex items-center gap-[6px] bg-transparent px-[6px] py-[13px] text-[14px] font-semibold text-slate-400 transition-colors duration-200 hover:text-indigo-200 [&>svg]:transition-transform [&>svg]:duration-200 hover:[&>svg]:translate-x-[3px]" type="button">
                 or explore the demo <FiArrowRight size={14} />
               </button>
             </div>
@@ -708,8 +585,20 @@ const LandingPage = () => {
       {/* Footer */}
       <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", padding: "30px 40px", textAlign: "center" }}>
         <div style={{ display: "flex", justifyContent: "center", gap: 10, marginBottom: 16 }}>
-          <a href="#" className="social-icon" aria-label="GitHub"><FiGithub size={15} /></a>
-          <a href="#" className="social-icon" aria-label="LinkedIn"><FiLinkedin size={15} /></a>
+          <a
+            href="#"
+            aria-label="GitHub"
+            className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-white/[0.08] bg-white/[0.04] text-slate-400 transition-all duration-200 hover:border-indigo-400/35 hover:text-indigo-200"
+          >
+            <FiGithub size={15} />
+          </a>
+          <a
+            href="#"
+            aria-label="LinkedIn"
+            className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-white/[0.08] bg-white/[0.04] text-slate-400 transition-all duration-200 hover:border-indigo-400/35 hover:text-indigo-200"
+          >
+            <FiLinkedin size={15} />
+          </a>
         </div>
         <div style={{ color: "#64748b", fontSize: 13 }}>
           <span>© {new Date().getFullYear()} Mail Tracker — built to help you get hired faster</span>

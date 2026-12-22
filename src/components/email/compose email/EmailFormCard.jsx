@@ -9,6 +9,8 @@ import {
   FiUsers,
   FiCheck,
   FiLink2,
+  FiClock,
+  FiX,
 } from "react-icons/fi";
 
 import DraftPicker from "./DraftPicker.jsx";
@@ -16,7 +18,14 @@ import RecipientInput from "./RecipientInput.jsx";
 import AttachmentUpload from "./AttachmentUpload.jsx";
 import { useContext, useEffect, useRef, useState } from "react";
 import { userContext } from "../../../context/userContext.js";
-import { sendEmail } from "../../../utils/api.utils.js";
+import { scheduleEmailApi, sendEmail } from "../../../utils/api.utils.js";
+import {
+  formatScheduledAt,
+  toLocalInputValue,
+  toScheduleISO,
+  userTimezone,
+  validateScheduleTime,
+} from "../../../utils/scheduleUtils.js";
 import { toast } from "react-toastify";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -46,6 +55,8 @@ const EmailFormCard = ({
   const [containsLinks, setContainsLinks] = useState(false);
   const [draftId, setDraftId] = useState(null);
   const [editorContent, setEditorContent] = useState("");
+  const [showSchedule, setShowSchedule] = useState(false);
+  const [scheduleAt, setScheduleAt] = useState("");
 
   const { accounts, demoMode } = useContext(userContext);
 
@@ -185,62 +196,98 @@ const EmailFormCard = ({
     setAttachments(nf);
   };
 
+  const resetForm = () => {
+    setRecipients([]);
+    setRecipientInput("");
+    setSubject("");
+    setBody("");
+    setEditorContent("");
+    setAttachments([]);
+    setDraftId(null);
+    setCCRecipients([]);
+    setBCCRecipients([]);
+    setShowSchedule(false);
+    setScheduleAt("");
+    editor?.commands.clearContent();
+  };
+
+  const getTargets = () => [
+    ...recipients,
+    ...(recipientInput.trim() ? [recipientInput.trim()] : []),
+  ];
+
+  const buildFormData = (targets) => {
+    const formData = new FormData();
+    formData.append("gmailAccountId", accounts?.[0]?.gmailAccountId);
+    formData.append("subject", subject);
+    formData.append("body", editorContent);
+    formData.append("to", JSON.stringify(targets));
+    formData.append("cc", JSON.stringify(ccRecipients));
+    formData.append("bcc", JSON.stringify(bccRecipients));
+    draftId && formData.append("draftId", draftId);
+
+    const attachmentIds = attachments?.filter((a) => a.id).map((a) => a.id);
+    formData.append("attachmentIds", JSON.stringify(attachmentIds || []));
+
+    attachments
+      ?.filter((a) => a instanceof File)
+      .forEach((file) => formData.append("files", file));
+
+    return formData;
+  };
+
+  const handleSchedule = async () => {
+    const targets = getTargets();
+    if (!targets.length || !subject.trim() || !editorContent.trim()) return;
+
+    const timeError = validateScheduleTime(scheduleAt);
+    if (timeError) {
+      toast.warning(timeError);
+      return;
+    }
+
+    if (demoMode) {
+      toast.info("Demo mode — scheduling email is simulated.");
+      resetForm();
+      return;
+    }
+
+    setSending(true);
+    try {
+      const formData = buildFormData(targets);
+      formData.append("scheduledAt", toScheduleISO(scheduleAt));
+      formData.append("timezone", userTimezone());
+      await scheduleEmailApi(formData);
+      toast.success(`Email scheduled for ${formatScheduledAt(scheduleAt)}`);
+      resetForm();
+    } catch (error) {
+      toast.error(
+        typeof error === "string" ? error : "Failed to schedule email.",
+      );
+    } finally {
+      setSending(false);
+    }
+  };
+
   const handleSend = async () => {
     if (demoMode) {
       toast.info("Demo mode — sending email is simulated.");
-      setRecipients([]);
-      setRecipientInput("");
-      setSubject("");
-      setBody("");
-      setEditorContent("");
-      setAttachments([]);
-      setDraftId(null);
-      setCCRecipients([]);
-      setBCCRecipients([]);
-      editor?.commands.clearContent();
+      resetForm();
       return;
     }
     try {
-      const targets = [
-        ...recipients,
-        ...(recipientInput.trim() ? [recipientInput.trim()] : []),
-      ];
+      const targets = getTargets();
 
       if (!targets.length || !subject.trim() || !editorContent.trim()) return;
 
       setSending(true);
 
-      const formData = new FormData();
-      formData.append("gmailAccountId", accounts?.[0]?.gmailAccountId);
+      const formData = buildFormData(targets);
       formData.append("userId", accounts?.[0]?.id);
-      formData.append("subject", subject);
-      formData.append("body", editorContent);
-      formData.append("to", JSON.stringify(targets));
-      formData.append("cc", JSON.stringify(ccRecipients));
-      formData.append("bcc", JSON.stringify(bccRecipients));
-      draftId && formData.append("draftId", draftId);
-
-      const attachmentIds = attachments?.filter((a) => a.id).map((a) => a.id);
-      formData.append("attachmentIds", JSON.stringify(attachmentIds || []));
-
-      const newFiles = attachments?.filter((a) => a instanceof File);
-      newFiles?.forEach((file) => {
-        formData.append("files", file);
-      });
 
       await sendEmail(formData);
 
-      // Reset form
-      setRecipients([]);
-      setRecipientInput("");
-      setSubject("");
-      setBody("");
-      setEditorContent("");
-      setAttachments([]);
-      setDraftId(null);
-      setCCRecipients([]);
-      setBCCRecipients([]);
-      editor?.commands.clearContent();
+      resetForm();
 
       toast.success("Email sent successfully!");
     } catch (error) {
@@ -447,6 +494,37 @@ const EmailFormCard = ({
           disabled={sending}
         />
 
+        {showSchedule && (
+          <div className="flex flex-wrap items-end gap-[10px] bg-indigo-50/60 border border-indigo-100 rounded-[10px] px-[12px] py-[10px]">
+            <div className="flex flex-col gap-[5px] flex-1 min-w-[200px]">
+              <label className="flex items-center gap-[5px] text-[11px] font-bold text-slate-400 uppercase tracking-[0.05em]">
+                <FiClock size={11} />
+                Send at ({userTimezone()})
+              </label>
+              <input
+                type="datetime-local"
+                value={scheduleAt}
+                min={toLocalInputValue(new Date())}
+                onChange={(e) => setScheduleAt(e.target.value)}
+                disabled={sending}
+                className="w-full border border-slate-200 rounded-[10px] px-[12px] py-[8px] text-[13px] text-slate-700 bg-white outline-none focus:border-indigo-500 disabled:opacity-50"
+              />
+            </div>
+            <button
+              onClick={handleSchedule}
+              disabled={!canSend || !scheduleAt || sending}
+              className="flex items-center gap-[7px] px-[14px] py-[8px] rounded-[10px] text-[13px] font-semibold bg-indigo-500 text-white hover:bg-indigo-600 cursor-pointer transition disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              {sending ? (
+                <FiRefreshCw size={13} className="animate-spin" />
+              ) : (
+                <FiClock size={13} />
+              )}
+              Schedule Send
+            </button>
+          </div>
+        )}
+
         {/* Footer */}
         <div className="flex items-center justify-between pt-[2px]">
           <span className="text-[12px] text-slate-400">
@@ -457,6 +535,20 @@ const EmailFormCard = ({
               </span>
             )}
           </span>
+
+          <div className="flex items-center gap-[8px]">
+          <button
+            onClick={() => setShowSchedule((v) => !v)}
+            disabled={sending}
+            className={`flex items-center gap-[7px] px-[14px] py-[8px] rounded-[10px] text-[13px] font-semibold border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+              showSchedule
+                ? "bg-indigo-50 border-indigo-200 text-indigo-500"
+                : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            {showSchedule ? <FiX size={13} /> : <FiClock size={13} />}
+            {showSchedule ? "Cancel Schedule" : "Schedule"}
+          </button>
 
           <button
             onClick={handleSend}
@@ -480,6 +572,7 @@ const EmailFormCard = ({
               </>
             )}
           </button>
+          </div>
         </div>
       </div>
     </div>
