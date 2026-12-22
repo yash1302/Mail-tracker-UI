@@ -7,6 +7,7 @@ import Followups from "./pages/Followups.jsx";
 import Signup from "./pages/Signup.jsx";
 import Login from "./pages/Login.jsx";
 import Settings from "./pages/Settings.jsx";
+import Contacts from "./pages/Contacts.jsx";
 import HomeRedirect from "./utils/HomeRedirect.jsx";
 import PublicRoute from "./utils/PublicRoute.jsx";
 import ProtectedRoute from "./utils/ProtectedRoute.jsx";
@@ -81,6 +82,7 @@ export const router = createBrowserRouter([
       { path: "/drafts", element: <Drafts /> },
       { path: "/send_mail", element: <SendEmails /> },
       { path: "/followups", element: <Followups /> },
+      { path: "/contacts", element: <Contacts /> },
       { path: "/settings", element: <Settings /> },
     ],
   },

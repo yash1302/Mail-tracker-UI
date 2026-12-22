@@ -25,6 +25,8 @@ import { toast } from "react-toastify";
 import DraftPicker from "../email/compose email/DraftPicker.jsx";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import VariablePicker from "../personalize/VariablePicker.jsx";
+import { placeholderFor } from "../../utils/personalization.js";
 
 const statusColors = {
   Replied: "bg-green-100 text-green-700",
@@ -349,6 +351,7 @@ const EmailDetailModal = ({
   );
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const subjectRef = useRef(null);
   const [attachments, setAttachments] = useState([]);
   const [dragActive, setDragActive] = useState(false);
   const [attachmentError, setAttachmentError] = useState("");
@@ -377,6 +380,18 @@ const EmailDetailModal = ({
       },
     },
   });
+
+  const insertIntoSubject = (key) => {
+    const input = subjectRef.current;
+    const token = placeholderFor(key);
+    const start = input?.selectionStart ?? subject.length;
+    const end = input?.selectionEnd ?? subject.length;
+    setSubject(subject.slice(0, start) + token + subject.slice(end));
+    requestAnimationFrame(() => {
+      input?.focus();
+      input?.setSelectionRange(start + token.length, start + token.length);
+    });
+  };
 
   if (!viewMail) return null;
   const hue = (viewMail.name.charCodeAt(0) * 17) % 360;
@@ -456,7 +471,19 @@ const EmailDetailModal = ({
       const newFiles = attachments.filter((a) => a instanceof File);
       newFiles.forEach((file) => formData.append("files", file));
 
-      await sendFollowupApi(formData);
+      const result = await sendFollowupApi(formData);
+      const outcome = result?.data ?? result;
+      if (outcome?.success === false) {
+        const missing = outcome.details?.missingVariables
+          ?.map((m) => `${m.email}: ${m.missing.join(", ")}`)
+          .join("; ");
+        toast.error(
+          missing
+            ? `${outcome.message || "Missing personalization values"} (${missing})`
+            : outcome.message || "Failed to send follow-up.",
+        );
+        return;
+      }
       if (handleGetSentEmails) await handleGetSentEmails();
       if (forceCompose) onFollowupSent?.();
       editor?.commands.clearContent();
@@ -627,11 +654,19 @@ const EmailDetailModal = ({
 
             {/* Subject */}
             <div className="flex flex-col gap-[5px]">
-              <label className="flex items-center gap-[5px] text-[11px] font-bold text-slate-400 uppercase tracking-[0.05em]">
-                <FiType size={11} /> Subject
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-[5px] text-[11px] font-bold text-slate-400 uppercase tracking-[0.05em]">
+                  <FiType size={11} /> Subject
+                </label>
+                <VariablePicker
+                  compact
+                  onInsert={insertIntoSubject}
+                  disabled={sending || generatingAiReply}
+                />
+              </div>
               <div className="relative">
                 <input
+                  ref={subjectRef}
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   disabled={sending || generatingAiReply}
@@ -680,6 +715,14 @@ const EmailDetailModal = ({
                   >
                     I
                   </button>
+                  <div className="ml-auto">
+                    <VariablePicker
+                      onInsert={(key) =>
+                        editor?.chain().focus().insertContent(placeholderFor(key)).run()
+                      }
+                      disabled={sending || generatingAiReply}
+                    />
+                  </div>
                 </div>
 
                 {/* Editor */}

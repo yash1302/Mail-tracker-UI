@@ -90,7 +90,7 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved }) => {
       toast.success("Scheduled email updated");
       onSaved(result.data);
     } catch (err) {
-      toast.error(typeof err === "string" ? err : "Failed to update email");
+      toast.error(err.message);
     } finally {
       setSaving(false);
     }

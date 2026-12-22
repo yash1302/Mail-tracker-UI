@@ -7,6 +7,7 @@ import {
   FiEdit3,
   FiInbox,
   FiSettings,
+  FiUsers,
 } from "react-icons/fi";
 
 import SidebarItem from "./SidebarItem.jsx";
@@ -25,6 +26,7 @@ const Sidebar = () => {
     { name: "Send Emails", key: "send_mail", Icon: FiSend },
     { name: "Drafts", key: "drafts", Icon: FiEdit3 },
     { name: "Follow-ups", key: "followups", Icon: FiClock },
+    { name: "Contacts", key: "contacts", Icon: FiUsers },
   ];
   const navigate = useNavigate();
 

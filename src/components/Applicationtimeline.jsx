@@ -42,7 +42,7 @@ const STEPS = [
   {
     key: "replied",
     label: "Replied!",
-    caption: "Recruiter responded — conversation started",
+    caption: "Recruiter replied to your application",
     icon: <FiMessageCircle size={18} />,
   },
 ];

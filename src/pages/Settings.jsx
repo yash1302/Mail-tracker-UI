@@ -331,8 +331,7 @@ const Settings = () => {
               What we access
             </p>
             <p className="text-[11.5px] text-slate-400 mt-0.5">
-              Plain English — exactly what Outreach Manager can and cannot do
-              with your Gmail.
+              What Outreach Manager can and cannot do with your Gmail.
             </p>
           </div>
 
