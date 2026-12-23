@@ -23,8 +23,8 @@ const FollowUpQueueCard = ({ counts, FOLLOWUP_THRESHOLD_DAYS }) => {
             Follow-up Queue
           </h2>
           <p className="text-[12.5px] text-white/75">
-            Emails sent {FOLLOWUP_THRESHOLD_DAYS}+ days ago with no reply — time
-            to nudge
+            Emails sent {FOLLOWUP_THRESHOLD_DAYS}+ days ago with no reply recorded
+            — time to nudge
           </p>
         </div>
       </div>

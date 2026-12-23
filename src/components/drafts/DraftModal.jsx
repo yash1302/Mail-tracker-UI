@@ -1,7 +1,7 @@
 import { FiX, FiEdit, FiRefreshCw } from "react-icons/fi";
 import AttachmentZone from "./AttachmentZone.jsx";
 import AttachmentList from "./AttachmentList.jsx";
-import { useRef, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";

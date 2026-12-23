@@ -8,8 +8,12 @@ import {
   FiCheck,
   FiRefreshCw,
   FiX,
+  FiCornerUpLeft,
 } from "react-icons/fi";
-import { updateFollowUpStatusApi } from "../../utils/api.utils.js";
+import {
+  markFollowUpRepliedApi,
+  updateFollowUpStatusApi,
+} from "../../utils/api.utils.js";
 import { toast } from "react-toastify";
 import { useContext } from "react";
 import { userContext } from "../../context/userContext.js";
@@ -19,7 +23,6 @@ const FollowUpRow = ({
   index,
   length,
   openCompose,
-  setQueue,
   handlegetFollowUpsApi,
 }) => {
   const [loadingAction, setLoadingAction] = useState(null);
@@ -56,29 +59,28 @@ const FollowUpRow = ({
 
     setLoadingAction(action);
 
-    // ✅ UPDATED MAP
-    const statusMap = {
-      snooze: "Stopped",
-      dismiss: "Stopped",
-      complete: "Completed",
-      resume: "Pending",
-    };
-
     const toastMap = {
       snooze: "Follow-up stopped.",
       dismiss: "Follow-up stopped.",
       complete: "Marked as complete.",
       resume: "Follow-up resumed.",
+      replied: "Marked as replied.",
     };
 
     try {
-      await updateFollowUpStatusApi(row.followUpId || row.id, action);
+      const followUpId = row.followUpId || row.id;
+      if (action === "replied") await markFollowUpRepliedApi(followUpId);
+      else await updateFollowUpStatusApi(followUpId, action);
 
       await handlegetFollowUpsApi();
       toast.success(toastMap[action]);
     } catch (_error) {
       console.error(_error);
-      toast.error(`Failed to ${action} follow-up.`);
+      toast.error(
+        action === "replied"
+          ? "Failed to mark as replied. Please try again."
+          : `Failed to ${action} follow-up.`,
+      );
     } finally {
       setLoadingAction(null);
     }
@@ -202,6 +204,21 @@ const FollowUpRow = ({
               className="border-slate-200 text-slate-400 hover:bg-red-100 hover:border-red-300 hover:text-red-500"
             />
           </>
+        )}
+
+        {fStatus !== "Completed" && (
+          <button
+            onClick={() => handleAction("replied")}
+            disabled={isActing}
+            className="order-last flex items-center gap-1 text-xs font-semibold border border-green-200 text-green-600 px-3 py-1.5 rounded-md hover:bg-green-50 disabled:opacity-40"
+          >
+            {loadingAction === "replied" ? (
+              <FiRefreshCw size={12} className="animate-spin" />
+            ) : (
+              <FiCornerUpLeft size={12} />
+            )}
+            Mark as replied
+          </button>
         )}
 
         {/* ✅ STOPPED */}

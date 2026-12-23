@@ -16,7 +16,7 @@ const OAuthSuccess = () => {
     } else {
       navigate("/login");
     }
-  }, []);
+  }, [navigate]);
 
   return <div>Logging you in...</div>;
 };

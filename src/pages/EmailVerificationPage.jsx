@@ -481,7 +481,7 @@ const EmailVerificationPage = ({
       setIsExpired(false);
       setCanResend(false);
       toast.success("OTP resent successfully!");
-    } catch (err) {
+    } catch {
       setError("Failed to resend OTP. Please try again.");
       toast.error("Failed to resend OTP");
     } finally {

@@ -1,5 +1,9 @@
 export const API_URL = import.meta.env.VITE_BACKEND_URL;
 
+// Google Workspace Marketplace page of the add-on. Empty until it is published.
+export const ADDON_INSTALL_URL =
+  import.meta.env.VITE_ADDON_INSTALL_URL?.trim() || "";
+
 export const apiConfig = {
   USER_SINGUP: "/api/auth/signup",
   USER_LOGIN: "/api/auth/login",
@@ -8,11 +12,9 @@ export const apiConfig = {
   GMAIL_ACCOUNT: "/api/gmail/accounts",
   SEND_MAIL: "/api/gmail/send",
   GET_SENT_EMAILS: "/api/gmail/",
-  DOWNLOAD_ATTACHMENT: "/api/gmail/attachment",
   DRAFTS: "/api/draft/",
   UPDATE_DRAFT: "/api/draft/:id",
   GET_FOLLOWUPS: "/api/followup/list",
-  CHECK_REPLIES: "/api/followup/check-replies",
   DELETE_DRAFT: "/api/draft/:id",
   DASHBOARD_KPI: "/api/gmail/dashboard-kpi",
   UPDATE_FOLLOWUP_STATUS: "/api/followup/:followUpId/status",

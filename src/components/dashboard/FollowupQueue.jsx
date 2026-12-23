@@ -1,8 +1,13 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getFollowUpsApi } from "../../utils/api.utils.js";
+import {
+  getFollowUpsApi,
+  markFollowUpRepliedApi,
+} from "../../utils/api.utils.js";
 import { userContext } from "../../context/userContext.js";
 import { FaLongArrowAltRight } from "react-icons/fa";
+import { FiCornerUpLeft, FiRefreshCw } from "react-icons/fi";
+import { toast } from "react-toastify";
 import { DEMO_FOLLOWUPS } from "../../data/demoData.js";
 
 const SkeletonRow = () => (
@@ -18,11 +23,12 @@ const SkeletonRow = () => (
   </div>
 );
 
-const FollowupQueue = ({ openFollowupModal, refreshKey }) => {
+const FollowupQueue = ({ openFollowupModal, refreshKey, onReplied }) => {
   const navigate = useNavigate();
   const { accounts, demoMode } = useContext(userContext);
   const [leads, setLeads] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [markingId, setMarkingId] = useState(null);
 
   const fetchFollowUps = useCallback(async () => {
     if (demoMode) {
@@ -48,7 +54,30 @@ const FollowupQueue = ({ openFollowupModal, refreshKey }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [accounts]);
+  }, [accounts, demoMode]);
+
+  const handleMarkReplied = async (lead) => {
+    if (demoMode) {
+      toast.info("Demo mode — marking as replied is simulated.");
+      return;
+    }
+    const followUpId = lead.followUpId || lead.id;
+    if (!followUpId) {
+      toast.error("Follow-up ID missing.");
+      return;
+    }
+    setMarkingId(followUpId);
+    try {
+      await markFollowUpRepliedApi(followUpId);
+      toast.success("Marked as replied.");
+      await Promise.all([fetchFollowUps(), onReplied?.()]);
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to mark as replied. Please try again.");
+    } finally {
+      setMarkingId(null);
+    }
+  };
 
   useEffect(() => {
     const init = async () => {
@@ -122,6 +151,9 @@ const FollowupQueue = ({ openFollowupModal, refreshKey }) => {
                 onClick={() =>
                   openFollowupModal({
                     threadId: lead.threadId,
+                    followUpId: lead.followUpId || lead.id,
+                    gmailUrl: lead.gmailUrl,
+                    isReplied: lead.isReplied,
                     subject: lead.subject,
                     email: lead.to?.[0] || lead.email,
                     name:
@@ -149,6 +181,18 @@ const FollowupQueue = ({ openFollowupModal, refreshKey }) => {
                 className="hover:cursor-pointer flex items-center justify-center gap-[5px] w-full text-[11px] font-bold rounded-md py-[5px] border border-indigo-200 bg-indigo-50 text-indigo-600 transition hover:bg-indigo-600 hover:text-white"
               >
                 Send Followup <FaLongArrowAltRight />
+              </button>
+              <button
+                onClick={() => handleMarkReplied(lead)}
+                disabled={markingId !== null}
+                className="hover:cursor-pointer flex items-center justify-center gap-[5px] w-full text-[11px] font-semibold rounded-md py-[5px] border border-green-200 text-green-600 transition hover:bg-green-50 disabled:opacity-50"
+              >
+                {markingId && markingId === (lead.followUpId || lead.id) ? (
+                  <FiRefreshCw size={11} className="animate-spin" />
+                ) : (
+                  <FiCornerUpLeft size={11} />
+                )}
+                Mark as replied
               </button>
             </div>
           ))}

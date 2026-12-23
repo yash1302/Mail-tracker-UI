@@ -397,7 +397,7 @@ const EmailFormCard = ({
   }, [allTo, subject, editorContent]);
 
   useEffect(() => {
-    if (body && editorContent !== body) {
+    if (body) {
       setEditorContent(body);
       setContainsLinks(hasLinks(body));
     }

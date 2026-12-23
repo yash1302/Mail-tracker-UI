@@ -38,6 +38,8 @@ const ContextProvider = ({ children }) => {
         connectedAt: new Date(acc.createdAt),
         isPrimary: acc.isPrimary,
         user: acc.user,
+        needsReconnect: acc.needsReconnect,
+        addonLastSeenAt: acc.addonLastSeenAt,
       }));
       setAccounts(formatted);
     } catch (err) {
@@ -46,12 +48,12 @@ const ContextProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    if (demoMode) {
-      setAccounts([demoAccount]);
-      return;
-    }
-
     const init = async () => {
+      if (demoMode) {
+        setAccounts([demoAccount]);
+        return;
+      }
+
       const token = localStorage.getItem("token");
 
       if (token) {
@@ -64,7 +66,7 @@ const ContextProvider = ({ children }) => {
           setUserName(username);
 
           await fetchAccounts();
-        } catch (err) {
+        } catch {
           console.error("Invalid token");
         }
       }

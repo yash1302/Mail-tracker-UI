@@ -1,15 +1,16 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AnalyticsCards from "../components/dashboard/AnalyticsCards.jsx";
+import AddonOnboarding from "../components/dashboard/AddonOnboarding.jsx";
 import FollowupQueue from "../components/dashboard/FollowupQueue.jsx";
 import OutreachTable from "../components/common/OutreachTable.jsx";
 import EmailDetailModal from "../components/modals/EmailDetailModal.jsx";
 import {
   getSentEmails,
   getDashboardKPI,
-  checkRepliesApi,
 } from "../utils/api.utils.js";
 import { userContext } from "../context/userContext.js";
+import { hasRecordedReply } from "../utils/replies.js";
 import { toast } from "react-toastify";
 import { FaLongArrowAltRight } from "react-icons/fa";
 import { DASHBOARD_DEMO_EMAILS, DEMO_KPI } from "../data/demoData.js";
@@ -21,17 +22,17 @@ const WALKTHROUGH_STEPS = [
   {
     key: "analytics",
     title: "Your outreach analytics",
-    desc: "See applications sent, reply rate, and click rate. The numbers update as you send.",
+    desc: "See applications sent, recorded reply rate, and click rate. The numbers update as you send.",
   },
   {
     key: "followups",
     title: "Auto follow-up queue",
-    desc: "No reply after 7 days? It lands here automatically. One click sends the follow-up.",
+    desc: "No reply recorded after 7 days? It lands here automatically. One click sends the follow-up.",
   },
   {
     key: "outreach",
     title: "Recent outreach",
-    desc: "Every application you've sent, with opens, clicks, and reply status. Click any row to see the full thread.",
+    desc: "Every application you've sent, with opens, clicks, and recorded replies. Click any row to see the full thread.",
   },
 ];
 
@@ -115,24 +116,17 @@ const Dashboard = () => {
     await Promise.all([handleGetKpi(), handleGetSentEmails()]);
   }, [handleGetKpi, handleGetSentEmails]);
 
-  const handleCheckReplies = async () => {
+  const handleRefresh = async () => {
     trackInteraction();
     if (demoMode) {
-      toast.info("Demo mode — reply data is simulated.");
+      toast.info("Demo mode — data is simulated.");
       return;
     }
     if (!accounts?.length) return;
     setIsRefreshing(true);
+    refreshFollowups();
     try {
-      await checkRepliesApi({
-        userId: accounts[0].id,
-        gmailAccountId: accounts[0].gmailAccountId,
-      });
-      toast.success("Checked for new replies! Updating dashboard...");
       await refreshAll();
-    } catch (_error) {
-      console.error(_error);
-      toast.error("Failed to check replies. Please try again.");
     } finally {
       setIsRefreshing(false);
     }
@@ -171,7 +165,7 @@ const Dashboard = () => {
       email,
       preview: lastMessage.preview || "",
       subject: lastMessage.subject || "",
-      status: messages.some((m) => m.type === "reply")
+      status: hasRecordedReply(thread)
         ? "Replied"
         : lastMessage.direction === "incoming"
           ? "Received"
@@ -182,7 +176,9 @@ const Dashboard = () => {
       messages,
       followUpCount: messages.filter((m) => m.type === "followup").length,
       replies: messages.filter((m) => m.direction === "incoming").length,
-      isReplied: messages.some((m) => m.direction === "incoming"),
+      isReplied: hasRecordedReply(thread),
+      followUpId: thread.followUpId,
+      gmailUrl: thread.gmailUrl,
     };
   });
 
@@ -191,6 +187,8 @@ const Dashboard = () => {
       {(activeKey, isStepActive) => (
         <div className="flex flex-col gap-4 h-full min-h-0 font-sans">
           {/* {demoMode && <DemoSignupBanner />} */}
+
+          <AddonOnboarding />
 
           {/* KPI Cards */}
           <div
@@ -206,7 +204,7 @@ const Dashboard = () => {
           >
             <AnalyticsCards
               kpi={kpi}
-              onRefresh={handleCheckReplies}
+              onRefresh={handleRefresh}
               isRefreshing={isRefreshing}
               analyticsFilter={analyticsFilter}
               setAnalyticsFilter={setAnalyticsFilter}
@@ -227,6 +225,7 @@ const Dashboard = () => {
             >
               <FollowupQueue
                 refreshKey={followupRefreshKey}
+                onReplied={refreshAll}
                 openFollowupModal={(lead) => {
                   trackInteraction();
                   setViewMail(lead);

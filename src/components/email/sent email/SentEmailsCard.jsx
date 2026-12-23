@@ -4,6 +4,7 @@ import SentEmailsHeader from "./SentEmailsHeader.jsx";
 import EmailDetailModal from "../../modals/EmailDetailModal.jsx";
 import { toast } from "react-toastify";
 import { getSentEmails } from "../../../utils/api.utils.js";
+import { hasRecordedReply } from "../../../utils/replies.js";
 import { userContext } from "../../../context/userContext.js";
 import { DEMO_EMAILS } from "../../../data/demoData.js";
 
@@ -34,7 +35,7 @@ const SentEmailsCard = ({ setTab }) => {
     } finally {
       setIsLoading(false); // ← always stop
     }
-  }, [accounts]);
+  }, [accounts, demoMode]);
 
   useEffect(() => {
     const init = async () => {
@@ -53,7 +54,7 @@ const SentEmailsCard = ({ setTab }) => {
 
     const toEmails = (lastMessage.to || []).join(", ").toLowerCase();
 
-    const hasReply = messages.some((m) => m.type === "reply");
+    const hasReply = hasRecordedReply(thread);
     const hasFollowUp = messages.some((m) => m.type === "followup");
     const hasClicks = (thread.totalClicks || 0) > 0;
 
@@ -91,7 +92,7 @@ const SentEmailsCard = ({ setTab }) => {
     let status = "Sent";
     if (thread.totalClicks > 0) status = "Clicked";
     if (messages.some((m) => m.type === "followup")) status = "Follow-up";
-    if (messages.some((m) => m.type === "reply")) status = "Replied";
+    if (hasRecordedReply(thread)) status = "Replied";
 
     return {
       threadId: thread.threadId,
@@ -106,7 +107,9 @@ const SentEmailsCard = ({ setTab }) => {
       messages: messages,
       followUpCount: messages.filter((m) => m.type === "followup").length,
       replies: thread.replies,
-      isReplied: messages.some((m) => m.type === "reply"),
+      isReplied: hasRecordedReply(thread),
+      followUpId: thread.followUpId,
+      gmailUrl: thread.gmailUrl,
     };
   });
 

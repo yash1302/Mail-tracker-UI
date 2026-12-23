@@ -32,7 +32,9 @@ const DemoConversionToast = ({
   };
 
   useEffect(() => {
-    if (interactionCount >= threshold) show();
+    if (interactionCount < threshold) return;
+    const timer = setTimeout(show, 0);
+    return () => clearTimeout(timer);
   }, [interactionCount, threshold]);
 
   useEffect(() => {

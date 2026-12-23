@@ -36,7 +36,8 @@ const PrivacyPolicy = () => {
         </h2>
         <ul className="list-disc pl-6 space-y-1">
           <li>Authenticate users via Google OAuth</li>
-          <li>Enable email features (send/read emails)</li>
+          <li>Send emails you compose from your connected Gmail account</li>
+          <li>Record replies you open in Gmail with the MailTracker add-on, or that you mark as replied</li>
           <li>Improve user experience</li>
         </ul>
 
