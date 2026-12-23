@@ -7,11 +7,14 @@ import {
   FiAlertTriangle,
   FiX,
   FiAlertCircle,
+  FiPlus,
 } from "react-icons/fi";
 import { deleteGmailAccount } from "../utils/api.utils.js";
 import { toast } from "react-toastify";
 import { userContext } from "../context/userContext.js";
 import { isTokenExpired } from "../utils/fileUtils.js";
+import { formatRelativeTime } from "../utils/relativeTime.js";
+import InstallAddonButton from "../components/common/InstallAddonButton.jsx";
 import { useNavigate } from "react-router-dom";
 
 const GoogleIcon = ({ size = 16 }) => (
@@ -86,7 +89,7 @@ const DisconnectModal = ({ account, onConfirm, onCancel, isLoading }) => {
               },
               {
                 icon: FiCheckCircle,
-                text: "Reply tracking for campaigns using this account will stop",
+                text: "Replies to campaigns using this account will no longer be recorded",
               },
               {
                 icon: FiAlertCircle,
@@ -145,8 +148,8 @@ const SCOPES = [
   },
   {
     Icon: FiCheckCircle,
-    title: "Read replies",
-    desc: "Lets us detect when someone replies to an email you sent, so we can mark it as replied.",
+    title: "Record replies you open",
+    desc: "When you open a reply in Gmail with the MailTracker add-on panel open, we record it here.",
     color: "text-emerald-500 bg-emerald-50 border-emerald-100",
   },
   {
@@ -201,7 +204,7 @@ const Settings = () => {
     if (!pendingDisconnect) return;
     setIsDisconnecting(true);
     try {
-      await deleteGmailAccount(accounts[0]?.gmailAccountId);
+      await deleteGmailAccount(pendingDisconnect.gmailAccountId);
       await fetchAccounts();
       toast.success(`${pendingDisconnect.email} disconnected successfully.`);
       setPendingDisconnect(null);
@@ -250,6 +253,15 @@ const Settings = () => {
                 </p>
               </div>
             </div>
+            {accounts.length > 0 && (
+              <button
+                onClick={handleConnectGmail}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 text-indigo-600 bg-indigo-50 hover:bg-indigo-100 text-xs font-semibold transition"
+              >
+                <FiPlus size={12} />
+                Connect another account
+              </button>
+            )}
           </div>
 
           {/* Empty state */}
@@ -264,7 +276,7 @@ const Settings = () => {
                 </p>
                 <p className="text-[12.5px] text-slate-400 max-w-xs leading-relaxed">
                   Connect a Gmail account to start sending outreach emails and
-                  tracking replies.
+                  recording replies.
                 </p>
               </div>
               <button
@@ -282,7 +294,7 @@ const Settings = () => {
             <div className="divide-y divide-slate-50">
               {accounts.map((acc, idx) => (
                 <div
-                  key={acc.id}
+                  key={acc.gmailAccountId}
                   className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50/60 transition-colors"
                 >
                   {/* Avatar */}
@@ -299,11 +311,29 @@ const Settings = () => {
                     </p>
                     <p className="text-[11.5px] text-slate-400 mt-0.5">
                       Connected {fmtDate(acc.connectedAt)}
+                      {acc.addonLastSeenAt === null && " · Add-on not used yet"}
+                      {acc.addonLastSeenAt &&
+                        ` · Add-on last used ${formatRelativeTime(acc.addonLastSeenAt)}`}
                     </p>
+                    {acc.needsReconnect === true && (
+                      <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-amber-600 mt-1">
+                        <FiAlertCircle size={12} className="flex-shrink-0" />
+                        Reconnect to update Gmail permissions
+                      </p>
+                    )}
                   </div>
 
                   {/* Actions */}
                   <div className="flex items-center gap-3 flex-shrink-0">
+                    {acc.needsReconnect === true && (
+                      <button
+                        onClick={handleConnectGmail}
+                        className="px-3 py-1.5 rounded-lg border border-amber-200 text-amber-700 bg-amber-50 hover:bg-amber-100 text-xs font-semibold transition"
+                      >
+                        Reconnect
+                      </button>
+                    )}
+                    {acc.addonLastSeenAt === null && <InstallAddonButton />}
                     <span className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                       Active
@@ -320,6 +350,9 @@ const Settings = () => {
                   </div>
                 </div>
               ))}
+              <p className="px-5 py-3 text-[11.5px] text-slate-400">
+                Install the add-on in each Gmail account you connect.
+              </p>
             </div>
           )}
         </div>

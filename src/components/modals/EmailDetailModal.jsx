@@ -15,13 +15,20 @@ import {
   // FiReply,
   FiClock,
   FiDownload,
+  FiExternalLink,
   FiCpu,
 } from "react-icons/fi";
-import { generateAIReplyApi, sendFollowupApi } from "../../utils/api.utils.js";
+import {
+  generateAIReplyApi,
+  getFollowUpsApi,
+  markFollowUpRepliedApi,
+  sendFollowupApi,
+} from "../../utils/api.utils.js";
+import { getThreadGmailUrl, hasRecordedReply } from "../../utils/replies.js";
 import { useContext, useRef, useState } from "react";
 import { userContext } from "../../context/userContext.js";
-import { convertToHtml } from "../../utils/fileUtils.js";
 import { toast } from "react-toastify";
+import ReplyCheckDialog from "../followups/ReplyCheckDialog.jsx";
 import DraftPicker from "../email/compose email/DraftPicker.jsx";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -84,9 +91,8 @@ const getFileIconColor = (filename) => {
   return map[ext] || "text-gray-400";
 };
 
-const ThreadItem = ({ item, hue }) => {
+const ThreadItem = ({ item, gmailUrl }) => {
   const [expandedAttachments, setExpandedAttachments] = useState(false);
-  const [showRecipients, setShowRecipients] = useState(false);
   const [expandedBody, setExpandedBody] = useState(false);
 
   const isIncoming = item.direction === "incoming";
@@ -142,28 +148,10 @@ const ThreadItem = ({ item, hue }) => {
     return doc.body.innerHTML.trim();
   };
 
-  const downloadFile = async (file) => {
-    if (demoMode) {
-      toast.info("Demo mode — file download is simulated.");
-      return;
-    }
-    const response = await fetch(file.url);
-
-    const blob = await response.blob();
-
-    const url = window.URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = file.filename;
-
-    document.body.appendChild(link);
-    link.click();
-
-    document.body.removeChild(link);
-
-    window.URL.revokeObjectURL(url);
+  const handleAttachmentClick = (e) => {
+    if (!demoMode) return;
+    e.preventDefault();
+    toast.info("Demo mode — file download is simulated.");
   };
 
   const getAvatarContent = () => {
@@ -310,13 +298,31 @@ const ThreadItem = ({ item, hue }) => {
                     {file.filename}
                   </p>
 
-                  <button
-                    onClick={() => downloadFile(file)}
-                    className="p-[5px] rounded-md text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 transition"
-                    title="Download attachment"
-                  >
-                    <FiDownload size={13} />
-                  </button>
+                  {file.url ? (
+                    <a
+                      href={file.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={handleAttachmentClick}
+                      className="p-[5px] rounded-md text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 transition"
+                      title="Download attachment"
+                      aria-label={`Download ${file.filename}`}
+                    >
+                      <FiDownload size={13} />
+                    </a>
+                  ) : (
+                    gmailUrl && (
+                      <a
+                        href={gmailUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-[4px] shrink-0 px-[6px] py-[3px] rounded-md text-[11px] font-semibold text-indigo-500 hover:bg-indigo-50 transition"
+                      >
+                        <FiExternalLink size={12} />
+                        Open in Gmail
+                      </a>
+                    )
+                  )}
                 </div>
               ))}
             </div>
@@ -343,14 +349,13 @@ const EmailDetailModal = ({
   forceCompose = false,
   onFollowupSent,
 }) => {
-  const hasIncomingReply = !!viewMail?.messages?.some(
-    (m) => m.type === "reply" && m.direction === "incoming",
-  );
+  const replyRecorded = hasRecordedReply(viewMail);
   const [mode, setMode] = useState(
-    forceCompose && !hasIncomingReply ? "compose" : "thread",
+    forceCompose && !replyRecorded ? "compose" : "thread",
   );
   const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
+  const [showReplyCheck, setShowReplyCheck] = useState(false);
+  const [markingReplied, setMarkingReplied] = useState(false);
   const subjectRef = useRef(null);
   const [attachments, setAttachments] = useState([]);
   const [dragActive, setDragActive] = useState(false);
@@ -367,11 +372,8 @@ const EmailDetailModal = ({
   const editor = useEditor({
     extensions: [StarterKit],
     content: "",
-
-    onUpdate: ({ editor }) => {
-      const html = editor.getHTML();
-      setMessage(html);
-    },
+    // Keeps the character count and Send button in step with typing
+    shouldRerenderOnTransaction: true,
 
     editorProps: {
       attributes: {
@@ -439,13 +441,18 @@ const EmailDetailModal = ({
     if (validFiles.length) setAttachments((a) => [...a, ...validFiles]);
   };
 
-  const handleSend = async () => {
+  const handleSend = async ({ replyChecked = false } = {}) => {
     if (demoMode) {
       toast.info("Demo mode — sending follow-up is simulated.");
       return;
     }
     const html = editor?.getHTML();
     if (!subject.trim() || !editor?.getText().trim()) return;
+    if (!replyRecorded && !replyChecked) {
+      setShowReplyCheck(true);
+      return;
+    }
+    setShowReplyCheck(false);
     setSending(true);
     try {
       const initialMessage = viewMail.messages?.[0];
@@ -487,7 +494,7 @@ const EmailDetailModal = ({
       if (handleGetSentEmails) await handleGetSentEmails();
       if (forceCompose) onFollowupSent?.();
       editor?.commands.clearContent();
-      setMessage("");
+      setSentSuccess(true);
       setTimeout(() => {
         setViewMail(null);
         setMode("thread");
@@ -497,6 +504,39 @@ const EmailDetailModal = ({
       toast.error("Failed to send follow-up.");
     } finally {
       setSending(false);
+    }
+  };
+
+  // Threads opened from the sent list may not carry a follow-up ID, so look it up.
+  const findFollowUpId = async () => {
+    if (viewMail.followUpId) return viewMail.followUpId;
+    const result = await getFollowUpsApi(
+      accounts?.[0]?.id,
+      accounts?.[0]?.gmailAccountId,
+    );
+    return result?.data?.data?.find((f) => f.threadId === viewMail.threadId)
+      ?.followUpId;
+  };
+
+  const handleTheyReplied = async () => {
+    setMarkingReplied(true);
+    try {
+      const followUpId = await findFollowUpId();
+      if (!followUpId) {
+        toast.error("No follow-up found for this thread. Nothing was sent.");
+        return;
+      }
+      await markFollowUpRepliedApi(followUpId);
+      toast.success("Marked as replied. No follow-up was sent.");
+      setShowReplyCheck(false);
+      setViewMail(null);
+      onFollowupSent?.();
+      handleGetSentEmails?.();
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to mark as replied. Nothing was sent.");
+    } finally {
+      setMarkingReplied(false);
     }
   };
 
@@ -537,6 +577,7 @@ const EmailDetailModal = ({
   };
 
   return (
+    <>
     <div
       onClick={() => setViewMail(null)}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-[16px]"
@@ -554,7 +595,6 @@ const EmailDetailModal = ({
                   if (forceCompose) return setViewMail(null); // close instead
                   setMode("thread");
                   setSubject("");
-                  setMessage("");
                   setAttachments([]);
                 }}
                 className="flex items-center justify-center w-[28px] h-[28px] rounded-md bg-white/20 border border-white/30 text-white hover:bg-white/30 flex-shrink-0"
@@ -618,11 +658,7 @@ const EmailDetailModal = ({
                 <ThreadItem
                   key={idx}
                   item={item}
-                  isReply={item.direction === "incoming"}
-                  isFollowUp={
-                    item.type === "followup" && item.direction === "outgoing"
-                  }
-                  hue={hue}
+                  gmailUrl={item.gmailUrl || getThreadGmailUrl(viewMail)}
                 />
               ))
             ) : (
@@ -885,7 +921,7 @@ const EmailDetailModal = ({
                 >
                   Close
                 </button>
-                {!hasIncomingReply && (
+                {!replyRecorded && (
                   <button
                     onClick={() => {
                       setMode("compose");
@@ -994,7 +1030,7 @@ const EmailDetailModal = ({
                 </div>
               ) : (
                 <button
-                  onClick={handleSend}
+                  onClick={() => handleSend()}
                   disabled={
                     !subject.trim() ||
                     !editor?.getText().trim() ||
@@ -1026,6 +1062,16 @@ const EmailDetailModal = ({
         </div>
       </div>
     </div>
+    {showReplyCheck && (
+      <ReplyCheckDialog
+        gmailUrl={getThreadGmailUrl(viewMail)}
+        marking={markingReplied}
+        onReplied={handleTheyReplied}
+        onSend={() => handleSend({ replyChecked: true })}
+        onClose={() => setShowReplyCheck(false)}
+      />
+    )}
+    </>
   );
 };
 

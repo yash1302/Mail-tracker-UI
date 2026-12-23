@@ -3,7 +3,6 @@ import FilterTabs from "./FilterTabs.jsx";
 import FollowUpRow from "./FollowUpRow.jsx";
 import { useContext, useState } from "react";
 import { toast } from "react-toastify";
-import { checkRepliesApi } from "../../utils/api.utils.js";
 import { userContext } from "../../context/userContext.js";
 import EmailDetailModal from "../modals/EmailDetailModal.jsx";
 
@@ -22,20 +21,22 @@ const SkeletonRow = () => (
 const FollowUpQueue = ({
   counts,
   queue,
-  setQueue,
   handlegetFollowUpsApi,
   isLoadingQueue = false,
 }) => {
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const { accounts, demoMode } = useContext(userContext);
+  const { demoMode } = useContext(userContext);
   const [viewMail, setViewMail] = useState(null);
   const [forceCompose, setForceCompose] = useState(false);
 
   const openCompose = (row) => {
     setViewMail({
       threadId: row.threadId,
+      followUpId: row.followUpId || row.id,
+      gmailUrl: row.gmailUrl,
+      isReplied: row.isReplied,
       subject: row.subject,
       email: row.to?.[0] || row.email,
       name:
@@ -80,22 +81,14 @@ const FollowUpQueue = ({
     );
   });
 
-  const handleRefreshReplies = async () => {
+  const handleRefresh = async () => {
     if (demoMode) {
-      toast.info("Demo mode — reply data is simulated.");
+      toast.info("Demo mode — data is simulated.");
       return;
     }
     setIsRefreshing(true);
     try {
-      await checkRepliesApi({
-        userId: accounts[0]?.id,
-        gmailAccountId: accounts[0]?.gmailAccountId,
-      });
-      toast.success("Checked for new replies! Updating the queue...");
       await handlegetFollowUpsApi();
-    } catch (_error) {
-      console.error(_error);
-      toast.error("Failed to refresh replies.");
     } finally {
       setIsRefreshing(false);
     }
@@ -113,7 +106,7 @@ const FollowUpQueue = ({
 
         <div className="flex items-center gap-2">
           <button
-            onClick={handleRefreshReplies}
+            onClick={handleRefresh}
             disabled={isRefreshing || isLoadingQueue}
             className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-md border border-indigo-200 text-indigo-600 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50"
           >
@@ -121,7 +114,7 @@ const FollowUpQueue = ({
               size={12}
               className={isRefreshing ? "animate-spin" : ""}
             />
-            {isRefreshing ? "Checking…" : "Refresh"}
+            {isRefreshing ? "Refreshing…" : "Refresh"}
           </button>
 
           {/* Search */}
@@ -174,7 +167,6 @@ const FollowUpQueue = ({
               index={i}
               length={visible.length}
               openCompose={openCompose}
-              setQueue={setQueue}
               handlegetFollowUpsApi={handlegetFollowUpsApi}
             />
           ))}

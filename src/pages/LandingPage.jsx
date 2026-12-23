@@ -112,79 +112,79 @@ const LandingPage = () => {
       title: "Bulk Job Applications",
       short: "Apply to many companies at once with a personalized email to each recruiter.",
       detail:
-        "Add a list of recruiter or HR emails and MailTracker sends each one an individual, personalized application, so no recruiter sees the other companies you applied to. Apply to 30 roles in the time it used to take for 3.",
+        "Add a list of recruiter or HR emails and MailTracker sends each one an individual, personalized application — nobody sees the other companies you applied to. Apply to 30 roles in the time it used to take for 3.",
     },
     {
       icon: <FiEdit3 size={19} />,
       title: "Application Drafts You Can Reuse",
       short: "Save your best cover-letter email as a draft and reuse it for future applications.",
       detail:
-        "Write your pitch once and save it as a draft. Next time, pick the draft, add the recruiter list for that batch, and send it without retyping the cover letter.",
+        "Write your pitch once and save it as a draft. Next time, just pick the draft, attach the recruiter list for that batch, and send — no retyping the same cover letter for every company.",
     },
     {
       icon: <FiMousePointer size={19} />,
       title: "Resume/Portfolio Click Tracking",
       short: "Know exactly when a recruiter clicks your resume, portfolio, or LinkedIn link.",
       detail:
-        "Put your resume, portfolio, or LinkedIn link in your application email and MailTracker logs every click on it. You can see which recruiters opened the link and when.",
+        "Drop your resume, portfolio, or LinkedIn link into your application email — MailTracker logs every click. Instantly see which recruiters actually opened your profile, so you know who's genuinely interested.",
     },
     {
       icon: <FiClock size={19} />,
       title: "Automatic Follow-up Queue",
-      short: "Applications with no reply after 7 days are added to a follow-up queue.",
+      short: "Applications with no reply recorded after 7 days are added to a follow-up queue.",
       detail:
-        "If a company hasn't replied in 7 days, MailTracker adds that application to your follow-up queue, so you don't have to track which recruiters went quiet.",
+        "If no reply has been recorded for an application after 7 days, MailTracker adds it to your follow-up queue. Before a follow-up goes out, you're asked whether they already replied.",
     },
     {
       icon: <FiZap size={19} />,
       title: "AI-Written Follow-ups",
       short: "AI reads your original application and writes a context-aware follow-up.",
       detail:
-        "MailTracker's AI looks at the application you sent and the thread so far, then drafts a follow-up that refers to your original pitch and the role. You review it and send.",
+        "MailTracker's AI looks at the application you sent and any replies you've recorded, then drafts a follow-up that refers to your original pitch and the role. You review it and send.",
     },
     {
       icon: <FiInbox size={19} />,
-      title: "Recruiter-Reply-Only Inbox",
-      short: "See only the replies from recruiters you applied to.",
+      title: "Gmail Add-on for Replies",
+      short: "Record recruiter replies straight from Gmail with the MailTracker add-on.",
       detail:
-        "Your inbox shows only replies from companies you've applied to, without promotions or other mail.",
+        "Open a recruiter's reply in Gmail with the MailTracker panel open and it's recorded against that application. You can also mark any application as replied yourself. MailTracker never reads the rest of your inbox.",
     },
     {
       icon: <FiBarChart2 size={19} />,
       title: "Job Search Analytics",
       short: "Track applications sent, recruiter replies, followups sent, and your reply rate.",
       detail:
-        "One dashboard shows applications sent, replies received, followups sent, and your reply rate.",
+        "A single dashboard shows applications sent, replies recorded, followups sent, and your reply rate, so you can see which pitch is landing interviews.",
     },
     {
       icon: <FiRefreshCw size={19} />,
       title: "1-Click Followups",
       short: "Send every pending follow-up in your queue with one click.",
       detail:
-        "When your follow-up queue has applications in it, one click sends every pending follow-up. A 20-minute chore takes 2 seconds.",
+        "Once your follow-up queue is ready, one click sends every pending follow-up to recruiters at once — turning a 20-minute chore into a 2-second action.",
     },
   ];
 
   const faqs = [
     {
       q: "How does follow-up detection work for applications?",
-      a: "MailTracker checks each application's thread. If there's no reply from the recruiter within 7 days, that application is added to your follow-up queue, so you don't need a spreadsheet to track it.",
+      a: "MailTracker doesn't read your inbox. A reply counts once you open it in Gmail with the MailTracker add-on, or mark the application as replied. If no reply is recorded within 7 days, the application is added to your follow-up queue.",
     },
     {
       q: "Do recruiters see other companies I applied to?",
-      a: "No. When you send to multiple recruiters, MailTracker sends each one an individual email. Nobody sees who else received it, because the recruiters aren't put in CC or BCC.",
+      a: "No. When you send to multiple recruiters, MailTracker sends each one an individual email. Nobody sees who else received it — no CC, no BCC, no exposed lists.",
     },
     {
       q: "How does resume/link click tracking work, and is it private?",
-      a: "The resume, portfolio, or LinkedIn link you include is wrapped with a tracking redirect. When a recruiter clicks, we log it against that application. We only track link clicks, not full email content or browsing behavior.",
+      a: "The resume, portfolio, or LinkedIn link you include is wrapped with a tracking redirect. When a recruiter clicks, we log it against that application — we only track link clicks, not full email content or browsing behavior.",
     },
     {
       q: "What does the AI use to write follow-ups?",
-      a: "It uses your original application email and the existing thread with that recruiter as context, so the follow-up picks up where your original pitch left off.",
+      a: "It uses your original application email and any replies you've recorded with that recruiter, so the follow-up picks up where your pitch left off.",
     },
     {
       q: "Is there a free tier or usage limit?",
-      a: "You can start with the free tier to send applications, track replies, and try followups. Higher sending volume and advanced AI usage are part of paid plans.",
+      a: "You can start with the free tier to send applications, record replies, and try followups. Higher sending volume and advanced AI usage are part of paid plans.",
     },
     {
       q: "Does this work with providers other than Gmail?",
@@ -306,7 +306,7 @@ const LandingPage = () => {
           >
             Send applications at scale, see when a recruiter clicks your
             resume link, and get a follow-up queue for every application
-            with no reply after 7 days.
+            with no reply recorded after 7 days.
           </p>
 
           <div style={{ display: "flex", gap: 4, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
@@ -449,8 +449,8 @@ const LandingPage = () => {
           {[
             { number: "01", title: "Create your application", desc: "Write a personalized application email or reuse one of your saved templates." },
             { number: "02", title: "Apply at scale", desc: "Send individual applications to multiple recruiters without exposing other recipients." },
-            { number: "03", title: "Track engagement", desc: "Monitor resume/link clicks, replies and your overall job search performance." },
-            { number: "04", title: "Follow up", desc: "Applications with no reply after 7 days appear in your follow-up queue." },
+            { number: "03", title: "Track engagement", desc: "See resume/link clicks, recorded replies and your overall job search performance." },
+            { number: "04", title: "Follow up", desc: "Applications with no reply recorded after 7 days appear in your follow-up queue." },
           ].map((step, index) => (
             <Reveal key={index} delay={index * 60}>
               <div style={{ borderLeft: "2px solid rgba(129,140,248,0.35)", paddingLeft: 16, minHeight: 150 }}>

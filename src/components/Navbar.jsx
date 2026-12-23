@@ -4,7 +4,7 @@ import { userContext } from "../context/userContext.js";
 const pageTitles = {
   dashboard: {
     title: "Dashboard",
-    sub: "Monitor replies, follow up, and close more deals.",
+    sub: "Track clicks and recorded replies, and follow up.",
   },
   drafts: {
     title: "Email Drafts",

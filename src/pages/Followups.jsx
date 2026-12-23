@@ -63,7 +63,6 @@ const Followups = () => {
       <FollowUpQueue
         queue={queue}
         counts={counts}
-        setQueue={setQueue}
         handlegetFollowUpsApi={handlegetFollowUpsApi}
         isLoadingQueue={isLoadingQueue}
         demoMode={demoMode}

@@ -55,8 +55,8 @@ const AnalyticsCards = ({
       color: "#0ea5e9",
       bg: "#e0f2fe",
       stats: [
-        { label: "Replies Received", value: totalReplied },
-        { label: "Reply Rate", value: `${replyRate}%` },
+        { label: "Replies recorded", value: totalReplied },
+        { label: "Recorded reply rate", value: `${replyRate}%` },
       ],
     },
     {
@@ -75,8 +75,8 @@ const AnalyticsCards = ({
       color: "#10b981",
       bg: "#d1fae5",
       stats: [
-        { label: "Interested, No Reply", value: interestedLeads },
-        { label: "No Response", value: noResponse < 0 ? 0 : noResponse },
+        { label: "Interested, no reply recorded", value: interestedLeads },
+        { label: "No reply recorded", value: noResponse < 0 ? 0 : noResponse },
       ],
     },
   ];
@@ -114,7 +114,7 @@ const AnalyticsCards = ({
             size={12}
             className={isRefreshing ? "animate-spin" : ""}
           />
-          {isRefreshing ? "Checking..." : "Check Replies"}
+          {isRefreshing ? "Refreshing..." : "Refresh"}
         </button>
       </div>
 

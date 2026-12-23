@@ -29,7 +29,7 @@ const STEPS = [
   },
   {
     key: "noreply",
-    label: "No reply — Day 7",
+    label: "No reply recorded — Day 7",
     caption: "Auto-added to your follow-up queue",
     icon: <FiClock size={18} />,
   },
@@ -59,7 +59,6 @@ const ApplicationTimeline = () => {
     return () => clearInterval(interval);
   }, []);
 
-  const isDone = (i) => i < activeIndex || activeIndex === STEPS.length - 1 && i <= activeIndex;
   const isActive = (i) => i === activeIndex;
 
   return (

@@ -6,10 +6,8 @@ const {
   GMAIL_ACCOUNT,
   SEND_MAIL,
   GET_SENT_EMAILS,
-  DOWNLOAD_ATTACHMENT,
   DRAFTS,
   GET_FOLLOWUPS,
-  CHECK_REPLIES,
   DELETE_DRAFT,
   SEND_FOLLOWUP,
   SEND_OTP,
@@ -83,39 +81,6 @@ export const getSentEmails = async (gmailAccountId, userId) => {
   }
 };
 
-export const downloadAttachment = async ({
-  messageId,
-  filename,
-  gmailAccountId,
-  userId,
-}) => {
-  try {
-    const response = await axiosclient.get(
-      `${DOWNLOAD_ATTACHMENT}/${messageId}/${filename}`,
-      {
-        params: { gmailAccountId, userId },
-        responseType: "blob",
-      },
-    );
-
-    const blob = new Blob([response.data]);
-
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = filename;
-
-    document.body.appendChild(link);
-    link.click();
-
-    link.remove();
-    window.URL.revokeObjectURL(url);
-  } catch (error) {
-    throw error.response.data.message;
-  }
-};
-
 export const createDraftApi = async (formData) => {
   try {
     const response = await axiosclient.post(DRAFTS, formData, {
@@ -170,15 +135,6 @@ export const getFollowUpsApi = async (userId, gmailAccountId) => {
   }
 };
 
-export const checkRepliesApi = async (body) => {
-  try {
-    const response = await axiosclient.post(CHECK_REPLIES, body);
-    return response.data;
-  } catch (error) {
-    throw error?.response?.data?.message || "Failed to check replies";
-  }
-};
-
 export const deleteDraftApi = async (draftId) => {
   try {
     const response = await axiosclient.delete(DELETE_DRAFT, {
@@ -211,6 +167,21 @@ export const updateFollowUpStatusApi = async (followUpId, action) => {
   } catch (error) {
     throw error?.response?.data?.message || "Failed to update follow-up status";
   }
+};
+
+// Completes the follow-up and marks its thread as replied. Never sends an email.
+export const markFollowUpRepliedApi = async (followUpId) => {
+  const result = await updateFollowUpStatusApi(followUpId, "replied");
+  const outcome = result?.data;
+
+  // A backend without the "replied" action answers 200 and changes nothing.
+  if (
+    outcome?.success === false ||
+    (outcome?.status && outcome.status !== "Completed")
+  ) {
+    throw outcome.message || "The thread was not marked as replied";
+  }
+  return result;
 };
 
 export const sendFollowupApi = async (emailData) => {

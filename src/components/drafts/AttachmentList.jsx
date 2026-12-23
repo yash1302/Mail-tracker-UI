@@ -8,6 +8,7 @@ const AttachmentList = ({ attachment, onPreview }) => {
     <div className="flex flex-wrap gap-[7px]">
       {attachment.map((f, i) => (
         <span
+          key={i}
           onClick={() => onPreview(f)}
           className="cursor-pointer inline-flex items-center gap-[6px] bg-slate-50 border border-slate-200 rounded-[8px] px-[10px] py-[5px] text-[11.5px] text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-600 transition"
         >

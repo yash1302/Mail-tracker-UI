@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import {
   FiEdit3,
   FiChevronDown,
@@ -95,6 +95,22 @@ const FollowupModal = ({ lead, onClose }) => {
   const { accounts } = useContext(userContext);
   const now = useMemo(() => Date.now(), []);
 
+  const editor = useEditor({
+    extensions: [StarterKit],
+    content: message || "",
+
+    onUpdate: ({ editor }) => {
+      const html = editor.getHTML();
+      setMessage(html);
+    },
+
+    editorProps: {
+      attributes: {
+        class: "w-full px-3 py-2 text-sm min-h-[150px] outline-none",
+      },
+    },
+  });
+
   if (!lead) return null;
 
   const name = lead.to[0].split("@")[0];
@@ -187,7 +203,6 @@ const FollowupModal = ({ lead, onClose }) => {
   };
 
   const sendFollowUp = async () => {
-    const html = editor?.getHTML();
     if (!subject.trim() || !editor?.getText().trim()) return;
     setSending(true);
     try {
@@ -222,22 +237,6 @@ const FollowupModal = ({ lead, onClose }) => {
 
   const fld =
     "w-full border border-slate-200 rounded-md px-3 py-2 text-sm outline-none focus:border-indigo-500";
-
-  const editor = useEditor({
-    extensions: [StarterKit],
-    content: message || "",
-
-    onUpdate: ({ editor }) => {
-      const html = editor.getHTML();
-      setMessage(html);
-    },
-
-    editorProps: {
-      attributes: {
-        class: "w-full px-3 py-2 text-sm min-h-[150px] outline-none",
-      },
-    },
-  });
 
   return (
     <div
