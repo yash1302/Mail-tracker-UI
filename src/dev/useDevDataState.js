@@ -8,3 +8,11 @@ export const useDevDataState = () => {
   const value = params.get("data");
   return DATA_STATES.some(([key]) => key === value) && value !== "demo" ? value : null;
 };
+
+// Dev-only: ?dialog=<name> opens a dialog that is otherwise only reached by
+// sending (e.g. "missing" for MissingValuesDialog). Needs a ?data= fixture too.
+export const useDevDialog = () => {
+  const [params] = useSearchParams();
+  const devData = useDevDataState();
+  return devData ? params.get("dialog") : null;
+};

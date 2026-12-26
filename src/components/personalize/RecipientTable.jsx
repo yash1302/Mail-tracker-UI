@@ -5,26 +5,13 @@ import { toast } from "react-toastify";
 import { matchKey } from "../../utils/personalization.js";
 import Button from "../common/Button.jsx";
 import { Input } from "../common/Field.jsx";
+import SplitEmail from "./SplitEmail.jsx";
 
 const PAGE_SIZE = 25;
 // Phones show fewer rows per page: the table has no inner scroll there, so the
 // column names stay close to the rows being filled in.
 const PHONE_PAGE_SIZE = 10;
 const PHONE = "(max-width: 767.98px)";
-
-// Phones: the pinned Email column has room for about 16 characters, and the rows
-// often share one long domain, so the part before the @ gets its own line and
-// the domain sits under it. Each line cuts at its end with nothing after the
-// "…", so no gap shows. Desktop shows the full address.
-const PinnedEmail = ({ email }) => {
-  const at = email.lastIndexOf("@");
-  return (
-    <span className="flex w-30 flex-col leading-snug md:hidden">
-      <span className="truncate">{at > 0 ? email.slice(0, at) : email}</span>
-      {at > 0 && <span className="truncate text-[11px] text-ink-3">{email.slice(at)}</span>}
-    </span>
-  );
-};
 
 const RecipientTable = ({
   targets,
@@ -122,7 +109,8 @@ const RecipientTable = ({
               return (
                 <tr key={email} className="border-b border-line last:border-b-0">
                   <td className="sticky left-0 z-[1] bg-paper px-2.5 py-1.5 md:px-3 font-mono text-[12px] text-ink shadow-[inset_-1px_0_0_var(--color-line)] md:static md:max-w-60 md:truncate md:bg-transparent md:shadow-none">
-                    <PinnedEmail email={email} />
+                    {/* Phones: the pinned column has room for about 16 characters. */}
+                    <SplitEmail email={email} className="w-30" />
                     <span className="max-md:hidden">{email}</span>
                   </td>
                   {columns.map((key) => {

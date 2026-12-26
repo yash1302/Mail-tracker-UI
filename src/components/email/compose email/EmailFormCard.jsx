@@ -42,13 +42,15 @@ import Menu from "../../common/Menu.jsx";
 import { Input, Label } from "../../common/Field.jsx";
 import {
   LARGE_SEND_THRESHOLD,
+  extractTemplateKeys,
   placeholderFor,
   summarizeSendResult,
 } from "../../../utils/personalization.js";
 import { LIMITS } from "../../../utils/limits.js";
 import { parseEmailList } from "../../../utils/emailList.js";
 import DevDataToggle from "../../../dev/DevDataToggle.jsx";
-import { useDevDataState } from "../../../dev/useDevDataState.js";
+import { useDevDataState, useDevDialog } from "../../../dev/useDevDataState.js";
+import { devMissingPrompt } from "../../../dev/sheetFixtures.js";
 import { COMPOSE_FIXTURES } from "../../../dev/composeFixtures.js";
 
 const EmailFormCard = ({
@@ -349,8 +351,9 @@ const EmailFormCard = ({
   const handleSend = () => runAction("send");
 
   const resolveMissing = (onMissing) => {
-    const { action } = missingPrompt;
+    const { action, dev } = missingPrompt;
     setMissingPrompt(null);
+    if (dev) return; // dev-only preview of the dialog: never sends
     runAction(action, onMissing);
   };
 
@@ -430,6 +433,15 @@ const EmailFormCard = ({
     setAttachments(f.attachments);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [devData, editor]);
+
+  // Dev-only: ?dialog=missing opens the missing-values dialog with the fixture's
+  // recipients, so it can be reviewed without sending anything.
+  const devDialog = useDevDialog();
+  useEffect(() => {
+    if (!import.meta.env.DEV || devDialog !== "missing") return;
+    const f = COMPOSE_FIXTURES[devData];
+    setMissingPrompt(devMissingPrompt(f.recipients, extractTemplateKeys(f.subject, f.body)));
+  }, [devDialog, devData]);
 
   const plainText = editor ? editor.getText() : "";
 

@@ -3,16 +3,23 @@ import { FiChevronDown, FiChevronUp, FiUpload } from "react-icons/fi";
 import useSheetParser from "../../hooks/useSheetParser.js";
 import Button from "../common/Button.jsx";
 import { Select } from "../common/Field.jsx";
+import SplitEmail from "./SplitEmail.jsx";
+
+// On phones the row-issue list shows this many rows, then a "Show N more" button.
+const PHONE_ISSUE_LIMIT = 10;
 
 export const SheetSummary = ({ summary }) => {
   const [open, setOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const hiddenOnPhone = showAll ? 0 : Math.max(0, summary.rowErrors.length - PHONE_ISSUE_LIMIT);
   const invalid = summary.rowErrors.filter((e) => !e.missing);
   const missing = summary.rowErrors.filter((e) => e.missing);
   const missingKeys = [...new Set(missing.flatMap((e) => e.missing))];
 
   return (
     <div className="rounded-md border border-line bg-paper px-3 py-2 text-[12.5px]">
-      <div className="flex items-center justify-between gap-3">
+      {/* Below md the toggle goes under the summary, so the summary keeps the full width. */}
+      <div className="flex items-center justify-between gap-3 max-md:flex-col max-md:items-start max-md:gap-0">
         <p className="text-ink-2">
           <span className="font-medium text-ink">
             {summary.imported} recipient{summary.imported === 1 ? "" : "s"} imported
@@ -25,7 +32,7 @@ export const SheetSummary = ({ summary }) => {
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="flex shrink-0 items-center gap-1 font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline max-md:-my-3 max-md:py-3"
+            className="flex shrink-0 items-center gap-1 font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline max-md:-mb-2 max-md:min-h-11"
           >
             {open ? "Hide" : "Show"} row issues
             {open ? <FiChevronUp size={13} /> : <FiChevronDown size={13} />}
@@ -33,17 +40,46 @@ export const SheetSummary = ({ summary }) => {
         )}
       </div>
       {open && (
-        <ul className="mt-2 flex flex-col gap-0.5 md:max-h-36 md:overflow-y-auto">
+        <ul className="mt-2 flex flex-col gap-0.5 max-md:gap-2 md:max-h-36 md:overflow-y-auto">
           {summary.rowErrors.map((e, i) => (
-            <li key={i} className="text-[12px] text-ink-3">
-              Row {e.row}
-              {e.email && <span className="font-mono text-ink-2"> · {e.email}</span>}:{" "}
-              <span className={e.missing ? "text-warn" : "text-bad"}>
-                {e.error}
-                {e.missing && ` (${e.missing.join(", ")})`}
+            <li
+              key={i}
+              className={`text-[12px] text-ink-3 ${
+                hiddenOnPhone > 0 && i >= PHONE_ISSUE_LIMIT ? "max-md:hidden" : ""
+              }`}
+            >
+              {/* Phones: the issue on line 1, the address under it (SplitEmail). */}
+              <span className="flex min-w-0 flex-col md:hidden">
+                <span>
+                  Row {e.row}:{" "}
+                  <span className={e.missing ? "text-warn" : "text-bad"}>
+                    {e.error}
+                    {e.missing && ` (${e.missing.join(", ")})`}
+                  </span>
+                </span>
+                {e.email && <SplitEmail email={e.email} className="font-mono text-ink-2" />}
+              </span>
+              <span className="max-md:hidden">
+                Row {e.row}
+                {e.email && <span className="font-mono text-ink-2"> · {e.email}</span>}:{" "}
+                <span className={e.missing ? "text-warn" : "text-bad"}>
+                  {e.error}
+                  {e.missing && ` (${e.missing.join(", ")})`}
+                </span>
               </span>
             </li>
           ))}
+          {hiddenOnPhone > 0 && (
+            <li className="md:hidden">
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className="-mb-2 min-h-11 font-medium text-ink-2"
+              >
+                Show {hiddenOnPhone.toLocaleString()} more
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>
@@ -100,7 +136,7 @@ const SheetUpload = ({ subject, body, disabled, onParsed, className = "" }) => {
             aria-label="Email column"
             value={columnChoice.selected}
             onChange={(e) => setColumnChoice({ ...columnChoice, selected: e.target.value })}
-            className="w-44 max-md:min-w-0 max-md:flex-1"
+            className="w-44 max-md:w-full max-md:basis-full"
           >
             <option value="">Select column</option>
             {columnChoice.columns.map((c) => {
@@ -117,10 +153,16 @@ const SheetUpload = ({ subject, body, disabled, onParsed, className = "" }) => {
             variant="primary"
             onClick={retryWithColumn}
             disabled={!columnChoice.selected || parsing}
+            className="max-md:h-10 max-md:flex-1 max-md:justify-center"
           >
             Upload again
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setColumnChoice(null)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setColumnChoice(null)}
+            className="max-md:h-10 max-md:flex-1 max-md:justify-center"
+          >
             Cancel
           </Button>
         </div>
