@@ -9,7 +9,6 @@ import { hasRecordedReply } from "../../../utils/replies.js";
 import { recipientLabel, shortDate } from "../../../utils/recipient.js";
 import { userContext } from "../../../context/userContext.js";
 import { DEMO_EMAILS } from "../../../data/demoData.js";
-import { useFixture } from "../../../hooks/useFixture.js";
 
 const SentEmailsCard = ({ setTab }) => {
   const [search, setSearch] = useState("");
@@ -20,11 +19,10 @@ const SentEmailsCard = ({ setTab }) => {
   const [isLoading, setIsLoading] = useState(false);
 
   const { accounts, demoMode } = useContext(userContext);
-  const demoEmails = useFixture("threads", DEMO_EMAILS);
 
   const handleGetSentEmails = useCallback(async () => {
     if (demoMode) {
-      setEmails(demoEmails);
+      setEmails(DEMO_EMAILS);
       return;
     }
     setIsLoading(true);
@@ -40,7 +38,7 @@ const SentEmailsCard = ({ setTab }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [accounts, demoMode, demoEmails]);
+  }, [accounts, demoMode]);
 
   useEffect(() => {
     const init = async () => {

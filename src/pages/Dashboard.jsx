@@ -16,7 +16,6 @@ import Button from "../components/common/Button.jsx";
 import { DASHBOARD_DEMO_EMAILS, DEMO_KPI } from "../data/demoData.js";
 import DemoConversionToast from "../components/Democonversiontoast.jsx";
 import DemoWalkthrough from "../components/Demowalkthrough.jsx";
-import { useFixture } from "../hooks/useFixture.js";
 
 const WALKTHROUGH_STEPS = [
   {
@@ -39,8 +38,6 @@ const WALKTHROUGH_STEPS = [
 const Dashboard = () => {
   const navigate = useNavigate();
   const { accounts, demoMode } = useContext(userContext);
-  const demoEmails = useFixture("threads", DASHBOARD_DEMO_EMAILS);
-  const demoKpi = useFixture("kpi", DEMO_KPI);
 
   const [viewMail, setViewMail] = useState(null);
   const [emails, setEmails] = useState([]);
@@ -76,7 +73,7 @@ const Dashboard = () => {
 
   const handleGetKpi = useCallback(async () => {
     if (demoMode) {
-      setKpi(demoKpi);
+      setKpi(DEMO_KPI);
       return;
     }
     if (!accounts?.length) return;
@@ -90,11 +87,11 @@ const Dashboard = () => {
     } catch (_error) {
       console.error("Failed to fetch KPI:", _error);
     }
-  }, [accounts, analyticsFilter, demoMode, demoKpi]);
+  }, [accounts, analyticsFilter, demoMode]);
 
   const handleGetSentEmails = useCallback(async () => {
     if (demoMode) {
-      setEmails(demoEmails);
+      setEmails(DASHBOARD_DEMO_EMAILS);
       setIsLoading(false);
       return;
     }
@@ -112,7 +109,7 @@ const Dashboard = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [accounts, demoMode, demoEmails]);
+  }, [accounts, demoMode]);
 
   const refreshAll = useCallback(async () => {
     await Promise.all([handleGetKpi(), handleGetSentEmails()]);
@@ -136,15 +133,15 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (demoMode) {
-      setKpi(demoKpi);
-      setEmails(demoEmails);
+      setKpi(DEMO_KPI);
+      setEmails(DASHBOARD_DEMO_EMAILS);
       setIsLoading(false);
       return;
     }
     if (accounts?.length) {
       refreshAll();
     }
-  }, [accounts, demoMode, demoKpi, demoEmails, refreshAll]);
+  }, [accounts, demoMode, refreshAll]);
 
   const formattedEmails = emails.slice(0, 10).map((thread) => {
     const messages = thread.messages || [];

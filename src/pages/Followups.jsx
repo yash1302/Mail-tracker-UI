@@ -3,7 +3,7 @@ import FollowUpQueueCard from "../components/followups/FollowUpQueueCard.jsx";
 import FollowUpQueue from "../components/followups/FollowUpQueue.jsx";
 import { userContext } from "../context/userContext.js";
 import { getFollowUpsApi } from "../utils/api.utils.js";
-import { useDemoFollowups } from "../hooks/useDemoFollowups.js";
+import { DEMO_FOLLOWUPS } from "../data/demoData.js";
 
 const FOLLOWUP_THRESHOLD_DAYS = 7;
 
@@ -11,7 +11,6 @@ const Followups = () => {
   const [queue, setQueue] = useState([]);
   const [isLoadingQueue, setIsLoadingQueue] = useState(false);
   const { accounts, demoMode } = useContext(userContext);
-  const demoFollowups = useDemoFollowups();
 
   const counts = {
     Pending: queue.filter((x) => x.status === "Pending").length,
@@ -25,7 +24,7 @@ const Followups = () => {
 
     try {
       if (demoMode) {
-        setQueue(demoFollowups);
+        setQueue(DEMO_FOLLOWUPS);
         return;
       }
       const data = await getFollowUpsApi(
@@ -38,18 +37,18 @@ const Followups = () => {
     } finally {
       setIsLoadingQueue(false);
     }
-  }, [accounts, demoMode, demoFollowups]);
+  }, [accounts, demoMode]);
 
   useEffect(() => {
     if (demoMode) {
-      setQueue(demoFollowups);
+      setQueue(DEMO_FOLLOWUPS);
       setIsLoadingQueue(false);
       return;
     }
     if (accounts.length > 0) {
       handlegetFollowUpsApi();
     }
-  }, [accounts, demoMode, demoFollowups, handlegetFollowUpsApi]);
+  }, [accounts, demoMode, handlegetFollowUpsApi]);
 
   return (
     <div className="flex flex-col gap-6">

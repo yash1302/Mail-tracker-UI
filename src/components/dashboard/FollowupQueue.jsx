@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { FiArrowRight, FiCheck } from "react-icons/fi";
 import { getFollowUpsApi } from "../../utils/api.utils.js";
 import { userContext } from "../../context/userContext.js";
-import { useDemoFollowups } from "../../hooks/useDemoFollowups.js";
+import { DEMO_FOLLOWUPS } from "../../data/demoData.js";
 import { recipientEmail, recipientLabel } from "../../utils/recipient.js";
 import Panel from "../common/Panel.jsx";
 import Button from "../common/Button.jsx";
@@ -27,11 +27,10 @@ const FollowupQueue = ({ openFollowupModal, refreshKey, onReplied }) => {
   const { accounts, demoMode } = useContext(userContext);
   const [leads, setLeads] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  const demoFollowups = useDemoFollowups();
 
   const fetchFollowUps = useCallback(async () => {
     if (demoMode) {
-      setLeads(demoFollowups.filter((m) => m.status !== "Replied" && !m.isReplied).slice(0, 5));
+      setLeads(DEMO_FOLLOWUPS.filter((m) => m.status !== "Replied" && !m.isReplied).slice(0, 5));
       return;
     }
     if (!accounts?.length) return;
@@ -45,7 +44,7 @@ const FollowupQueue = ({ openFollowupModal, refreshKey, onReplied }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [accounts, demoMode, demoFollowups]);
+  }, [accounts, demoMode]);
 
   const refresh = async () => {
     await Promise.all([fetchFollowUps(), onReplied?.()]);

@@ -27,11 +27,9 @@ import Avatar from "../components/common/Avatar.jsx";
 import Skeleton from "../components/common/Skeleton.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
 import { Input } from "../components/common/Field.jsx";
-import { useFixture } from "../hooks/useFixture.js";
 import { formatCount, shortDate } from "../utils/recipient.js";
 
 const PAGE_SIZE = 20;
-const NO_CONTACTS = [];
 // Fixed layout: widths come from the header so a long email truncates instead
 // of pushing Edit/Delete off the row. Secondary columns drop out as the
 // panel narrows.
@@ -83,7 +81,6 @@ const FullRow = ({ children }) => (
 
 const Contacts = () => {
   const { demoMode } = useContext(userContext);
-  const demoContacts = useFixture("contacts", NO_CONTACTS);
   const [contacts, setContacts] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -108,16 +105,7 @@ const Contacts = () => {
   }, [search]);
 
   const fetchContacts = useCallback(async () => {
-    if (demoMode) {
-      // Stands in for the API: search and page the way the server does.
-      const q = query.toLowerCase();
-      const matches = demoContacts.filter((c) =>
-        [c.email, c.firstName, c.lastName, c.company].some((v) => v?.toLowerCase().includes(q)),
-      );
-      setContacts(matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
-      setTotal(matches.length);
-      return;
-    }
+    if (demoMode) return;
     setIsLoading(true);
     setError(null);
     try {
@@ -129,7 +117,7 @@ const Contacts = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [demoMode, demoContacts, query, page]);
+  }, [demoMode, query, page]);
 
   useEffect(() => {
     fetchContacts();

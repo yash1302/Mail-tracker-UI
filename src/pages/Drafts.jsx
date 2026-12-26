@@ -10,7 +10,6 @@ import {
 import { userContext } from "../context/userContext.js";
 import { toast } from "react-toastify";
 import { DEMO_DRAFTS } from "../data/demoData.js";
-import { useFixture } from "../hooks/useFixture.js";
 import Panel from "../components/common/Panel.jsx";
 import Button from "../components/common/Button.jsx";
 import Badge from "../components/common/Badge.jsx";
@@ -57,7 +56,6 @@ const Drafts = () => {
   const [title, setTitle] = useState("");
 
   const { accounts, demoMode } = useContext(userContext);
-  const demoDrafts = useFixture("drafts", DEMO_DRAFTS);
 
   const reset = () => {
     setTitle("");
@@ -85,7 +83,7 @@ const Drafts = () => {
 
   const fetchDrafts = useCallback(async () => {
     if (demoMode) {
-      setDrafts(demoDrafts);
+      setDrafts(DEMO_DRAFTS);
       setIsLoading(false);
       return;
     }
@@ -112,7 +110,7 @@ const Drafts = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [accounts, demoMode, demoDrafts]);
+  }, [accounts, demoMode]);
 
   const save = async () => {
     if (!subject.trim() && !body.trim()) return;

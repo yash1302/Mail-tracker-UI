@@ -12,7 +12,6 @@ import EmptyState from "../../common/EmptyState.jsx";
 import ShowMore, { PAGE_SIZE } from "../../common/ShowMore.jsx";
 import { formatCount } from "../../../utils/recipient.js";
 import EditScheduledEmailModal from "./EditScheduledEmailModal.jsx";
-import { useFixture } from "../../../hooks/useFixture.js";
 
 const FILTERS = ["All", ...SCHEDULE_STATUSES];
 // Fixed layout: widths come from the header so long recipient lists and
@@ -34,7 +33,6 @@ const STATUS_TONE = {
   Failed: "bad",
   Cancelled: "neutral",
 };
-const NO_EMAILS = [];
 const statusLabel = (status) => (status === "PartiallySent" ? "Partially sent" : status);
 
 const ShimmerRows = () =>
@@ -56,7 +54,6 @@ const FullRow = ({ children }) => (
 
 const ScheduledEmailsCard = () => {
   const { accounts, demoMode } = useContext(userContext);
-  const demoScheduled = useFixture("scheduled", NO_EMAILS);
   const [emails, setEmails] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -69,11 +66,7 @@ const ScheduledEmailsCard = () => {
   const gmailAccountId = accounts?.[0]?.gmailAccountId;
 
   const fetchScheduled = useCallback(async () => {
-    if (demoMode) {
-      setEmails(demoScheduled);
-      return;
-    }
-    if (!gmailAccountId) return;
+    if (demoMode || !gmailAccountId) return;
     setIsLoading(true);
     setError(null);
     try {
@@ -84,7 +77,7 @@ const ScheduledEmailsCard = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [demoMode, demoScheduled, gmailAccountId]);
+  }, [demoMode, gmailAccountId]);
 
   useEffect(() => {
     fetchScheduled();

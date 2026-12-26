@@ -1,11 +1,9 @@
-import { useContext, useMemo, useState } from "react";
+import { useContext, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { userContext } from "../context/userContext.js";
 import Sidebar from "../components/sidebar/Sidebar.jsx";
 import Navbar from "../components/Navbar.jsx";
 import RequireGmail from "../utils/RequireGmail.jsx";
-import DataToggle from "../components/dev/DataToggle.jsx";
-import { useFixture } from "../hooks/useFixture.js";
 
 const MainLayout = () => {
   const context = useContext(userContext);
@@ -16,17 +14,10 @@ const MainLayout = () => {
   const navOpen = navOpenedOn === pathname;
   const closeNav = () => setNavOpenedOn(null);
 
-  // Dev fixtures (?data=worst) can replace the demo user and Gmail accounts.
-  const accountFixture = useFixture("account", null);
-  const value = useMemo(
-    () => (context.demoMode && accountFixture ? { ...context, ...accountFixture } : context),
-    [context, accountFixture],
-  );
-  const needsGmail = !value.accounts?.length && pathname !== "/settings";
+  const needsGmail = !context.accounts?.length && pathname !== "/settings";
 
   return (
-    <userContext.Provider value={value}>
-      <div className="flex h-screen overflow-hidden bg-paper">
+    <div className="flex h-screen overflow-hidden bg-paper">
         <Sidebar open={navOpen} onClose={closeNav} />
         {navOpen && (
           <div
@@ -44,9 +35,7 @@ const MainLayout = () => {
             </div>
           </main>
         </div>
-        {import.meta.env.DEV && <DataToggle />}
-      </div>
-    </userContext.Provider>
+    </div>
   );
 };
 

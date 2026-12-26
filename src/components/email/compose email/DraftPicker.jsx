@@ -3,17 +3,15 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { getDraftsApi } from "../../../utils/api.utils.js";
 import { userContext } from "../../../context/userContext.js";
 import { DROPDOWN_DEMO_DRAFTS } from "../../../data/demoData.js";
-import { useFixture } from "../../../hooks/useFixture.js";
 
 const DraftPicker = ({ setSubject, setShowDraftPicker, addFiles, setDraftId, editor }) => {
   const [drafts, setDrafts] = useState([]);
   const { accounts, demoMode } = useContext(userContext);
-  const demoDrafts = useFixture("pickerDrafts", DROPDOWN_DEMO_DRAFTS);
 
   const fetchDrafts = useCallback(async () => {
     try {
       if (demoMode) {
-        setDrafts(demoDrafts);
+        setDrafts(DROPDOWN_DEMO_DRAFTS);
         return;
       }
       const res = await getDraftsApi({
@@ -34,7 +32,7 @@ const DraftPicker = ({ setSubject, setShowDraftPicker, addFiles, setDraftId, edi
     } catch (err) {
       console.error("Fetch drafts error:", err);
     }
-  }, [accounts, demoMode, demoDrafts]);
+  }, [accounts, demoMode]);
 
   useEffect(() => {
     const init = async () => {
