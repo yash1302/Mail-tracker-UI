@@ -26,6 +26,8 @@ const SCREENS = [
   ["sent", "/send_mail", [click("[role=tab]", "Conversations")]],
   ["drafts", "/drafts"],
   ["drafts-new", "/drafts", [click("button", "New draft")]],
+  ["drafts-open", "/drafts", [click("main tbody tr, main li > button")]],
+  ["drafts-edit", "/drafts", [click("main tbody tr, main li > button"), click("[role=dialog] button", "Edit")]],
   ["followups", "/followups"],
   ["contacts", "/contacts"],
   ["settings", "/settings"],
