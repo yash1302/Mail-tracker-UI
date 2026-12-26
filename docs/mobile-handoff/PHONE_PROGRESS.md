@@ -10,8 +10,8 @@ At start: `npm run lint` passes, `npm run build` passes (only the existing >500 
 |---|---|---|---|
 | 0 | `mobile/all` | setup | pushed |
 | 1 | `mobile/app-shell` | F | pushed, merged into `mobile/all` |
-| 2 | `mobile/compose` | E | in progress (next: F) |
-| 3 | `mobile/email-popup` | — | |
+| 2 | `mobile/compose` | F | pushed, merged into `mobile/all` |
+| 3 | `mobile/email-popup` | — | next |
 | 4 | `mobile/drafts` | — | |
 | 5 | `mobile/scheduled-sent` | — | |
 | 6 | `mobile/dashboard` | — | |
