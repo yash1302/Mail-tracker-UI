@@ -44,6 +44,7 @@ import FileName from "../common/FileName.jsx";
 import { sanitizeHtml } from "../../utils/sanitizeHtml.js";
 import { formatCount, toDate } from "../../utils/recipient.js";
 import { LIMITS } from "../../utils/limits.js";
+import useBackClose from "../../hooks/useBackClose.js";
 
 const ALLOWED_EXTENSIONS = [
   "pdf",
@@ -186,7 +187,7 @@ const ThreadItem = ({ item, gmailUrl }) => {
       {(clipped || expandedBody) && (
         <button
           onClick={() => setExpandedBody(!expandedBody)}
-          className="mt-1 text-[12px] font-medium text-ink underline decoration-line-strong underline-offset-2 hover:decoration-ink"
+          className="mt-1 text-[12px] font-medium text-ink underline decoration-line-strong underline-offset-2 hover:decoration-ink max-md:-mt-2 max-md:-mb-3 max-md:py-3"
         >
           {expandedBody ? "Show less" : "Show full message"}
         </button>
@@ -196,7 +197,7 @@ const ThreadItem = ({ item, gmailUrl }) => {
         <div className="mt-3">
           <button
             onClick={() => setExpandedAttachments(!expandedAttachments)}
-            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-2 hover:text-ink"
+            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-2 hover:text-ink max-md:-my-3 max-md:py-3"
           >
             <FiPaperclip size={12} />
             {attachmentCount} attachment{attachmentCount > 1 ? "s" : ""}
@@ -222,7 +223,7 @@ const ThreadItem = ({ item, gmailUrl }) => {
                       onClick={handleAttachmentClick}
                       title="Download attachment"
                       aria-label={`Download ${file.filename}`}
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
+                      className="-my-2 -mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink md:m-0 md:h-6 md:w-6"
                     >
                       <FiDownload size={13} />
                     </a>
@@ -298,6 +299,22 @@ const EmailDetailModal = ({
       input?.setSelectionRange(start + token.length, start + token.length);
     });
   };
+
+  const closeCompose = () => {
+    if (forceCompose) return setViewMail(null);
+    setMode("thread");
+    setSubject("");
+    setAttachments([]);
+  };
+
+  // Phones: Back closes the reply check, then the follow-up form (back to the
+  // thread), then the popup.
+  const composeLevel = mode === "compose" && !forceCompose;
+  useBackClose(viewMail ? 1 + (composeLevel ? 1 : 0) + (showReplyCheck ? 1 : 0) : 0, () => {
+    if (showReplyCheck) setShowReplyCheck(false);
+    else if (composeLevel) closeCompose();
+    else setViewMail(null);
+  });
 
   if (!viewMail) return null;
 
@@ -478,13 +495,6 @@ const EmailDetailModal = ({
 
   const busy = sending || generatingAiReply;
   const canSend = subject.trim() && editor?.getText().trim() && !busy;
-  const closeCompose = () => {
-    if (forceCompose) return setViewMail(null);
-    setMode("thread");
-    setSubject("");
-    setAttachments([]);
-  };
-
   return (
     <>
       <div
@@ -510,6 +520,7 @@ const EmailDetailModal = ({
                 icon={FiArrowLeft}
                 onClick={closeCompose}
                 aria-label="Back to thread"
+                className="max-md:-my-1.5 max-md:-ml-2 max-md:h-11 max-md:w-11"
               />
             )}
             <Avatar name={viewMail.name} className={mode === "compose" ? "max-md:hidden" : ""} />
@@ -575,12 +586,12 @@ const EmailDetailModal = ({
               icon={FiX}
               onClick={() => setViewMail(null)}
               aria-label="Close"
-              className={mode === "compose" ? "max-md:hidden" : ""}
+              className={mode === "compose" ? "max-md:hidden" : "max-md:-my-1.5 max-md:-mr-2 max-md:h-11 max-md:w-11"}
             />
           </header>
 
           {mode === "thread" && (
-            <div className="flex-1 space-y-3 overflow-y-auto bg-paper px-5 py-4">
+            <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-paper px-5 py-4">
               {threadItems.length > 0 ? (
                 threadItems.map((item, idx) => (
                   <ThreadItem
@@ -600,7 +611,7 @@ const EmailDetailModal = ({
           )}
 
           {mode === "compose" && (
-            <div ref={composeBodyRef} className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            <div ref={composeBodyRef} className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4">
               {showDraftPicker && (
                 <DraftPicker
                   setSubject={setSubject}
@@ -753,6 +764,7 @@ const EmailDetailModal = ({
                           size="icon"
                           icon={FiTrash2}
                           aria-label={`Remove ${file.name}`}
+                          className="max-md:-my-1.5 max-md:-mr-2 max-md:h-11 max-md:w-11"
                           disabled={busy}
                           onClick={() => setAttachments((a) => a.filter((_, j) => j !== i))}
                         />
@@ -774,7 +786,7 @@ const EmailDetailModal = ({
                 <span className="mr-auto font-mono text-[11.5px] text-ink-3">
                   {threadItems.length} message{threadItems.length !== 1 ? "s" : ""}
                 </span>
-                <Button onClick={() => setViewMail(null)}>Close</Button>
+                <Button onClick={() => setViewMail(null)} className="max-md:hidden">Close</Button>
                 {!replyRecorded && (
                   <Button
                     variant="primary"
