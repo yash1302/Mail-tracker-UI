@@ -51,7 +51,12 @@ const Followups = () => {
   }, [accounts, demoMode, handlegetFollowUpsApi]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 pb-5 md:pb-0">
+      {/* Phones: the rule as one caption; the counts live in the filter control. */}
+      <p className="-mb-3 text-[13px] leading-relaxed text-ink-3 md:hidden">
+        Sent {FOLLOWUP_THRESHOLD_DAYS}+ days ago with no reply recorded.
+      </p>
+
       <FollowUpQueueCard
         counts={counts}
         FOLLOWUP_THRESHOLD_DAYS={FOLLOWUP_THRESHOLD_DAYS}

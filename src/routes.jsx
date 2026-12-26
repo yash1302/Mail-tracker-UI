@@ -84,19 +84,6 @@ export const router = createBrowserRouter([
       { path: "/followups", element: <Followups /> },
       { path: "/contacts", element: <Contacts /> },
       { path: "/settings", element: <Settings /> },
-      // Dev-only prototype of the phone Follow-ups page (phone autopilot step A).
-      // The DEV check drops it, and its lazy chunk, from production builds.
-      ...(import.meta.env.DEV
-        ? [
-            {
-              path: "/followups/prototype",
-              lazy: async () => {
-                const { default: Prototype } = await import("./prototypes/followups/FollowupsPrototype.jsx");
-                return { element: <Prototype /> };
-              },
-            },
-          ]
-        : []),
     ],
   },
 ]);
