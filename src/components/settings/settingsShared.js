@@ -38,7 +38,8 @@ export const addonNote = (acc) => {
   return null;
 };
 
-export const statusLine = (acc) => {
+// "Connected <date>" and the add-on note, as separate items (phones wrap between them).
+export const statusParts = (acc) => {
   const connected = fmtDate(acc.connectedAt);
-  return [connected && `Connected ${connected}`, addonNote(acc)].filter(Boolean).join(" · ");
+  return [connected && `Connected ${connected}`, addonNote(acc)].filter(Boolean);
 };

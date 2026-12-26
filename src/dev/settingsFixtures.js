@@ -7,6 +7,8 @@ import { useSearchParams } from "react-router-dom";
 //   reconnect  Google asks to reconnect (needsReconnect)
 //   long       a 68-character address
 //   none       no account connected
+//   loading    the accounts haven't loaded yet
+//   error      loading the accounts failed
 const day = 86400000;
 const ago = (n) => new Date(Date.now() - n * day).toISOString();
 
@@ -30,11 +32,16 @@ const STATES = {
     },
   ],
   none: () => [],
+  loading: () => [],
+  error: () => [],
 };
 
-// The chosen state's accounts, or null for the real ones.
+// The chosen state's { accounts, status }, or null for the real ones.
 export const useDevAccounts = () => {
   const [params] = useSearchParams();
   if (!import.meta.env.DEV) return null;
-  return STATES[params.get("acct")]?.() ?? null;
+  const state = params.get("acct");
+  const accounts = STATES[state]?.();
+  if (!accounts) return null;
+  return { accounts, status: state === "loading" || state === "error" ? state : "ready" };
 };

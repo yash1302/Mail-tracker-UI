@@ -9,6 +9,12 @@ const ContextProvider = ({ children }) => {
   const [screen, setScreen] = useState("landing");
   const [user, setUser] = useState(null);
   const [accounts, setAccounts] = useState([]);
+  // "loading" until the first fetch of a signed-in user's accounts ends, "error"
+  // when it failed. Lets the phone Settings tell "none connected" from "not
+  // loaded yet" or "couldn't load"; desktop doesn't read it.
+  const [accountsStatus, setAccountsStatus] = useState(() =>
+    localStorage.getItem("mailtracker-demo") !== "true" && localStorage.getItem("token") ? "loading" : "ready",
+  );
   const [demoMode, setDemoMode] = useState(
     () => localStorage.getItem("mailtracker-demo") === "true",
   );
@@ -32,6 +38,8 @@ const ContextProvider = ({ children }) => {
   const devShell = useShellFixture();
 
   const fetchAccounts = async () => {
+    // A retry after an error shows loading again; a refetch of loaded accounts doesn't.
+    setAccountsStatus((s) => (s === "ready" ? s : "loading"));
     try {
       const res = await getGmailAccounts();
       const formatted = res.data.map((acc) => ({
@@ -45,7 +53,9 @@ const ContextProvider = ({ children }) => {
         addonLastSeenAt: acc.addonLastSeenAt,
       }));
       setAccounts(formatted);
+      setAccountsStatus("ready");
     } catch (err) {
+      setAccountsStatus("error");
       console.error(err);
     }
   };
@@ -54,6 +64,7 @@ const ContextProvider = ({ children }) => {
     const init = async () => {
       if (demoMode) {
         setAccounts([demoAccount]);
+        setAccountsStatus("ready");
         return;
       }
 
@@ -70,8 +81,11 @@ const ContextProvider = ({ children }) => {
 
           await fetchAccounts();
         } catch {
+          setAccountsStatus("ready");
           console.error("Invalid token");
         }
+      } else {
+        setAccountsStatus("ready");
       }
     };
 
@@ -86,6 +100,7 @@ const ContextProvider = ({ children }) => {
         user,
         setUser,
         accounts,
+        accountsStatus,
         fetchAccounts,
         userName,
         demoMode,

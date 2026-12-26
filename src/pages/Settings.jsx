@@ -63,10 +63,16 @@ const Settings = () => {
   const [pendingDisconnect, setPendingDisconnect] = useState(null);
   const [isDisconnecting, setIsDisconnecting] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const { accounts: realAccounts, fetchAccounts, demoMode: realDemo } = useContext(userContext);
+  const {
+    accounts: realAccounts,
+    accountsStatus: realStatus,
+    fetchAccounts,
+    demoMode: realDemo,
+  } = useContext(userContext);
   // Dev-only account states (?acct=); their actions are simulated like demo mode.
   const devAccounts = useDevAccounts();
-  const accounts = devAccounts ?? realAccounts;
+  const accounts = devAccounts?.accounts ?? realAccounts;
+  const accountsStatus = devAccounts?.status ?? realStatus;
   const demoMode = realDemo || Boolean(devAccounts);
   const navigate = useNavigate();
   const logout = useLogout();
@@ -92,6 +98,15 @@ const Settings = () => {
     }
 
     window.location.href = `${API_URL}api/gmail/connect?token=${token}`;
+  };
+
+  // Phones only: the account list failed to load; ask again.
+  const retryAccounts = () => {
+    if (demoMode) {
+      toast.info("Demo mode — loading accounts is simulated.");
+      return;
+    }
+    fetchAccounts();
   };
 
   // Close the confirm first and wait for its history entry to be dropped, or
@@ -184,6 +199,8 @@ const Settings = () => {
 
       <PhoneSettings
         accounts={accounts}
+        status={accountsStatus}
+        onRetry={retryAccounts}
         onConnect={handleConnectGmail}
         onDisconnect={setPendingDisconnect}
         onLogout={() => setLeaving(true)}
