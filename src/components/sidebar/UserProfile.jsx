@@ -24,15 +24,19 @@ const UserProfile = () => {
   };
 
   return (
-    <div className="mt-1 flex items-center gap-2.5 rounded-md px-1.5 py-1.5">
+    <div className="mt-1 flex items-center gap-2.5 rounded-md px-1.5 py-1.5 md:max-lg:flex-col md:max-lg:px-0">
       <Avatar name={userName} size="sm" />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 md:max-lg:sr-only">
         <div className="flex items-center gap-1.5">
-          <p className="truncate text-[13px] font-medium text-ink">{userName || "You"}</p>
+          <p className="truncate text-[13px] font-medium text-ink" title={userName}>
+            {userName || "You"}
+          </p>
           {demoMode && <Badge tone="accent">Demo</Badge>}
         </div>
         {accounts?.[0]?.email && (
-          <p className="truncate font-mono text-[10.5px] text-ink-3">{accounts[0].email}</p>
+          <p className="truncate font-mono text-[10.5px] text-ink-3" title={accounts[0].email}>
+            {accounts[0].email}
+          </p>
         )}
       </div>
       <button

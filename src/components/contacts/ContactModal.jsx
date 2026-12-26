@@ -7,11 +7,12 @@ import Button from "../common/Button.jsx";
 import { Input, Label } from "../common/Field.jsx";
 import { createContactApi, updateContactApi } from "../../utils/api.utils.js";
 import { toCamelKey } from "../../utils/personalization.js";
+import { LIMITS } from "../../utils/limits.js";
 
 const BASIC_FIELDS = [
-  ["firstName", "First name"],
-  ["lastName", "Last name"],
-  ["company", "Company"],
+  ["firstName", "First name", LIMITS.name],
+  ["lastName", "Last name", LIMITS.name],
+  ["company", "Company", LIMITS.company],
 ];
 
 const ContactModal = ({ contact, onClose, onSaved }) => {
@@ -87,12 +88,13 @@ const ContactModal = ({ contact, onClose, onSaved }) => {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          {BASIC_FIELDS.map(([key, label]) => (
+          {BASIC_FIELDS.map(([key, label, maxLength]) => (
             <div key={key} className={key === "company" ? "col-span-2" : ""}>
               <Label htmlFor={`contact-${key}`}>{label}</Label>
               <Input
                 id={`contact-${key}`}
                 value={form[key]}
+                maxLength={maxLength}
                 onChange={(e) => setForm({ ...form, [key]: e.target.value })}
               />
             </div>
@@ -106,6 +108,7 @@ const ContactModal = ({ contact, onClose, onSaved }) => {
               <div key={i} className="flex items-center gap-2">
                 <Input
                   value={v.key}
+                  maxLength={LIMITS.variableKey}
                   onChange={(e) => updateVariable(i, "key", e.target.value)}
                   placeholder="Name, e.g. role"
                   aria-label="Variable name"
@@ -113,6 +116,7 @@ const ContactModal = ({ contact, onClose, onSaved }) => {
                 />
                 <Input
                   value={v.value}
+                  maxLength={LIMITS.variableValue}
                   onChange={(e) => updateVariable(i, "value", e.target.value)}
                   placeholder="Value"
                   aria-label="Variable value"

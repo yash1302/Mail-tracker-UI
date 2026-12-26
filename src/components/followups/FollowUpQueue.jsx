@@ -8,12 +8,13 @@ import EmailDetailModal from "../modals/EmailDetailModal.jsx";
 import Button from "../common/Button.jsx";
 import Skeleton from "../common/Skeleton.jsx";
 import EmptyState from "../common/EmptyState.jsx";
+import ShowMore, { PAGE_SIZE } from "../common/ShowMore.jsx";
 import { Input } from "../common/Field.jsx";
-import { formatCount } from "../../utils/recipient.js";
+import { recipientLabel } from "../../utils/recipient.js";
 
-// Rows rendered at once. A queue is worked oldest-first, so nobody needs row
-// 900 on screen, and 1,000 rows made every search keystroke take ~700ms.
-const PAGE_SIZE = 50;
+// Rows are rendered a page at a time (ShowMore): a queue is worked oldest-first,
+// so nobody needs row 900 on screen, and 1,000 rows made every search
+// keystroke take ~700ms.
 
 const SkeletonRow = () => (
   <div className="grid grid-cols-[64px_1fr_auto] items-center gap-4 border-b border-line px-5 py-4">
@@ -51,12 +52,7 @@ const FollowUpQueue = ({
       isReplied: row.isReplied,
       subject: row.subject,
       email: row.to?.[0] || row.email,
-      name:
-        row.name ??
-        (row.to?.[0] || row.email || "")
-          .split("@")[0]
-          .replace(/[._]/g, " ")
-          .replace(/\b\w/g, (c) => c.toUpperCase()),
+      name: recipientLabel(row),
 
       messages: [
         {
@@ -120,8 +116,8 @@ const FollowUpQueue = ({
           counts={counts}
         />
 
-        <div className="flex items-center gap-2">
-          <div className="relative w-60">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="relative min-w-0 flex-1 sm:w-60 sm:flex-none">
             <FiSearch
               size={14}
               className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3"
@@ -179,16 +175,11 @@ const FollowUpQueue = ({
               handlegetFollowUpsApi={handlegetFollowUpsApi}
             />
           ))}
-          {visible.length > limit && (
-            <div className="flex items-center justify-center gap-3 px-5 py-3">
-              <Button size="sm" onClick={() => setLimit((n) => n + PAGE_SIZE)}>
-                Show {Math.min(PAGE_SIZE, visible.length - limit)} more
-              </Button>
-              <span className="font-mono text-[11px] text-ink-3">
-                {formatCount(limit)} of {formatCount(visible.length)}
-              </span>
-            </div>
-          )}
+          <ShowMore
+            shown={limit}
+            total={visible.length}
+            onMore={() => setLimit((n) => n + PAGE_SIZE)}
+          />
         </div>
       )}
 

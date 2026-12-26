@@ -1,4 +1,5 @@
 import { FiPaperclip, FiFile, FiX } from "react-icons/fi";
+import FileName from "../../common/FileName.jsx";
 
 const AttachmentUpload = ({ attachments, setAttachments, fileRef, addFiles, disabled = false }) => (
   <div>
@@ -31,7 +32,7 @@ const AttachmentUpload = ({ attachments, setAttachments, fileRef, addFiles, disa
             className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface pl-2 pr-1 text-[12px] text-ink-2"
           >
             <FiFile size={12} className="text-ink-3" />
-            <span className="max-w-48 truncate">{f.name}</span>
+            <FileName name={f.name} className="max-w-48" />
             <button
               type="button"
               aria-label={`Remove ${f.name}`}

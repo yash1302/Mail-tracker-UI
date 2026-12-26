@@ -4,6 +4,7 @@ import Modal, { ModalHeader } from "../common/Modal.jsx";
 import Button from "../common/Button.jsx";
 import Skeleton from "../common/Skeleton.jsx";
 import { previewPersonalizationApi } from "../../utils/api.utils.js";
+import { sanitizeHtml } from "../../utils/sanitizeHtml.js";
 
 const PAGE_SIZE = 20;
 
@@ -70,7 +71,7 @@ const PreviewModal = ({ payload, total, onClose }) => {
         <p className="label-caps mb-1">Message</p>
         <div
           className="text-[13.5px] leading-relaxed text-ink-2 [&_a]:text-info [&_a]:underline [&_p]:mb-2.5"
-          dangerouslySetInnerHTML={{ __html: item.html }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.html) }}
         />
       </>
     );

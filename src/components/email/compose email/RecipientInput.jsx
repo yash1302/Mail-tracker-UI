@@ -51,14 +51,14 @@ const RecipientInput = ({
             <span
               key={i}
               onClick={() => editRecipient(i)}
-              title={valid ? "Click to edit" : "Invalid email, click to edit"}
-              className={`inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded border pl-2 pr-0.5 font-mono text-[12px] ${
+              title={valid ? `${r} (click to edit)` : `${r}: invalid email, click to edit`}
+              className={`inline-flex h-6 min-w-0 max-w-full cursor-pointer items-center gap-1 rounded border pl-2 pr-0.5 font-mono text-[12px] ${
                 valid
                   ? "border-line bg-paper text-ink"
                   : "border-bad/30 bg-bad-tint text-bad"
               }`}
             >
-              {r}
+              <span className="truncate">{r}</span>
               <button
                 type="button"
                 aria-label={`Remove ${r}`}
@@ -66,7 +66,7 @@ const RecipientInput = ({
                   e.stopPropagation();
                   if (!disabled) removeRecipient(r);
                 }}
-                className="flex h-5 w-5 items-center justify-center rounded text-ink-3 hover:bg-paper-2 hover:text-ink"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-3 hover:bg-paper-2 hover:text-ink"
               >
                 <FiX size={11} />
               </button>
@@ -88,7 +88,7 @@ const RecipientInput = ({
               ? `${label.toLowerCase()}@example.com`
               : "Add another email"
           }
-          className="min-w-48 grow border-none bg-transparent px-1 font-mono text-[12.5px] text-ink outline-none placeholder:font-sans placeholder:text-ink-3"
+          className="min-w-0 basis-48 grow border-none bg-transparent px-1 font-mono text-[12.5px] text-ink outline-none placeholder:font-sans placeholder:text-ink-3"
         />
       </div>
 

@@ -1,3 +1,5 @@
+import { formatCount } from "../../utils/recipient.js";
+
 const FollowUpQueueCard = ({ counts, FOLLOWUP_THRESHOLD_DAYS }) => {
   const stats = [
     ["Pending", counts?.Pending],
@@ -19,7 +21,7 @@ const FollowUpQueueCard = ({ counts, FOLLOWUP_THRESHOLD_DAYS }) => {
           <div key={label} className="flex min-w-28 flex-col gap-2 px-5 py-4">
             <p className="label-caps">{label}</p>
             <p className="text-[26px] font-semibold leading-none tracking-[-0.02em] text-ink tabular-nums">
-              {value ?? 0}
+              {formatCount(value ?? 0)}
             </p>
           </div>
         ))}

@@ -10,26 +10,40 @@ import {
 import { userContext } from "../context/userContext.js";
 import { toast } from "react-toastify";
 import { DEMO_DRAFTS } from "../data/demoData.js";
+import { useFixture } from "../hooks/useFixture.js";
 import Panel from "../components/common/Panel.jsx";
 import Button from "../components/common/Button.jsx";
 import Badge from "../components/common/Badge.jsx";
 import Skeleton from "../components/common/Skeleton.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
+import ShowMore, { PAGE_SIZE } from "../components/common/ShowMore.jsx";
+import { formatCount } from "../utils/recipient.js";
 
-const COLUMNS = ["Title", "Subject", "Preview", "Files", ""];
+// Fixed layout: widths come from the header so a long title or subject
+// truncates instead of pushing Delete off the row.
+const PREVIEW = "hidden @min-[720px]:table-cell";
+const FILES = "hidden @min-[560px]:table-cell";
+const COLUMNS = [
+  ["Title", "w-[200px]"],
+  ["Subject", ""],
+  ["Preview", PREVIEW],
+  ["Files", `w-[80px] ${FILES}`],
+  ["", "w-[72px]"],
+];
 
 const SkeletonRow = () => (
   <tr className="border-b border-line">
     <td className="px-4 py-3.5"><Skeleton className="h-5 w-20" /></td>
-    <td className="px-4 py-3.5"><Skeleton className="h-3 w-40" /></td>
-    <td className="px-4 py-3.5"><Skeleton className="h-3 w-56" /></td>
-    <td className="px-4 py-3.5"><Skeleton className="h-3 w-8" /></td>
+    <td className="px-4 py-3.5"><Skeleton className="h-3 w-40 max-w-full" /></td>
+    <td className={`px-4 py-3.5 ${PREVIEW}`}><Skeleton className="h-3 w-56 max-w-full" /></td>
+    <td className={`px-4 py-3.5 ${FILES}`}><Skeleton className="h-3 w-8" /></td>
     <td className="px-4 py-3.5"><Skeleton className="ml-auto h-7 w-7" /></td>
   </tr>
 );
 
 const Drafts = () => {
   const [drafts, setDrafts] = useState([]);
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
@@ -43,6 +57,7 @@ const Drafts = () => {
   const [title, setTitle] = useState("");
 
   const { accounts, demoMode } = useContext(userContext);
+  const demoDrafts = useFixture("drafts", DEMO_DRAFTS);
 
   const reset = () => {
     setTitle("");
@@ -70,7 +85,7 @@ const Drafts = () => {
 
   const fetchDrafts = useCallback(async () => {
     if (demoMode) {
-      setDrafts(DEMO_DRAFTS);
+      setDrafts(demoDrafts);
       setIsLoading(false);
       return;
     }
@@ -97,7 +112,7 @@ const Drafts = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [accounts, demoMode]);
+  }, [accounts, demoMode, demoDrafts]);
 
   const save = async () => {
     if (!subject.trim() && !body.trim()) return;
@@ -188,7 +203,7 @@ const Drafts = () => {
     <div className="flex h-full flex-col">
       <Panel
         title="Templates"
-        meta={!isLoading && drafts.length ? drafts.length : null}
+        meta={!isLoading && drafts.length ? formatCount(drafts.length) : null}
         action={
           <Button variant="primary" size="sm" icon={FiPlus} onClick={openCreate}>
             New draft
@@ -209,61 +224,78 @@ const Drafts = () => {
             }
           />
         ) : (
-          <table className="w-full border-collapse text-[13px]">
-            <thead className="sticky top-0 z-[1] bg-surface">
-              <tr className="border-b border-line">
-                {COLUMNS.map((h) => (
-                  <th key={h} className="label-caps px-4 py-2.5 text-left font-medium">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading &&
-                Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)}
+          <div className="@container">
+            <table className="w-full table-fixed border-collapse text-[13px]">
+              <thead className="sticky top-0 z-[1] bg-surface">
+                <tr className="border-b border-line">
+                  {COLUMNS.map(([h, className]) => (
+                    <th key={h} className={`label-caps px-4 py-2.5 text-left font-medium ${className}`}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {isLoading &&
+                  Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)}
 
-              {!isLoading &&
-                drafts.map((row) => (
-                  <tr
-                    key={row.id}
-                    onClick={() => openRow(row)}
-                    className="cursor-pointer border-b border-line transition-colors last:border-b-0 hover:bg-paper"
-                  >
-                    <td className="px-4 py-3">
-                      <Badge>{row.title || "General"}</Badge>
-                    </td>
-                    <td className="max-w-[260px] px-4 py-3">
-                      <p className="truncate font-medium text-ink">{row.subject}</p>
-                    </td>
-                    <td className="max-w-[320px] px-4 py-3">
-                      <p className="truncate text-ink-3">{row.body_preview}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      {row.attachments?.length > 0 ? (
-                        <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-ink-2">
-                          <FiPaperclip size={12} className="text-ink-3" />
-                          {row.attachments.length}
-                        </span>
-                      ) : (
-                        <span className="text-ink-3">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        icon={FiTrash2}
-                        loading={deletingId === row.id}
-                        onClick={(e) => handleDelete(e, row.id)}
-                        aria-label={`Delete ${row.title || row.subject}`}
-                        className="hover:text-bad!"
-                      />
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+                {!isLoading &&
+                  drafts.slice(0, limit).map((row) => (
+                    <tr
+                      key={row.id}
+                      onClick={() => openRow(row)}
+                      className="cursor-pointer border-b border-line transition-colors last:border-b-0 hover:bg-paper"
+                    >
+                      <td className="px-4 py-3">
+                        <Badge className="max-w-full">
+                          <span dir="auto" className="truncate" title={row.title || "General"}>
+                            {row.title || "General"}
+                          </span>
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p dir="auto" className="truncate font-medium text-ink" title={row.subject}>
+                          {row.subject || <span className="font-normal text-ink-3">(no subject)</span>}
+                        </p>
+                      </td>
+                      <td className={`px-4 py-3 ${PREVIEW}`}>
+                        <p dir="auto" className="truncate text-ink-3" title={row.body_preview}>
+                          {row.body_preview}
+                        </p>
+                      </td>
+                      <td className={`px-4 py-3 ${FILES}`}>
+                        {row.attachments?.length > 0 ? (
+                          <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-ink-2">
+                            <FiPaperclip size={12} className="text-ink-3" />
+                            {row.attachments.length}
+                          </span>
+                        ) : (
+                          <span className="text-ink-3">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          icon={FiTrash2}
+                          loading={deletingId === row.id}
+                          onClick={(e) => handleDelete(e, row.id)}
+                          aria-label={`Delete ${row.title || row.subject || "draft"}`}
+                          className="hover:text-bad!"
+                        />
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+            {!isLoading && (
+              <ShowMore
+                shown={limit}
+                total={drafts.length}
+                onMore={() => setLimit((n) => n + PAGE_SIZE)}
+              />
+            )}
+          </div>
         )}
       </Panel>
 

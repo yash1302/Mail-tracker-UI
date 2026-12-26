@@ -10,6 +10,7 @@ import Modal, { ModalFooter, ModalHeader } from "../common/Modal.jsx";
 import Button from "../common/Button.jsx";
 import Badge from "../common/Badge.jsx";
 import { Input, Label } from "../common/Field.jsx";
+import { LIMITS } from "../../utils/limits.js";
 
 const ToolbarButton = ({ icon: Icon, label, active, onClick }) => (
   <button
@@ -106,6 +107,7 @@ const DraftModal = ({
           ) : (
             <Input
               value={title}
+              maxLength={LIMITS.draftTitle}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. React developer applications"
               disabled={isSaving}
@@ -122,6 +124,7 @@ const DraftModal = ({
           ) : (
             <Input
               value={subject}
+              maxLength={LIMITS.subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="e.g. Application for the frontend role"
               disabled={isSaving}

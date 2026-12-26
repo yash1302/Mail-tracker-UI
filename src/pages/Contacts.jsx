@@ -27,9 +27,29 @@ import Avatar from "../components/common/Avatar.jsx";
 import Skeleton from "../components/common/Skeleton.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
 import { Input } from "../components/common/Field.jsx";
+import { useFixture } from "../hooks/useFixture.js";
+import { formatCount, shortDate } from "../utils/recipient.js";
 
 const PAGE_SIZE = 20;
-const COLUMNS = ["Email", "Name", "Company", "Custom variables", "Last contacted", ""];
+const NO_CONTACTS = [];
+// Fixed layout: widths come from the header so a long email truncates instead
+// of pushing Edit/Delete off the row. Secondary columns drop out as the
+// panel narrows.
+const NAME = "hidden @min-[720px]:table-cell";
+const COMPANY = "hidden @min-[880px]:table-cell";
+const VARIABLES = "hidden @min-[1040px]:table-cell";
+const CONTACTED = "hidden @min-[560px]:table-cell";
+const CELL_CLASSES = ["", NAME, COMPANY, VARIABLES, CONTACTED, ""];
+const COLUMNS = [
+  ["Email", ""],
+  ["Name", `w-[160px] ${NAME}`],
+  ["Company", `w-[160px] ${COMPANY}`],
+  ["Custom variables", `w-[248px] ${VARIABLES}`],
+  ["Last contacted", `w-[128px] ${CONTACTED}`],
+  ["", "w-[104px]"],
+];
+// Custom variable chips shown before collapsing the rest into "+N".
+const MAX_CHIPS = 3;
 const BASIC_KEYS = ["firstname", "lastname", "company"];
 
 const toContact = ({ email, variables = {} }) => {
@@ -47,8 +67,8 @@ const toContact = ({ email, variables = {} }) => {
 const ShimmerRows = () =>
   Array.from({ length: 6 }).map((_, i) => (
     <tr key={i} className="border-b border-line">
-      {COLUMNS.map((_, j) => (
-        <td key={j} className="px-4 py-3.5">
+      {CELL_CLASSES.map((className, j) => (
+        <td key={j} className={`px-4 py-3.5 ${className}`}>
           {j < COLUMNS.length - 1 && <Skeleton className="h-3 w-3/4" />}
         </td>
       ))}
@@ -63,6 +83,7 @@ const FullRow = ({ children }) => (
 
 const Contacts = () => {
   const { demoMode } = useContext(userContext);
+  const demoContacts = useFixture("contacts", NO_CONTACTS);
   const [contacts, setContacts] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -87,7 +108,16 @@ const Contacts = () => {
   }, [search]);
 
   const fetchContacts = useCallback(async () => {
-    if (demoMode) return;
+    if (demoMode) {
+      // Stands in for the API: search and page the way the server does.
+      const q = query.toLowerCase();
+      const matches = demoContacts.filter((c) =>
+        [c.email, c.firstName, c.lastName, c.company].some((v) => v?.toLowerCase().includes(q)),
+      );
+      setContacts(matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
+      setTotal(matches.length);
+      return;
+    }
     setIsLoading(true);
     setError(null);
     try {
@@ -99,7 +129,7 @@ const Contacts = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [demoMode, query, page]);
+  }, [demoMode, demoContacts, query, page]);
 
   useEffect(() => {
     fetchContacts();
@@ -196,33 +226,57 @@ const Contacts = () => {
 
     return contacts.map((c) => {
       const custom = Object.entries(c.variables || {});
+      const hidden = custom.slice(MAX_CHIPS);
       const name = [c.firstName, c.lastName].filter(Boolean).join(" ");
+      const contacted = shortDate(c.lastContactedAt);
       return (
         <tr key={c.id} className="border-b border-line transition-colors last:border-b-0 hover:bg-paper">
           <td className="px-4 py-3">
             <div className="flex items-center gap-2.5">
               <Avatar name={name || c.email} size="sm" />
-              <span className="truncate font-mono text-[12.5px] text-ink">{c.email}</span>
+              <span className="truncate font-mono text-[12.5px] text-ink" title={c.email}>
+                {c.email}
+              </span>
             </div>
           </td>
-          <td className="px-4 py-3 text-ink-2">{name || <span className="text-ink-3">—</span>}</td>
-          <td className="px-4 py-3 text-ink-2">{c.company || <span className="text-ink-3">—</span>}</td>
-          <td className="max-w-[260px] px-4 py-3">
+          <td className={`px-4 py-3 text-ink-2 ${NAME}`}>
+            {name ? (
+              <p dir="auto" className="line-clamp-2 break-words" title={name}>{name}</p>
+            ) : (
+              <span className="text-ink-3">—</span>
+            )}
+          </td>
+          <td className={`px-4 py-3 text-ink-2 ${COMPANY}`}>
+            {c.company ? (
+              <p dir="auto" className="line-clamp-2 break-words" title={c.company}>{c.company}</p>
+            ) : (
+              <span className="text-ink-3">—</span>
+            )}
+          </td>
+          <td className={`px-4 py-3 ${VARIABLES}`}>
             <div className="flex flex-wrap gap-1">
               {custom.length === 0 && <span className="text-ink-3">—</span>}
-              {custom.map(([key, value]) => (
+              {custom.slice(0, MAX_CHIPS).map(([key, value]) => (
                 <span
                   key={key}
                   title={`${key}: ${value}`}
-                  className="max-w-48 truncate rounded border border-line bg-paper px-1.5 font-mono text-[11px] leading-5 text-ink-2"
+                  className="max-w-full truncate rounded border border-line bg-paper px-1.5 font-mono text-[11px] leading-5 text-ink-2"
                 >
                   <span className="text-ink-3">{key}</span> {value}
                 </span>
               ))}
+              {hidden.length > 0 && (
+                <span
+                  title={hidden.map(([key, value]) => `${key}: ${value}`).join("\n")}
+                  className="rounded border border-line px-1.5 font-mono text-[11px] leading-5 text-ink-3"
+                >
+                  +{hidden.length}
+                </span>
+              )}
             </div>
           </td>
-          <td className="whitespace-nowrap px-4 py-3 font-mono text-[11.5px] text-ink-3">
-            {c.lastContactedAt ? new Date(c.lastContactedAt).toLocaleDateString() : "Never"}
+          <td className={`whitespace-nowrap px-4 py-3 font-mono text-[11.5px] text-ink-3 ${CONTACTED}`}>
+            {contacted || "Never"}
           </td>
           <td className="px-4 py-3">
             <div className="flex items-center justify-end gap-0.5">
@@ -251,7 +305,7 @@ const Contacts = () => {
   return (
     <div className="flex h-full flex-col gap-4 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative w-72">
+        <div className="relative w-full sm:w-72">
           <FiSearch
             size={14}
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3"
@@ -296,21 +350,21 @@ const Contacts = () => {
 
       <Panel
         title="All contacts"
-        meta={`${total}`}
+        meta={formatCount(total)}
         action={
-          <span className="text-[12px] text-ink-3">
+          <span className="hidden truncate text-[12px] text-ink-3 md:inline">
             Saved values fill in {"{{placeholders}}"} when you email them.
           </span>
         }
         className="flex-1"
         bodyClassName="flex flex-col"
       >
-        <div className="flex-1 overflow-y-auto">
-          <table className="w-full border-collapse text-[13px]">
+        <div className="@container flex-1 overflow-y-auto">
+          <table className="w-full table-fixed border-collapse text-[13px]">
             <thead className="sticky top-0 z-[1] bg-surface">
               <tr className="border-b border-line">
-                {COLUMNS.map((h) => (
-                  <th key={h} className="label-caps px-4 py-2.5 text-left font-medium">
+                {COLUMNS.map(([h, className]) => (
+                  <th key={h} className={`label-caps px-4 py-2.5 text-left font-medium ${className}`}>
                     {h}
                   </th>
                 ))}
@@ -330,7 +384,7 @@ const Contacts = () => {
               aria-label="Previous page"
             />
             <span className="font-mono text-[12px] text-ink-2">
-              {page} / {pageCount}
+              {formatCount(page)} / {formatCount(pageCount)}
             </span>
             <Button
               size="icon"

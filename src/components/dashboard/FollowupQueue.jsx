@@ -66,11 +66,11 @@ const FollowupQueue = ({ openFollowupModal, refreshKey, onReplied }) => {
           type: "initial",
           direction: "outgoing",
           subject: lead.subject,
-          htmlBody: lead.body || "",
+          htmlBody: lead.htmlBody || "",
           sentAt: lead.sentAt || new Date(),
         },
       ],
-      status: "Sent",
+      status: "Pending",
     });
 
   useEffect(() => {

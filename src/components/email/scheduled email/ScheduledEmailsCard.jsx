@@ -9,10 +9,23 @@ import Button from "../../common/Button.jsx";
 import Badge from "../../common/Badge.jsx";
 import Skeleton from "../../common/Skeleton.jsx";
 import EmptyState from "../../common/EmptyState.jsx";
+import ShowMore, { PAGE_SIZE } from "../../common/ShowMore.jsx";
+import { formatCount } from "../../../utils/recipient.js";
 import EditScheduledEmailModal from "./EditScheduledEmailModal.jsx";
+import { useFixture } from "../../../hooks/useFixture.js";
 
 const FILTERS = ["All", ...SCHEDULE_STATUSES];
-const COLUMNS = ["Recipients", "Subject", "Send at", "Status", ""];
+// Fixed layout: widths come from the header so long recipient lists and
+// subjects truncate instead of pushing Edit/Cancel off the row.
+const SEND_AT = "hidden @min-[640px]:table-cell";
+const CELL_CLASSES = ["", "", SEND_AT, "", ""];
+const COLUMNS = [
+  ["Recipients", ""],
+  ["Subject", ""],
+  ["Send at", `w-[188px] ${SEND_AT}`],
+  ["Status", "w-[176px]"],
+  ["", "w-[104px]"],
+];
 const STATUS_TONE = {
   Scheduled: "info",
   Processing: "warn",
@@ -21,13 +34,14 @@ const STATUS_TONE = {
   Failed: "bad",
   Cancelled: "neutral",
 };
+const NO_EMAILS = [];
 const statusLabel = (status) => (status === "PartiallySent" ? "Partially sent" : status);
 
 const ShimmerRows = () =>
   Array.from({ length: 5 }).map((_, i) => (
     <tr key={i} className="border-b border-line">
-      {COLUMNS.map((_, j) => (
-        <td key={j} className="px-4 py-4">
+      {CELL_CLASSES.map((className, j) => (
+        <td key={j} className={`px-4 py-4 ${className}`}>
           <Skeleton className="h-3 w-3/4" />
         </td>
       ))}
@@ -42,10 +56,12 @@ const FullRow = ({ children }) => (
 
 const ScheduledEmailsCard = () => {
   const { accounts, demoMode } = useContext(userContext);
+  const demoScheduled = useFixture("scheduled", NO_EMAILS);
   const [emails, setEmails] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState("All");
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [editing, setEditing] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelling, setCancelling] = useState(false);
@@ -53,7 +69,11 @@ const ScheduledEmailsCard = () => {
   const gmailAccountId = accounts?.[0]?.gmailAccountId;
 
   const fetchScheduled = useCallback(async () => {
-    if (demoMode || !gmailAccountId) return;
+    if (demoMode) {
+      setEmails(demoScheduled);
+      return;
+    }
+    if (!gmailAccountId) return;
     setIsLoading(true);
     setError(null);
     try {
@@ -64,7 +84,7 @@ const ScheduledEmailsCard = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [demoMode, gmailAccountId]);
+  }, [demoMode, demoScheduled, gmailAccountId]);
 
   useEffect(() => {
     fetchScheduled();
@@ -130,7 +150,7 @@ const ScheduledEmailsCard = () => {
         </FullRow>
       );
 
-    return filtered.map((email) => {
+    return filtered.slice(0, limit).map((email) => {
       const isEditable = email.status === "Scheduled";
       const failedRecipients = (email.results || []).filter((r) => !r.success && !r.skipped);
       const skippedRecipients = (email.results || []).filter((r) => r.skipped);
@@ -147,27 +167,34 @@ const ScheduledEmailsCard = () => {
 
       return (
         <tr key={email.id} className="border-b border-line transition-colors hover:bg-paper">
-          <td className="max-w-56 px-4 py-3">
-            <p className="truncate font-mono text-[12px] text-ink">{email.to.join(", ")}</p>
+          <td className="px-4 py-3">
+            <p
+              className="truncate font-mono text-[12px] text-ink"
+              title={email.to.length > 1 ? email.to.join("\n") : email.to[0]}
+            >
+              {email.to.join(", ")}
+            </p>
             {email.to.length > 1 && (
-              <p className="text-[12px] text-ink-3">{email.to.length} recipients</p>
+              <p className="text-[12px] text-ink-3">{formatCount(email.to.length)} recipients</p>
             )}
           </td>
-          <td className="max-w-72 px-4 py-3">
-            <p className="truncate text-[13px] font-medium text-ink">
+          <td className="px-4 py-3">
+            <p dir="auto" className="truncate text-[13px] font-medium text-ink" title={email.subject}>
               {email.subject || "(no subject)"}
             </p>
-            <p className="flex items-center gap-1.5 truncate text-[12px] text-ink-3">
+            <p className="flex items-center gap-1.5 text-[12px] text-ink-3">
               {email.attachments?.length > 0 && (
-                <span className="inline-flex items-center gap-0.5 font-mono">
+                <span className="inline-flex shrink-0 items-center gap-0.5 font-mono">
                   <FiPaperclip size={11} />
                   {email.attachments.length}
                 </span>
               )}
-              {email.bodyPreview}
+              <span dir="auto" className="min-w-0 truncate" title={email.bodyPreview}>
+                {email.bodyPreview}
+              </span>
             </p>
           </td>
-          <td className="whitespace-nowrap px-4 py-3 font-mono text-[12px] text-ink-2">
+          <td className={`whitespace-nowrap px-4 py-3 font-mono text-[12px] text-ink-2 ${SEND_AT}`}>
             {formatScheduledAt(email.sentAt || email.scheduledAt)}
           </td>
           <td className="px-4 py-3">
@@ -175,10 +202,10 @@ const ScheduledEmailsCard = () => {
             {errorText && (
               <p
                 title={errorText}
-                className="mt-1 flex max-w-52 items-center gap-1 truncate text-[12px] text-bad"
+                className="mt-1 flex items-center gap-1 text-[12px] text-bad"
               >
                 <FiAlertCircle size={11} className="shrink-0" />
-                {errorText}
+                <span className="min-w-0 truncate">{errorText}</span>
               </p>
             )}
           </td>
@@ -216,7 +243,10 @@ const ScheduledEmailsCard = () => {
           {FILTERS.map((f) => (
             <button
               key={f}
-              onClick={() => setFilter(f)}
+              onClick={() => {
+                setFilter(f);
+                setLimit(PAGE_SIZE);
+              }}
               aria-pressed={filter === f}
               className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] transition-colors ${
                 filter === f
@@ -226,7 +256,7 @@ const ScheduledEmailsCard = () => {
             >
               {statusLabel(f)}
               <span className={`font-mono text-[11px] ${filter === f ? "text-white/70" : "text-ink-3"}`}>
-                {countFor(f)}
+                {formatCount(countFor(f))}
               </span>
             </button>
           ))}
@@ -242,12 +272,12 @@ const ScheduledEmailsCard = () => {
         </Button>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
-        <table className="w-full border-collapse">
+      <div className="@container flex-1 overflow-y-auto">
+        <table className="w-full table-fixed border-collapse">
           <thead className="sticky top-0 z-[1] bg-surface">
             <tr className="border-b border-line">
-              {COLUMNS.map((h) => (
-                <th key={h} className="label-caps px-4 py-2.5 text-left font-medium">
+              {COLUMNS.map(([h, className]) => (
+                <th key={h} className={`label-caps px-4 py-2.5 text-left font-medium ${className}`}>
                   {h}
                 </th>
               ))}
@@ -255,6 +285,9 @@ const ScheduledEmailsCard = () => {
           </thead>
           <tbody>{renderBody()}</tbody>
         </table>
+        {!isLoading && !error && (
+          <ShowMore shown={limit} total={filtered.length} onMore={() => setLimit((n) => n + PAGE_SIZE)} />
+        )}
       </div>
 
       {editing && (

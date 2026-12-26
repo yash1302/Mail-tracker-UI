@@ -8,6 +8,7 @@ import EmailDetailModal from "../components/modals/EmailDetailModal.jsx";
 import { getSentEmails, getDashboardKPI } from "../utils/api.utils.js";
 import { userContext } from "../context/userContext.js";
 import { hasRecordedReply } from "../utils/replies.js";
+import { recipientLabel, shortDate } from "../utils/recipient.js";
 import { toast } from "react-toastify";
 import { FiArrowRight } from "react-icons/fi";
 import Panel from "../components/common/Panel.jsx";
@@ -15,6 +16,7 @@ import Button from "../components/common/Button.jsx";
 import { DASHBOARD_DEMO_EMAILS, DEMO_KPI } from "../data/demoData.js";
 import DemoConversionToast from "../components/Democonversiontoast.jsx";
 import DemoWalkthrough from "../components/Demowalkthrough.jsx";
+import { useFixture } from "../hooks/useFixture.js";
 
 const WALKTHROUGH_STEPS = [
   {
@@ -37,6 +39,8 @@ const WALKTHROUGH_STEPS = [
 const Dashboard = () => {
   const navigate = useNavigate();
   const { accounts, demoMode } = useContext(userContext);
+  const demoEmails = useFixture("threads", DASHBOARD_DEMO_EMAILS);
+  const demoKpi = useFixture("kpi", DEMO_KPI);
 
   const [viewMail, setViewMail] = useState(null);
   const [emails, setEmails] = useState([]);
@@ -72,7 +76,7 @@ const Dashboard = () => {
 
   const handleGetKpi = useCallback(async () => {
     if (demoMode) {
-      setKpi(DEMO_KPI);
+      setKpi(demoKpi);
       return;
     }
     if (!accounts?.length) return;
@@ -86,11 +90,11 @@ const Dashboard = () => {
     } catch (_error) {
       console.error("Failed to fetch KPI:", _error);
     }
-  }, [accounts, analyticsFilter, demoMode]);
+  }, [accounts, analyticsFilter, demoMode, demoKpi]);
 
   const handleGetSentEmails = useCallback(async () => {
     if (demoMode) {
-      setEmails(DASHBOARD_DEMO_EMAILS);
+      setEmails(demoEmails);
       setIsLoading(false);
       return;
     }
@@ -108,7 +112,7 @@ const Dashboard = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [accounts, demoMode]);
+  }, [accounts, demoMode, demoEmails]);
 
   const refreshAll = useCallback(async () => {
     await Promise.all([handleGetKpi(), handleGetSentEmails()]);
@@ -132,15 +136,15 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (demoMode) {
-      setKpi(DEMO_KPI);
-      setEmails(DASHBOARD_DEMO_EMAILS);
+      setKpi(demoKpi);
+      setEmails(demoEmails);
       setIsLoading(false);
       return;
     }
     if (accounts?.length) {
       refreshAll();
     }
-  }, [accounts, demoMode, refreshAll]);
+  }, [accounts, demoMode, demoKpi, demoEmails, refreshAll]);
 
   const formattedEmails = emails.slice(0, 10).map((thread) => {
     const messages = thread.messages || [];
@@ -152,10 +156,8 @@ const Dashboard = () => {
 
     const email = (initialMessage?.to || [])[0] || "";
 
-    const name = email
-      .split("@")[0]
-      .replace(/[._]/g, " ")
-      .replace(/\b\w/g, (c) => c.toUpperCase());
+    // Same identity as the follow-up queue: company first, then the person.
+    const name = recipientLabel({ email, subject: initialMessage?.subject || thread.subject });
 
     return {
       threadId: thread.threadId,
@@ -168,7 +170,7 @@ const Dashboard = () => {
         : lastMessage.direction === "incoming"
           ? "Received"
           : "Sent",
-      date: new Date(thread.lastActivityAt).toLocaleDateString(),
+      date: shortDate(thread.lastActivityAt ?? lastMessage.sentAt),
       openCount: lastMessage.opensCount || 0,
       clicksCount: thread.totalClicks || 0,
       messages,
@@ -199,7 +201,7 @@ const Dashboard = () => {
             />
           </div>
 
-          <div className="grid min-h-[420px] flex-1 grid-cols-1 gap-4 lg:grid-cols-[340px_1fr]">
+          <div className="grid min-h-[420px] flex-1 grid-cols-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
             <div className={`flex min-h-0 flex-col ${highlight(isStepActive("followups"))}`}>
               <FollowupQueue
                 refreshKey={followupRefreshKey}

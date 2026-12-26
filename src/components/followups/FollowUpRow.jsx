@@ -97,7 +97,7 @@ const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi, compact = false 
   );
 
   const actions = (
-    <div className="flex shrink-0 items-center gap-1.5">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
       {status === "Pending" && (
         <>
           <Button variant="primary" size="sm" icon={FiSend} disabled={isActing} onClick={() => openCompose(row)}>
@@ -161,11 +161,11 @@ const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi, compact = false 
     return (
       <div className={`border-b border-line px-4 py-3 last:border-b-0 ${status === "Completed" ? "opacity-60" : ""}`}>
         <div className="flex items-baseline justify-between gap-2">
-          <p className="truncate text-[13px] font-medium text-ink" title={label}>{label}</p>
+          <p dir="auto" className="truncate text-[13px] font-medium text-ink" title={label}>{label}</p>
           <span className="shrink-0 text-[11px]">{age}</span>
         </div>
         {subtitle && (
-          <p className="mt-0.5 truncate text-[12.5px] text-ink-2" title={subtitle}>{subtitle}</p>
+          <p dir="auto" className="mt-0.5 truncate text-[12.5px] text-ink-2" title={subtitle}>{subtitle}</p>
         )}
         {meta}
         <div className="mt-2.5">{actions}</div>
@@ -192,19 +192,19 @@ const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi, compact = false 
         <Avatar name={label} />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <p className="truncate text-[13.5px] font-medium text-ink" title={label}>{label}</p>
+            <p dir="auto" className="truncate text-[13.5px] font-medium text-ink" title={label}>{label}</p>
             <StatusBadge row={row} />
           </div>
           {subtitle && (
-            <p className="mt-0.5 truncate text-[13px] text-ink-2" title={subtitle}>{subtitle}</p>
+            <p dir="auto" className="mt-0.5 truncate text-[13px] text-ink-2" title={subtitle}>{subtitle}</p>
           )}
           {meta}
         </div>
       </div>
 
-      {/* Below 640px of list width the buttons move under the text, so the
-          company and subject never get squeezed out. */}
-      <div className="col-start-2 @min-[640px]:col-start-auto">{actions}</div>
+      {/* Below 640px of list width the buttons move to their own full-width
+          line, so the company and subject never get squeezed out. */}
+      <div className="col-span-2 @min-[640px]:col-span-1">{actions}</div>
     </div>
   );
 };

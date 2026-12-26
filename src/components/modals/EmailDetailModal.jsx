@@ -24,7 +24,7 @@ import {
   sendFollowupApi,
 } from "../../utils/api.utils.js";
 import { getThreadGmailUrl, hasRecordedReply } from "../../utils/replies.js";
-import { useContext, useRef, useState } from "react";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
 import { userContext } from "../../context/userContext.js";
 import { toast } from "react-toastify";
 import ReplyCheckDialog from "../followups/ReplyCheckDialog.jsx";
@@ -38,6 +38,10 @@ import Badge from "../common/Badge.jsx";
 import Button from "../common/Button.jsx";
 import EmptyState from "../common/EmptyState.jsx";
 import { Input } from "../common/Field.jsx";
+import FileName from "../common/FileName.jsx";
+import { sanitizeHtml } from "../../utils/sanitizeHtml.js";
+import { formatCount, toDate } from "../../utils/recipient.js";
+import { LIMITS } from "../../utils/limits.js";
 
 const ALLOWED_EXTENSIONS = [
   "pdf",
@@ -67,37 +71,21 @@ const formatFileSize = (bytes) => {
 
 const getFileExtension = (filename) => filename.split(".").pop().toLowerCase();
 
-const KEPT_TAGS = ["p", "span", "strong", "b", "br", "ul", "ol", "li", "a", "em", "u"];
-
 const BODY_CLASSES =
   "text-[13.5px] leading-relaxed text-ink-2 [&_p]:mb-3 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_strong]:font-semibold [&_strong]:text-ink [&_a]:text-info [&_a]:underline";
 
+// Keeps inline-styled bold text (Outlook, Gmail) bold, then sanitizes. The
+// parsed document is inert, so nothing in it runs before sanitizeHtml.
 const cleanHtml = (html = "") => {
   const doc = new DOMParser().parseFromString(html, "text/html");
-  doc.querySelectorAll("img, style, script").forEach((el) => el.remove());
-
-  doc.body.querySelectorAll("*").forEach((el) => {
-    const tag = el.tagName.toLowerCase();
-    const style = el.getAttribute("style") || "";
-
-    if (/font-weight\s*:\s*(bold|bolder|[5-9]00)/i.test(style)) {
+  doc.body.querySelectorAll("[style]").forEach((el) => {
+    if (/font-weight\s*:\s*(bold|bolder|[5-9]00)/i.test(el.getAttribute("style"))) {
       const strong = doc.createElement("strong");
-      strong.innerHTML = el.innerHTML;
+      strong.append(...el.childNodes);
       el.replaceWith(strong);
-      return;
-    }
-
-    el.removeAttribute("style");
-    el.removeAttribute("class");
-
-    if (!KEPT_TAGS.includes(tag)) {
-      const parent = el.parentNode;
-      while (el.firstChild) parent.insertBefore(el.firstChild, el);
-      parent.removeChild(el);
     }
   });
-
-  return doc.body.innerHTML.trim();
+  return sanitizeHtml(doc.body.innerHTML).trim();
 };
 
 const ToolbarButton = ({ icon: Icon, label, active, onClick }) => (
@@ -128,6 +116,18 @@ const ThreadItem = ({ item, gmailUrl }) => {
 
   const isIncoming = item.direction === "incoming";
   const attachmentCount = item.attachmentsMeta?.length || 0;
+  const sentAt = toDate(item.sentAt || item.timestamp);
+  const opens = item.opensCount || 0;
+  const clicks = item.clicksCount || 0;
+
+  // "Show full message" only when the collapsed body actually hides something,
+  // whatever its length in characters.
+  const bodyRef = useRef(null);
+  const [clipped, setClipped] = useState(false);
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (el && !expandedBody) setClipped(el.scrollHeight > el.clientHeight + 1);
+  }, [item.htmlBody, item.message, expandedBody]);
 
   const handleAttachmentClick = (e) => {
     if (!demoMode) return;
@@ -148,27 +148,40 @@ const ThreadItem = ({ item, gmailUrl }) => {
           </span>
           {!isIncoming && ` · ${messageKind(item)}`}
         </p>
-        <span className="shrink-0 font-mono text-[11px] text-ink-3">
-          {new Date(item.sentAt || item.timestamp).toLocaleString()}
-        </span>
+        {sentAt && (
+          <span className="shrink-0 font-mono text-[11px] text-ink-3">
+            {sentAt.toLocaleString()}
+          </span>
+        )}
       </div>
 
       {isIncoming && item.from && (
-        <p className="mt-1 truncate font-mono text-[11.5px] text-ink-3">{item.from}</p>
+        <p className="mt-1 truncate font-mono text-[11.5px] text-ink-3" title={item.from}>{item.from}</p>
       )}
 
       {item.subject && (
-        <p className="mt-2 text-[13.5px] font-semibold text-ink">{item.subject}</p>
+        <p dir="auto" className="mt-2 text-[13.5px] font-semibold text-ink">{item.subject}</p>
       )}
 
-      <div
-        className={`mt-1.5 ${BODY_CLASSES} ${expandedBody ? "" : "max-h-20 overflow-hidden"}`}
-        dangerouslySetInnerHTML={{
-          __html: cleanHtml(item.htmlBody || item.message || ""),
-        }}
-      />
+      {item.htmlBody ? (
+        <div
+          ref={bodyRef}
+          dir="auto"
+          className={`mt-1.5 ${BODY_CLASSES} ${expandedBody ? "" : "max-h-20 overflow-hidden"}`}
+          dangerouslySetInnerHTML={{ __html: cleanHtml(item.htmlBody) }}
+        />
+      ) : (
+        // Plain-text replies: keep their line breaks; React escapes the text.
+        <div
+          ref={bodyRef}
+          dir="auto"
+          className={`mt-1.5 whitespace-pre-line ${BODY_CLASSES} ${expandedBody ? "" : "max-h-20 overflow-hidden"}`}
+        >
+          {item.message || ""}
+        </div>
+      )}
 
-      {(item.htmlBody || "").length > 200 && (
+      {(clipped || expandedBody) && (
         <button
           onClick={() => setExpandedBody(!expandedBody)}
           className="mt-1 text-[12px] font-medium text-ink underline decoration-line-strong underline-offset-2 hover:decoration-ink"
@@ -197,7 +210,7 @@ const ThreadItem = ({ item, gmailUrl }) => {
                 >
                   <p className="flex min-w-0 items-center gap-2 text-[12px] text-ink-2">
                     <FiFile size={12} className="shrink-0 text-ink-3" />
-                    <span className="truncate">{file.filename}</span>
+                    <FileName name={file.filename} />
                   </p>
                   {file.url ? (
                     <a
@@ -227,7 +240,7 @@ const ThreadItem = ({ item, gmailUrl }) => {
 
       {!isIncoming && (
         <p className="mt-3 border-t border-line pt-2 font-mono text-[11px] text-ink-3">
-          {item.opensCount || 0} opens · {item.clicksCount || 0} clicks
+          {`${formatCount(opens)} open${opens === 1 ? "" : "s"} · ${formatCount(clicks)} click${clicks === 1 ? "" : "s"}`}
         </p>
       )}
     </article>
@@ -496,8 +509,8 @@ const EmailDetailModal = ({
               <p className="label-caps">
                 {mode === "thread" ? "Thread" : "New follow-up"}
               </p>
-              <h3 className="truncate text-[15px] font-semibold text-ink">{viewMail.name}</h3>
-              <p className="truncate font-mono text-[11.5px] text-ink-3">{viewMail.email}</p>
+              <h3 className="truncate text-[15px] font-semibold text-ink" title={viewMail.name}>{viewMail.name}</h3>
+              <p className="truncate font-mono text-[11.5px] text-ink-3" title={viewMail.email}>{viewMail.email}</p>
             </div>
             {viewMail.status && <Badge status={viewMail.status} />}
             <Button
@@ -543,7 +556,7 @@ const EmailDetailModal = ({
 
               <div className="rounded-md border border-line bg-paper px-3 py-2">
                 <p className="label-caps">Following up on</p>
-                <p className="truncate text-[13px] text-ink-2">{viewMail.subject}</p>
+                <p dir="auto" className="truncate text-[13px] text-ink-2" title={viewMail.subject}>{viewMail.subject}</p>
               </div>
 
               <div>
@@ -557,6 +570,7 @@ const EmailDetailModal = ({
                   id="followup-subject"
                   ref={subjectRef}
                   value={subject}
+                  maxLength={LIMITS.subject}
                   onChange={(e) => setSubject(e.target.value)}
                   disabled={busy}
                   placeholder={generatingAiReply ? "Writing a subject…" : "Follow-up subject"}
@@ -665,7 +679,7 @@ const EmailDetailModal = ({
                       >
                         <div className="flex min-w-0 items-center gap-2">
                           <FiFile size={13} className="shrink-0 text-ink-3" />
-                          <p className="truncate text-[12.5px] font-medium text-ink">{file.name}</p>
+                          <FileName name={file.name} className="text-[12.5px] font-medium text-ink" />
                           <span className="shrink-0 font-mono text-[11px] text-ink-3">
                             {file.type === "stored" ? "from draft" : formatFileSize(file.size)}
                           </span>

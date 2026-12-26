@@ -44,6 +44,7 @@ import {
   placeholderFor,
   summarizeSendResult,
 } from "../../../utils/personalization.js";
+import { LIMITS } from "../../../utils/limits.js";
 
 const EmailFormCard = ({
   setSubject,
@@ -529,6 +530,7 @@ const EmailFormCard = ({
             id="compose-subject"
             ref={subjectRef}
             value={subject}
+            maxLength={LIMITS.subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="e.g. Application for the frontend engineer role"
             disabled={sending}

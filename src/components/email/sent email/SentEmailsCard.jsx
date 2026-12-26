@@ -1,25 +1,30 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import OutreachTable from "../../common/OutreachTable.jsx";
+import ShowMore, { PAGE_SIZE } from "../../common/ShowMore.jsx";
 import SentEmailsHeader from "./SentEmailsHeader.jsx";
 import EmailDetailModal from "../../modals/EmailDetailModal.jsx";
 import { toast } from "react-toastify";
 import { getSentEmails } from "../../../utils/api.utils.js";
 import { hasRecordedReply } from "../../../utils/replies.js";
+import { recipientLabel, shortDate } from "../../../utils/recipient.js";
 import { userContext } from "../../../context/userContext.js";
 import { DEMO_EMAILS } from "../../../data/demoData.js";
+import { useFixture } from "../../../hooks/useFixture.js";
 
 const SentEmailsCard = ({ setTab }) => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [viewEmail, setViewEmail] = useState(null);
   const [emails, setEmails] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
 
   const { accounts, demoMode } = useContext(userContext);
+  const demoEmails = useFixture("threads", DEMO_EMAILS);
 
   const handleGetSentEmails = useCallback(async () => {
     if (demoMode) {
-      setEmails(DEMO_EMAILS);
+      setEmails(demoEmails);
       return;
     }
     setIsLoading(true);
@@ -35,7 +40,7 @@ const SentEmailsCard = ({ setTab }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [accounts, demoMode]);
+  }, [accounts, demoMode, demoEmails]);
 
   useEffect(() => {
     const init = async () => {
@@ -75,7 +80,7 @@ const SentEmailsCard = ({ setTab }) => {
     );
   });
 
-  const formattedEmails = filtered.map((thread) => {
+  const formattedEmails = filtered.slice(0, limit).map((thread) => {
     const messages = thread.messages || [];
     const lastMessage = messages[messages.length - 1] || {};
 
@@ -85,10 +90,8 @@ const SentEmailsCard = ({ setTab }) => {
 
     const email = (initialMessage?.to || [])[0] || "";
 
-    const name = email
-      .split("@")[0]
-      .replace(/[._]/g, " ")
-      .replace(/\b\w/g, (c) => c.toUpperCase());
+    // Same identity as the follow-up queue: company first, then the person.
+    const name = recipientLabel({ email, subject: initialMessage?.subject || thread.subject });
     let status = "Sent";
     if (thread.totalClicks > 0) status = "Clicked";
     if (messages.some((m) => m.type === "followup")) status = "Follow-up";
@@ -101,7 +104,7 @@ const SentEmailsCard = ({ setTab }) => {
       preview: lastMessage.preview || "",
       subject: lastMessage.subject || "",
       status: status,
-      date: new Date(thread.lastActivityAt).toLocaleDateString(),
+      date: shortDate(thread.lastActivityAt ?? lastMessage.sentAt),
       openCount: lastMessage.opensCount || 0,
       clicksCount: thread.totalClicks || 0,
       messages: messages,
@@ -118,9 +121,15 @@ const SentEmailsCard = ({ setTab }) => {
       <SentEmailsHeader
         filtered={filtered}
         search={search}
-        setSearch={setSearch}
+        setSearch={(value) => {
+          setSearch(value);
+          setLimit(PAGE_SIZE);
+        }}
         statusFilter={statusFilter}
-        setStatusFilter={setStatusFilter}
+        setStatusFilter={(value) => {
+          setStatusFilter(value);
+          setLimit(PAGE_SIZE);
+        }}
         setTab={setTab}
         isLoading={isLoading}
       />
@@ -130,6 +139,13 @@ const SentEmailsCard = ({ setTab }) => {
           recentOutreachPreview={formattedEmails}
           setViewMail={setViewEmail}
           isLoading={isLoading}
+          footer={
+            <ShowMore
+              shown={limit}
+              total={filtered.length}
+              onMore={() => setLimit((n) => n + PAGE_SIZE)}
+            />
+          }
         />
       </div>
 

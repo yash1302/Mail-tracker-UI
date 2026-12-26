@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { FiDownload, FiFile, FiPaperclip, FiX } from "react-icons/fi";
 import { formatBytes, isImg } from "../../utils/fileUtils.js";
+import FileName from "../common/FileName.jsx";
 
 const AttachmentZone = ({ attachments, onChange }) => {
   const ref = useRef(null);
@@ -71,7 +72,7 @@ const AttachmentZone = ({ attachments, onChange }) => {
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] text-ink">{f.filename || f.name}</p>
+                <FileName name={f.filename || f.name} className="text-[13px] text-ink" />
                 <p className="font-mono text-[11px] text-ink-3">{formatBytes(f.size)}</p>
               </div>
               <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">

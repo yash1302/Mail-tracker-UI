@@ -1,3 +1,5 @@
+import { formatCount } from "../../utils/recipient.js";
+
 const TABS = [
   ["Pending", "Pending"],
   ["Snoozed", "Stopped"],
@@ -21,7 +23,7 @@ const FilterTabs = ({ filter, setFilter, counts }) => (
           }`}
         >
           {label}
-          <span className="font-mono text-[11px] text-ink-3">{counts?.[key] ?? 0}</span>
+          <span className="font-mono text-[11px] text-ink-3">{formatCount(counts?.[key] ?? 0)}</span>
         </button>
       );
     })}

@@ -3,15 +3,17 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { getDraftsApi } from "../../../utils/api.utils.js";
 import { userContext } from "../../../context/userContext.js";
 import { DROPDOWN_DEMO_DRAFTS } from "../../../data/demoData.js";
+import { useFixture } from "../../../hooks/useFixture.js";
 
 const DraftPicker = ({ setSubject, setShowDraftPicker, addFiles, setDraftId, editor }) => {
   const [drafts, setDrafts] = useState([]);
   const { accounts, demoMode } = useContext(userContext);
+  const demoDrafts = useFixture("pickerDrafts", DROPDOWN_DEMO_DRAFTS);
 
   const fetchDrafts = useCallback(async () => {
     try {
       if (demoMode) {
-        setDrafts(DROPDOWN_DEMO_DRAFTS);
+        setDrafts(demoDrafts);
         return;
       }
       const res = await getDraftsApi({
@@ -32,7 +34,7 @@ const DraftPicker = ({ setSubject, setShowDraftPicker, addFiles, setDraftId, edi
     } catch (err) {
       console.error("Fetch drafts error:", err);
     }
-  }, [accounts, demoMode]);
+  }, [accounts, demoMode, demoDrafts]);
 
   useEffect(() => {
     const init = async () => {
@@ -66,11 +68,11 @@ const DraftPicker = ({ setSubject, setShowDraftPicker, addFiles, setDraftId, edi
             >
               <FiFileText size={14} className="mt-0.5 shrink-0 text-ink-3" />
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-medium text-ink">
-                  {d.title || d.subject}
+                <p className="truncate text-[13px] font-medium text-ink" title={d.title || d.subject}>
+                  {d.title || d.subject || <span className="font-normal text-ink-3">Untitled draft</span>}
                 </p>
                 <p className="truncate text-[12px] text-ink-3">
-                  {(d.body || "").replace(/\n/g, " ").slice(0, 90)}
+                  {(d.body || "").replace(/\s+/g, " ")}
                 </p>
               </div>
             </button>

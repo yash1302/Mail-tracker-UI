@@ -120,8 +120,17 @@ const COUNT = new Intl.NumberFormat();
 
 export const formatCount = (value) => COUNT.format(value);
 
-export const fullDate = (value) => {
+// A Date, or null for a missing, unparsable or placeholder (1970) timestamp.
+export const toDate = (value) => {
+  if (value === null || value === undefined || value === "") return null;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+  const time = date.getTime();
+  return Number.isNaN(time) || time < EARLIEST_SENT ? null : date;
 };
+
+export const fullDate = (value) => {
+  const date = toDate(value);
+  return date ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date) : "";
+};
+
+export const shortDate = (value) => toDate(value)?.toLocaleDateString() ?? "";

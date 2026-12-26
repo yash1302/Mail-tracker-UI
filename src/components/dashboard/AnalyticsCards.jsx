@@ -1,6 +1,9 @@
 import { FiRefreshCw } from "react-icons/fi";
 import Button from "../common/Button.jsx";
 import { Select } from "../common/Field.jsx";
+import { formatCount } from "../../utils/recipient.js";
+
+const plural = (count, word) => `${formatCount(count)} ${word}${count === 1 ? "" : "s"}`;
 
 const PERIODS = [
   ["today", "Today"],
@@ -10,13 +13,15 @@ const PERIODS = [
   ["year", "This year"],
 ];
 
-const Stat = ({ label, value, note }) => (
-  <div className="flex min-w-0 flex-col gap-2 px-5 py-4">
-    <p className="label-caps truncate">{label}</p>
+// Labels and notes wrap rather than truncate: they're short, and a cut-off
+// "1,261 with no rep…" hides the number.
+const Stat = ({ label, value, note, className = "" }) => (
+  <div className={`flex min-w-0 flex-col gap-2 bg-surface px-5 py-4 ${className}`}>
+    <p className="label-caps">{label}</p>
     <p className="text-[30px] font-semibold leading-none tracking-[-0.02em] text-ink tabular-nums">
-      {value}
+      {formatCount(value)}
     </p>
-    <p className="truncate text-[12.5px] text-ink-3">{note}</p>
+    <p className="text-[12.5px] text-ink-3">{note}</p>
   </div>
 );
 
@@ -41,16 +46,22 @@ const AnalyticsCards = ({
   } = kpi;
 
   const stats = [
-    { label: "Sent", value: totalSent, note: `${totalDrafts} draft templates` },
-    { label: "Need a follow-up", value: followupNeeded, note: `${uniqueFollowedUp} already followed up` },
+    { label: "Sent", value: totalSent, note: plural(totalDrafts, "draft template") },
+    { label: "Need a follow-up", value: followupNeeded, note: `${formatCount(uniqueFollowedUp)} already followed up` },
     { label: "Replies recorded", value: totalReplied, note: `${replyRate}% reply rate` },
     { label: "Link clicks", value: totalClicked, note: `${clickRate}% click rate` },
-    { label: "Clicked, no reply", value: interestedLeads, note: `${Math.max(noResponse, 0)} with no reply recorded` },
+    {
+      label: "Clicked, no reply",
+      value: interestedLeads,
+      note: `${formatCount(Math.max(noResponse, 0))} with no reply recorded`,
+      // Spans the row when the cards sit two to a row, so it isn't left alone.
+      className: "col-span-2 lg:col-span-1",
+    },
   ];
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[13.5px] font-semibold text-ink">Overview</h2>
         <div className="flex items-center gap-2">
           <Select
@@ -75,7 +86,7 @@ const AnalyticsCards = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 divide-line rounded-lg border border-line bg-surface md:grid-cols-5 md:divide-x">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-5">
         {stats.map((stat) => (
           <Stat key={stat.label} {...stat} />
         ))}

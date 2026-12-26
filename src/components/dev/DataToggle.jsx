@@ -1,8 +1,9 @@
+import { useEffect } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
-// Dev-only switch for the follow-up row fixtures. Rendered only when
-// import.meta.env.DEV (see MainLayout). Deliberately plain: it's chrome,
-// not part of the design under test.
+// Dev-only switch for the demo-mode fixtures on every screen (see useFixture).
+// Rendered only when import.meta.env.DEV, inside MainLayout. Deliberately
+// plain: it's chrome, not part of the design under test.
 const STATES = [
   ["", "Demo data"],
   ["worst", "Worst case"],
@@ -11,19 +12,28 @@ const STATES = [
   ["huge", "1,000 rows"],
 ];
 
-const PATHS = ["/followups", "/dashboard", "/"];
+const KEY = "dev-fixture";
 
 const DataToggle = () => {
   const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
-  if (!PATHS.includes(pathname)) return null;
-
   const current = params.get("data") || "";
+
+  // Sidebar links drop the query string; put the chosen fixture back so it
+  // survives navigation. The URL stays the source of truth.
+  useEffect(() => {
+    const saved = sessionStorage.getItem(KEY);
+    if (!params.has("data") && saved) {
+      const next = new URLSearchParams(params);
+      next.set("data", saved);
+      setParams(next, { replace: true });
+    }
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div
       role="radiogroup"
-      aria-label="Follow-up fixture"
+      aria-label="Fixture data"
       style={{
         position: "fixed",
         bottom: 12,
@@ -51,6 +61,8 @@ const DataToggle = () => {
               const next = new URLSearchParams(params);
               if (value) next.set("data", value);
               else next.delete("data");
+              if (value) sessionStorage.setItem(KEY, value);
+              else sessionStorage.removeItem(KEY);
               setParams(next, { replace: true });
             }}
             style={{
@@ -62,6 +74,7 @@ const DataToggle = () => {
               fontWeight: active ? 600 : 400,
               boxShadow: active ? "0 1px 2px rgba(0,0,0,0.12)" : "none",
               cursor: "pointer",
+              whiteSpace: "nowrap",
             }}
           >
             {label}

@@ -16,6 +16,7 @@ import {
   userTimezone,
   validateScheduleTime,
 } from "../../../utils/scheduleUtils.js";
+import { LIMITS } from "../../../utils/limits.js";
 
 const EditScheduledEmailModal = ({ email, onClose, onSaved }) => {
   const initialTime = toLocalInputValue(email.scheduledAt);
@@ -137,7 +138,7 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved }) => {
 
         <div>
           <Label htmlFor="schedule-subject">Subject</Label>
-          <Input id="schedule-subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+          <Input id="schedule-subject" value={subject} maxLength={LIMITS.subject} onChange={(e) => setSubject(e.target.value)} />
         </div>
 
         <div>

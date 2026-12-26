@@ -6,6 +6,7 @@ import { deleteGmailAccount } from "../utils/api.utils.js";
 import { userContext } from "../context/userContext.js";
 import { isTokenExpired } from "../utils/fileUtils.js";
 import { formatRelativeTime } from "../utils/relativeTime.js";
+import { toDate } from "../utils/recipient.js";
 import InstallAddonButton from "../components/common/InstallAddonButton.jsx";
 import Panel from "../components/common/Panel.jsx";
 import Button from "../components/common/Button.jsx";
@@ -66,7 +67,9 @@ const DisconnectModal = ({ account, onConfirm, onCancel, isLoading }) => {
   return (
     <Modal onClose={close} width="440px">
       <ModalHeader title="Disconnect Gmail account?" onClose={close}>
-        <p className="mt-0.5 truncate font-mono text-[12px] text-ink-3">{account.email}</p>
+        <p className="mt-0.5 truncate font-mono text-[12px] text-ink-3" title={account.email}>
+          {account.email}
+        </p>
       </ModalHeader>
       <div className="px-5 py-4">
         <ul className="flex flex-col gap-2">
@@ -96,7 +99,7 @@ const DisconnectModal = ({ account, onConfirm, onCancel, isLoading }) => {
 const API_URL = import.meta.env.VITE_BACKEND_URL;
 
 const fmtDate = (d) =>
-  d?.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+  toDate(d)?.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
 
 const addonNote = (acc) => {
   if (acc.addonLastSeenAt === null) return "Add-on not used yet";
@@ -186,12 +189,15 @@ const Settings = () => {
             <ul className="divide-y divide-line">
               {accounts.map((acc) => {
                 const note = addonNote(acc);
+                const connected = fmtDate(acc.connectedAt);
                 return (
                   <li key={acc.gmailAccountId} className="flex items-center gap-3 px-4 py-3.5">
                     <Avatar name={acc.email} size="lg" />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="truncate font-mono text-[13px] text-ink">{acc.email}</p>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <p className="truncate font-mono text-[13px] text-ink" title={acc.email}>
+                          {acc.email}
+                        </p>
                         {acc.needsReconnect === true ? (
                           <Badge tone="warn">Reconnect needed</Badge>
                         ) : (
@@ -199,8 +205,7 @@ const Settings = () => {
                         )}
                       </div>
                       <p className="mt-0.5 text-[12px] text-ink-3">
-                        Connected {fmtDate(acc.connectedAt)}
-                        {note && ` · ${note}`}
+                        {[connected && `Connected ${connected}`, note].filter(Boolean).join(" · ")}
                       </p>
                       {acc.needsReconnect === true && (
                         <p className="mt-1 text-[12px] text-warn">

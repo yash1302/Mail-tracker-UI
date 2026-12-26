@@ -17,20 +17,20 @@ const SendEmails = () => {
 
   return (
     <div className="flex h-full flex-col overflow-y-hidden">
-      <div role="tablist" className="mb-5 flex gap-6 border-b border-line">
+      <div role="tablist" className="mb-5 flex gap-4 border-b border-line sm:gap-6">
         {TABS.map(([key, label, Icon]) => (
           <button
             key={key}
             role="tab"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={`-mb-px flex items-center gap-2 border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
+            className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
               tab === key
                 ? "border-ink text-ink"
                 : "border-transparent text-ink-3 hover:text-ink-2"
             }`}
           >
-            <Icon size={14} />
+            <Icon size={14} className="hidden sm:block" />
             {label}
           </button>
         ))}
