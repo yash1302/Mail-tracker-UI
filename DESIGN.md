@@ -46,6 +46,14 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: wrapped filters take several lines above the list on a small screen; the fade shows there is more to swipe to, as native filter chip rows do. Reference: the filter row in `src/components/email/scheduled email/ScheduledEmailsCard.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/scheduled-sent) -->
 
+- **Below `md`, an overview page (a home or summary screen) shows each list as an inset-grouped section: the title and a 44px "See all ›" above a `rounded-xl` card, the card at its natural height with the first 3 items.** "See all" goes to the full list's own page. Reference: `src/components/dashboard/DashboardPanel.jsx` (exactly the shared `Panel` from `md` up) and `OutreachTable`'s `phoneLimit` prop.
+  Why: panels that scroll inside the page break the one-scroll rule, and native summary screens (iOS inset-grouped lists) show a few items per section with a way to see the rest; 3 items keep the next section above the fold.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/dashboard) -->
+
+- **Below `md`, a row of number tiles is one sideways strip, not a grid: `-mx-4 px-4 scroll-px-4 overflow-x-auto overscroll-x-contain [scrollbar-width:none]` with both ends faded (`mask-image`), and the tiles `snap-start` in a `snap-x snap-mandatory` list, `min-w-[132px] shrink-0` and wider when the label needs it.**
+  Why: a 5-column grid can't fit 320px, and stacking 5 tiles pushes the page's main job below the fold; the strip runs to the screen edge like native carousels, `scroll-px-4` lands a snapped tile at the page margin instead of under the fade, and the cut-off tile shows there is more. Reference: `src/components/dashboard/AnalyticsCards.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/dashboard) -->
+
 ## Typography
 
 - **Never shorten an email address or a file name with plain `truncate`.** Emails cut the part before the @ and keep the `@domain` visible (the `EmailText` pattern in `src/components/email/compose email/RecipientInput.jsx`). File names keep the extension with `src/components/common/FileName.jsx`.
@@ -98,6 +106,10 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: the demo has no real account behind it, and a silent failure or an error toast looks like a bug. Reference: Save in `EditScheduledEmailModal` and Cancel email in `src/components/email/scheduled email/ScheduledEmailsCard.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/scheduled-sent) -->
 
+- **Below `md`, a loading state has the shape of the phone layout: skeleton rows like the phone rows, skeleton blocks in number tiles; never the desktop skeleton and never a 0 that looks like a real value.** Desktop keeps its loading state.
+  Why: a desktop skeleton with button pills, or a tile showing 0 before the number arrives, jumps when the data lands and briefly tells the user something false. Reference: `FollowupQueue` and `AnalyticsCards` (`kpiLoading` in `src/pages/Dashboard.jsx`).
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/dashboard) -->
+
 ## Copy
 
 - **Placeholders must fit without being cut off at 320px with the 16px touch font.** In a full-width field inside a card that means about 24 characters or fewer. Shorten the wording instead of letting it be cut; changing the placeholder text on desktop too is acceptable.
@@ -111,3 +123,7 @@ Taste the user has corrected or approved, written down so the next session doesn
 - **Missing data shows words, never a blank: a name falls back to the email, then to "Unknown recipient" (with the person icon); an empty subject shows "(no subject)"; an action that can't work without the missing field (Write follow-up without an address) is hidden.** Never repeat the same value twice (an address as title and again below it).
   Why: blank titles and dead buttons look broken. This applies at every width because it only changes what broken data shows; normal data looks the same on desktop. Reference: `src/components/modals/EmailDetailModal.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/email-popup) -->
+
+- **Numbers from the backend are formatted before they are shown: rates with at most 1 decimal (`Intl.NumberFormat`, `maximumFractionDigits: 1`), "—" when the value is missing or not a number, counts with thousands separators (`formatCount`).** A count beside a section title is hidden on phones when it counts items the phone doesn't show. This applies at every width.
+  Why: an unrounded average ("9.999999999999998% reply rate") stretched a tile across the screen and a missing one showed "null%"; whole-number values look the same as before. Reference: `rate` in `src/components/dashboard/AnalyticsCards.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/dashboard) -->
