@@ -45,7 +45,7 @@ const AttachmentPreviewModal = ({ file, onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/50 p-6"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/50 md:p-6"
       onClick={onClose}
     >
       <div
@@ -53,7 +53,7 @@ const AttachmentPreviewModal = ({ file, onClose }) => {
         aria-modal="true"
         aria-label={name}
         onClick={(e) => e.stopPropagation()}
-        className="animate-rise flex h-[90vh] w-[90vw] flex-col overflow-hidden rounded-lg border border-line bg-surface"
+        className="animate-rise flex h-dvh w-full flex-col overflow-hidden border-line bg-surface md:h-[90vh] md:w-[90vw] md:rounded-lg md:border"
       >
         <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
           <h3 className="truncate font-mono text-[13px] text-ink">{name}</h3>
@@ -66,7 +66,7 @@ const AttachmentPreviewModal = ({ file, onClose }) => {
             <button
               onClick={onClose}
               aria-label="Close preview"
-              className="flex h-8 w-8 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
+              className="-mr-2 flex h-11 w-11 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink md:mr-0 md:h-8 md:w-8"
             >
               <FiX size={16} />
             </button>

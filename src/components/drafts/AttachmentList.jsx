@@ -12,7 +12,7 @@ const AttachmentList = ({ attachment, onPreview }) => {
           key={i}
           type="button"
           onClick={() => onPreview(f)}
-          className="inline-flex h-8 max-w-full items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-[12.5px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+          className="inline-flex h-11 max-w-full md:h-8 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-[12.5px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
         >
           {isImg(f) ? (
             <FiImage size={13} className="text-ink-3" />

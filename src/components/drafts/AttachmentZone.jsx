@@ -50,7 +50,10 @@ const AttachmentZone = ({ attachments, onChange }) => {
       >
         <FiPaperclip size={14} className="text-ink-3" />
         <p className="text-[12.5px] text-ink-2">
-          Drop files or <span className="font-medium text-ink underline underline-offset-2">browse</span>
+          <span className="md:hidden">Tap to attach files</span>
+          <span className="hidden md:inline">
+            Drop files or <span className="font-medium text-ink underline underline-offset-2">browse</span>
+          </span>
         </p>
         <span className="font-mono text-[11px] text-ink-3">up to 10 MB</span>
         <input ref={ref} type="file" multiple hidden onChange={(e) => add(e.target.files)} />
@@ -75,7 +78,7 @@ const AttachmentZone = ({ attachments, onChange }) => {
                 <FileName name={f.filename || f.name} className="text-[13px] text-ink" />
                 <p className="font-mono text-[11px] text-ink-3">{formatBytes(f.size)}</p>
               </div>
-              <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+              <div className="-my-1.5 -mr-2 flex items-center gap-0.5 transition-opacity md:m-0 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
                 {f.url && (
                   <button
                     type="button"
@@ -84,7 +87,7 @@ const AttachmentZone = ({ attachments, onChange }) => {
                       downloadFile(f);
                     }}
                     aria-label={`Download ${f.filename || f.name}`}
-                    className="flex h-7 w-7 items-center justify-center rounded text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
+                    className="flex h-11 w-11 items-center justify-center rounded text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink md:h-7 md:w-7"
                   >
                     <FiDownload size={13} />
                   </button>
@@ -96,7 +99,7 @@ const AttachmentZone = ({ attachments, onChange }) => {
                     onChange(attachments.filter((_, j) => j !== i));
                   }}
                   aria-label={`Remove ${f.filename || f.name}`}
-                  className="flex h-7 w-7 items-center justify-center rounded text-ink-3 transition-colors hover:bg-bad-tint hover:text-bad"
+                  className="flex h-11 w-11 items-center justify-center rounded text-ink-3 transition-colors hover:bg-bad-tint hover:text-bad md:h-7 md:w-7"
                 >
                   <FiX size={13} />
                 </button>
