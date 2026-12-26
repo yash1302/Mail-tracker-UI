@@ -1,19 +1,12 @@
 import { NavLink } from "react-router-dom";
-import { FiSend, FiClock, FiGrid, FiFileText, FiSettings, FiUsers, FiX } from "react-icons/fi";
+import { FiSettings } from "react-icons/fi";
+import { MENU } from "./menu.js";
 import { Postmark } from "../common/Logo.jsx";
 import UserProfile from "./UserProfile.jsx";
 
-const MENU = [
-  { label: "Dashboard", to: "/dashboard", Icon: FiGrid },
-  { label: "Send emails", to: "/send_mail", Icon: FiSend },
-  { label: "Drafts", to: "/drafts", Icon: FiFileText },
-  { label: "Follow-ups", to: "/followups", Icon: FiClock },
-  { label: "Contacts", to: "/contacts", Icon: FiUsers },
-];
-
-// Three widths: full (lg and up), an icon rail (md to lg), and below md a
-// drawer opened from the navbar. Labels stay readable to screen readers in
-// the rail; the icons carry a title.
+// Two widths: full (lg and up) and an icon rail (md to lg). Below md it is
+// hidden: phones get the bottom tab bar (TabBar.jsx) instead. Labels stay
+// readable to screen readers in the rail; the icons carry a title.
 const RAIL_HIDDEN = "md:max-lg:sr-only";
 
 const SidebarLink = ({ to, label, Icon }) => (
@@ -37,12 +30,8 @@ const SidebarLink = ({ to, label, Icon }) => (
   </NavLink>
 );
 
-const Sidebar = ({ open = false, onClose }) => (
-  <aside
-    className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-[232px] shrink-0 flex-col border-r border-line bg-paper transition-transform md:sticky md:top-0 md:z-auto md:w-14 md:translate-x-0 lg:w-[232px] ${
-      open ? "translate-x-0 shadow-[0_24px_64px_rgb(23_23_26/0.18)]" : "-translate-x-full"
-    }`}
-  >
+const Sidebar = () => (
+  <aside className="sticky top-0 hidden h-dvh w-14 shrink-0 flex-col border-r border-line bg-paper md:flex lg:w-[232px]">
     <div className="flex h-14 items-center justify-between px-4 md:max-lg:justify-center md:max-lg:px-0">
       <span className="inline-flex items-center gap-2" title="Mail Tracker">
         <Postmark size={26} className="shrink-0 text-stamp" />
@@ -50,14 +39,6 @@ const Sidebar = ({ open = false, onClose }) => (
           Mail Tracker
         </span>
       </span>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Close menu"
-        className="flex h-7 w-7 items-center justify-center rounded-md text-ink-3 hover:bg-paper-2 hover:text-ink md:hidden"
-      >
-        <FiX size={15} />
-      </button>
     </div>
 
     <nav className="flex-1 overflow-y-auto overscroll-contain px-3 pt-3 md:max-lg:px-2">

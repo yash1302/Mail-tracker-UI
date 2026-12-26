@@ -17,7 +17,7 @@ const DevDataToggle = () => {
   return (
     <div
       style={{ fontFamily: "system-ui, sans-serif" }}
-      className="fixed bottom-3 left-1/2 z-[9999] flex max-w-[calc(100vw-16px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-full bg-neutral-200 p-0.5 text-[11px] shadow"
+      className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-1/2 z-[9999] md:bottom-3 flex max-w-[calc(100vw-16px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-full bg-neutral-200 p-0.5 text-[11px] shadow"
     >
       {DATA_STATES.map(([key, label]) => (
         <button

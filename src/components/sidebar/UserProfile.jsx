@@ -1,27 +1,13 @@
 import { useContext } from "react";
 import { FiLogOut } from "react-icons/fi";
-import { useNavigate } from "react-router-dom";
 import { userContext } from "../../context/userContext.js";
 import Avatar from "../common/Avatar.jsx";
 import Badge from "../common/Badge.jsx";
+import useLogout from "../../hooks/useLogout.js";
 
 const UserProfile = () => {
-  const { userName, accounts, demoMode, exitDemoMode, setAccounts } =
-    useContext(userContext);
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    if (demoMode) {
-      exitDemoMode();
-      setAccounts([]);
-      navigate("/landing");
-      return;
-    }
-    localStorage.removeItem("token");
-    localStorage.removeItem("refreshToken");
-    window.location.reload();
-    navigate("/");
-  };
+  const { userName, accounts, demoMode } = useContext(userContext);
+  const handleLogout = useLogout();
 
   return (
     <div className="mt-1 flex items-center gap-2.5 rounded-md px-1.5 py-1.5 md:max-lg:flex-col md:max-lg:px-0">

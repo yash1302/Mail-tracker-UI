@@ -38,7 +38,7 @@ const DemoConversionToast = ({
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 w-[min(92vw,360px)] animate-rise rounded-lg border border-line bg-surface shadow-[0_18px_48px_rgb(23_23_26/0.16)]">
+    <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-5 z-50 w-[min(92vw,360px)] md:bottom-5 animate-rise rounded-lg border border-line bg-surface shadow-[0_18px_48px_rgb(23_23_26/0.16)]">
       <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
         <Postmark size={20} className="text-stamp" />
         <span className="text-[13.5px] font-semibold text-ink">Liking what you see?</span>
