@@ -30,6 +30,10 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: `<main>`'s `py-5` is lost at the bottom when content overflows `MainLayout`'s `h-full` wrapper, so the page's end touches the tab bar; and sticky counts from inside `<main>`'s padding, so `top-0` leaves a 20px gap above the header where content shows through.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/compose) -->
 
+- **Below `md`, a small icon button gets a 44px hit area with negative margins, so its row keeps its height: `max-md:h-11 max-md:w-11 max-md:-my-1.5` (plus `-ml-2`/`-mr-2` at a row's edge).** Text toggles get `max-md:-my-3 max-md:py-3`. Desktop sizes stay as they are.
+  Why: a finger needs 44px, but growing the button itself would make headers and rows taller than the design. Reference: Back, × and attachment remove in `src/components/modals/EmailDetailModal.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/email-popup) -->
+
 ## Typography
 
 - **Never shorten an email address or a file name with plain `truncate`.** Emails cut the part before the @ and keep the `@domain` visible (the `EmailText` pattern in `src/components/email/compose email/RecipientInput.jsx`). File names keep the extension with `src/components/common/FileName.jsx`.
@@ -44,6 +48,10 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: touch has no hover tooltip, so a cut title can't be read in full, and two drafts that start the same look identical. Reference: draft titles in `src/components/email/compose email/DraftPicker.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/compose) -->
 
+- **Below `md`, text people wrote (message bodies, subjects, names in a header) wraps with `max-md:[overflow-wrap:anywhere]`, and a name or subject in a header may take 2 lines (`max-md:line-clamp-2 max-md:whitespace-normal`).**
+  Why: one long URL or unbroken word otherwise makes the whole screen scroll sideways, and touch has no tooltip to read a cut title. Reference: `src/components/modals/EmailDetailModal.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/email-popup) -->
+
 ## Interaction
 
 - **Below `md`, a long form or full-screen dialog keeps its main action in a header that sticks to the top, on the right, with a text label that includes the count when there is one ("Send to 12").** Its other actions (drafts, scheduling, AI) go in a ••• menu (`src/components/common/Menu.jsx`), and the bottom action footer is hidden below `md` (`hidden md:flex`). Never show the main action twice. The header is `sticky top-0 md:static` and the scroll container gets `scroll-pt-16 md:scroll-pt-0`, so desktop is unchanged and a focused field never sits under the header. Reference: the compose form, `src/components/email/compose email/EmailFormCard.jsx`.
@@ -54,6 +62,10 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: a bare × next to Send reads like "discard email".
   <!-- 2026-12-26: user approved showing "Cancel" on phones instead of a bare × in the compose footer. aria-label rule from docs/mobile-handoff/MOBILE_HANDOFF.md. FiZap/FiFileText examples decided by the agent on the user's instruction to decide; updated the same day to point to the ••• menu once the native header rule was added. -->
 
+- **Below `md`, a dialog for a long task (reading, writing, editing) fills the screen, has one exit in its header, and the phone's Back closes it.** The overlay is `md:p-4`; the dialog is `h-dvh` with `md:h-auto md:max-h-[90vh] md:rounded-lg md:border`; a footer Close or Cancel that repeats the header's × is `hidden md:flex`; its scrolling body is `overscroll-contain`. Call `useBackClose(depth, onBack)` (`src/hooks/useBackClose.js`) with how many levels are open (dialog, form inside it, confirm), so Back closes one level at a time. Short choices are bottom sheets instead. Reference: `src/components/modals/EmailDetailModal.jsx`.
+  Why: native apps open long tasks full screen and the Back button or swipe closes them; a centred box with a page behind it reads like a website, and without the history entries Back leaves the whole page while the dialog is open.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/email-popup) -->
+
 ## Copy
 
 - **Placeholders must fit without being cut off at 320px with the 16px touch font.** In a full-width field inside a card that means about 24 characters or fewer. Shorten the wording instead of letting it be cut; changing the placeholder text on desktop too is acceptable.
@@ -63,3 +75,7 @@ Taste the user has corrected or approved, written down so the next session doesn
 - **Instructions say "Tap" on phones and "Click" from `md` up: `<span className="md:hidden">Tap</span><span className="hidden md:inline">Click</span>`.**
   Why: "Click" on a touch screen reads like a website, not a native app, and desktop copy must not change. Reference: the address hint in `src/components/email/compose email/RecipientInput.jsx` and `AttachmentUpload.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/compose) -->
+
+- **Missing data shows words, never a blank: a name falls back to the email, then to "Unknown recipient" (with the person icon); an empty subject shows "(no subject)"; an action that can't work without the missing field (Write follow-up without an address) is hidden.** Never repeat the same value twice (an address as title and again below it).
+  Why: blank titles and dead buttons look broken. This applies at every width because it only changes what broken data shows; normal data looks the same on desktop. Reference: `src/components/modals/EmailDetailModal.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/email-popup) -->
