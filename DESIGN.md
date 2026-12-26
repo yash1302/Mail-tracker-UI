@@ -18,11 +18,23 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: 1,284 recipient chips made the To field about 40,000px tall and pushed Subject and Message out of reach; the rest of the form must stay reachable.
   <!-- 2026-12-26: user approved collapsing the recipient chips ("fix these also"). Scope (all chip lists) and why decided by the agent on the user's instruction to decide. Pattern: PHONE_CHIP_LIMIT in src/components/email/compose email/RecipientInput.jsx -->
 
+- **Below `md`, a page scrolls in `MainLayout`'s `<main>` only; it never makes its own full-height scrolling box.** Content that is taller than the screen grows the page instead (`overflow-visible md:overflow-auto`, or drop the fixed height below `md`).
+  Why: there is one scrolling area per screen on a native phone app, and the tab bar's scroll memory and tap-the-open-tab-to-go-to-top (`src/hooks/useTabScroll.js`) only work on `<main>`; a page with its own box opens at the top every time and ignores the tab tap.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/app-shell) -->
+
+- **Below `md`, anything fixed to the bottom of the screen sits above the tab bar: `bottom-[calc(<offset>+3.5rem+env(safe-area-inset-bottom))] md:bottom-<offset>`.** Never add a second bottom bar, and never make the tab bar `position: fixed`. A full-screen dialog or an overlay covers the tab bar instead (it is fine for it to be hidden then).
+  Why: the tab bar (`src/components/sidebar/TabBar.jsx`, 56px) is the last row of the layout, not fixed, so it can never cover a page's end; a fixed toast or popup at `bottom-5` lands on top of it and hides the tabs. The demo tour, conversion toast and toasts (`src/index.css`) already follow this.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/app-shell) -->
+
 ## Typography
 
 - **Never shorten an email address or a file name with plain `truncate`.** Emails cut the part before the @ and keep the `@domain` visible (the `EmailText` pattern in `src/components/email/compose email/RecipientInput.jsx`). File names keep the extension with `src/components/common/FileName.jsx`.
   Why: cutting at the end hides the domain (or the extension), which is the part that tells two items apart, and hover tooltips don't exist on touch screens.
   <!-- 2026-12-26: user approved "cutting in the middle so the domain stays visible, the same way attachment names already work" -->
+
+- **A missing name shows a person icon, never "?" or an empty space (`Avatar`'s `fallback` prop).** A person's own name in a phone header or account panel wraps to 2 lines instead of being cut; an email used as a name goes through `src/components/common/EmailText.jsx` (where the `EmailText` pattern now lives).
+  Why: "?" reads like an error, and on touch there is no tooltip to read a cut name.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/app-shell) -->
 
 ## Interaction
 

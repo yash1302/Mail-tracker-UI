@@ -9,7 +9,7 @@ At start: `npm run lint` passes, `npm run build` passes (only the existing >500 
 | # | Branch | Last finished step | State |
 |---|---|---|---|
 | 0 | `mobile/all` | setup | pushed |
-| 1 | `mobile/app-shell` | D | in progress |
+| 1 | `mobile/app-shell` | E | in progress |
 | 2 | `mobile/compose` | — | |
 | 3 | `mobile/email-popup` | — | |
 | 4 | `mobile/drafts` | — | |
@@ -34,6 +34,7 @@ One short line per finished step, newest last, so the next helper knows what cha
 - app-shell C: reviewed shell against `mobile-native`, `emil-design-eng` and Native feel; basics (tap highlight, dvh, 16px inputs, :active feedback, overscroll, gated hover) were already in place. Added `src/hooks/useTabScroll.js` (used by `MainLayout`/`TabBar`): below md each section keeps its own scroll position, and tapping the open tab scrolls to the top (smooth unless reduced motion). Desktop bails out of the hook (matchMedia), unchanged. phone-check all screens: desktop ok, only the known `email-reply` cut-off; lint and build pass.
 - app-shell D: `/break-ui` on the shell. Dev-only fixtures `src/dev/shellFixtures.js` + `ShellDataToggle.jsx` (open any page with `?shell=worst|long|short|none|nogmail`; kept per browser tab, × closes it; overrides `userContext` values, demo mode stays on). Fixed in the phone Account panel (Settings): an email used as the name is cut in the middle (`EmailText`, now shared in `src/components/common/EmailText.jsx`, compose imports it), a long name wraps to 2 lines, the Demo badge moved below the name; no name shows a person icon instead of "?" (new `fallback` prop on `Avatar`, used by Navbar and the panel only). Held up: tab labels fit at 320px (widest 60/64px), titles, one-letter name, the "Connect a Gmail" gate. phone-check all screens: desktop ok, only the known `email-reply` cut-off; lint and build pass. Left for `mobile/settings`: the Gmail account row there still cuts its email at the end.
 - app-shell E (independent tester): phone-check all 16 screens: every desktop picture matches, phone fits except the known `email-reply` "Send follow-up" cut-off; lint and build pass. Tapped through with real touch events at 320 and 375 (pictures in `phone-review/test/app-shell/`): all 5 tabs navigate and mark the active one (64–75 × 56px targets, no label cut), scroll memory returns Dashboard to 400px, re-tapping the open tab scrolls to 0, avatar opens Settings and Back returns, the bar hides while a field has focus (also field to field) and returns on blur, the compose form's end sits above the bar, and a popup's overlay covers the bar. No code changes needed. Seen but belongs to later branches: Dashboard panels scroll inside the page (fix 5), Follow-ups rows cut emails at the end (branch 8), compose scrolls in its own box under the sticky header (branch 2).
+- app-shell F: added 3 rules to `DESIGN.md` (marked autopilot, not yet reviewed): pages scroll only in `MainLayout`'s `<main>` below md (scroll memory needs it); anything fixed to the bottom sits above the tab bar with `bottom-[calc(<offset>+3.5rem+env(safe-area-inset-bottom))] md:bottom-<offset>`, no second bottom bar; a missing name shows a person icon, own name wraps to 2 lines, `EmailText` now lives in `src/components/common/`. Approved rules untouched.
 
 ## Choices made for you
 
