@@ -127,7 +127,8 @@ const RecipientInput = ({
         <kbd className="rounded border border-line bg-paper px-1 font-mono text-[11px] text-ink-2">
           Enter
         </kbd>{" "}
-        to add. Click an address to edit it.
+        to add. <span className="md:hidden">Tap</span>
+        <span className="hidden md:inline">Click</span> an address to edit it.
       </p>
     </div>
   );

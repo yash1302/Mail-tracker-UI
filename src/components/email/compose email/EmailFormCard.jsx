@@ -445,9 +445,9 @@ const EmailFormCard = ({
       {/* On phones the header sticks and holds Send, so it's always in reach; the
           footer below is desktop only. -top-5 cancels <main>'s py-5, which sticky
           offsets count from, so nothing shows above the header. */}
-      <div className="sticky -top-5 z-10 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-5 md:static">
+      <div className="sticky -top-5 z-10 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-5 md:static md:gap-3">
         <div className="flex items-baseline gap-2">
-          <h2 className="text-[14px] font-semibold text-ink">New email</h2>
+          <h2 className="whitespace-nowrap text-[14px] font-semibold text-ink">New email</h2>
           <span className="hidden text-[12.5px] text-ink-3 sm:inline">Single or mass send</span>
         </div>
         <div className="hidden md:flex">
@@ -464,10 +464,11 @@ const EmailFormCard = ({
           </Button>
         </div>
         <div className="flex items-center gap-2 md:hidden">
-          {/* size md (36px): a phone tap target; this row is phone only. */}
+          {/* size md (36px): a phone tap target; this row is phone only. From 1,000
+              recipients the icon goes, so "Send to 1,284" fits beside the title at 320px. */}
           <Button
             variant="primary"
-            icon={FiSend}
+            icon={allTo.length < 1000 ? FiSend : undefined}
             onClick={handleSend}
             loading={sending}
             disabled={!canSend}
@@ -640,7 +641,7 @@ const EmailFormCard = ({
               <span />
             )}
             <span className="shrink-0 font-mono text-[11px] text-ink-3">
-              {plainText.length.toLocaleString()} chars
+              {plainText.length.toLocaleString()} {plainText.length === 1 ? "char" : "chars"}
             </span>
           </div>
         </div>
