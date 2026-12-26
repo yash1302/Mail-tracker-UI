@@ -26,6 +26,10 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: the tab bar (`src/components/sidebar/TabBar.jsx`, 56px) is the last row of the layout, not fixed, so it can never cover a page's end; a fixed toast or popup at `bottom-5` lands on top of it and hides the tabs. The demo tour, conversion toast and toasts (`src/index.css`) already follow this.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/app-shell) -->
 
+- **Below `md`, a page whose content can be taller than the screen gets its own bottom padding: `pb-5 md:pb-0` on its outer wrapper.** A header that sticks inside such a page uses `sticky -top-5 md:static`, and the fields under it get `[&_*]:scroll-mt-16 md:[&_*]:scroll-mt-0` (the scroller is `<main>`, shared by every page, so it can't carry `scroll-pt-16`). Reference: `src/pages/SendEmails.jsx` and `src/components/email/compose email/EmailFormCard.jsx`.
+  Why: `<main>`'s `py-5` is lost at the bottom when content overflows `MainLayout`'s `h-full` wrapper, so the page's end touches the tab bar; and sticky counts from inside `<main>`'s padding, so `top-0` leaves a 20px gap above the header where content shows through.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/compose) -->
+
 ## Typography
 
 - **Never shorten an email address or a file name with plain `truncate`.** Emails cut the part before the @ and keep the `@domain` visible (the `EmailText` pattern in `src/components/email/compose email/RecipientInput.jsx`). File names keep the extension with `src/components/common/FileName.jsx`.
@@ -35,6 +39,10 @@ Taste the user has corrected or approved, written down so the next session doesn
 - **A missing name shows a person icon, never "?" or an empty space (`Avatar`'s `fallback` prop).** A person's own name in a phone header or account panel wraps to 2 lines instead of being cut; an email used as a name goes through `src/components/common/EmailText.jsx` (where the `EmailText` pattern now lives).
   Why: "?" reads like an error, and on touch there is no tooltip to read a cut name.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/app-shell) -->
+
+- **Below `md`, a title in a list a person picks from wraps to 2 lines (`line-clamp-2 [overflow-wrap:anywhere] md:block md:truncate md:[overflow-wrap:normal]`) instead of being cut at the end.** Desktop keeps `truncate`.
+  Why: touch has no hover tooltip, so a cut title can't be read in full, and two drafts that start the same look identical. Reference: draft titles in `src/components/email/compose email/DraftPicker.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/compose) -->
 
 ## Interaction
 
@@ -51,3 +59,7 @@ Taste the user has corrected or approved, written down so the next session doesn
 - **Placeholders must fit without being cut off at 320px with the 16px touch font.** In a full-width field inside a card that means about 24 characters or fewer. Shorten the wording instead of letting it be cut; changing the placeholder text on desktop too is acceptable.
   Why: a placeholder cut mid-word ("…for the frontend engin") looks broken.
   <!-- 2026-12-26: user approved shortening the compose subject placeholder to "e.g. Frontend engineer" knowing desktop text changes. Why decided by the agent on the user's instruction to decide. -->
+
+- **Instructions say "Tap" on phones and "Click" from `md` up: `<span className="md:hidden">Tap</span><span className="hidden md:inline">Click</span>`.**
+  Why: "Click" on a touch screen reads like a website, not a native app, and desktop copy must not change. Reference: the address hint in `src/components/email/compose email/RecipientInput.jsx` and `AttachmentUpload.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/compose) -->

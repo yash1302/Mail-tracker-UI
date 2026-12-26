@@ -434,16 +434,20 @@ const EmailFormCard = ({
   const plainText = editor ? editor.getText() : "";
 
   const toolButton =
-    "flex h-7 w-7 items-center justify-center rounded text-ink-2 hover:bg-paper-2 hover:text-ink disabled:opacity-40";
+    "flex h-9 w-9 items-center justify-center rounded text-ink-2 md:h-7 md:w-7 hover:bg-paper-2 hover:text-ink disabled:opacity-40";
 
   return (
-    // scroll-pt-16: on phones a field focused by Tab never lands under the sticky header.
-    <div ref={cardRef} className="flex h-full scroll-pt-16 flex-col overflow-y-auto rounded-lg border border-line bg-surface md:scroll-pt-0">
+    // Below md the card grows and the page (<main>) scrolls, so the header sticks to the
+    // top of the screen; from md up the card scrolls itself, as before. scroll-mt-16 on
+    // every field: one focused by Tab or the keyboard's next button never lands under
+    // that header (scroll-pt can't be used: <main> is shared by every page).
+    <div ref={cardRef} className="flex flex-col rounded-lg border border-line bg-surface md:h-full md:overflow-y-auto [&_*]:scroll-mt-16 md:[&_*]:scroll-mt-0">
       {/* On phones the header sticks and holds Send, so it's always in reach; the
-          footer below is desktop only. */}
-      <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-5 md:static">
+          footer below is desktop only. -top-5 cancels <main>'s py-5, which sticky
+          offsets count from, so nothing shows above the header. */}
+      <div className="sticky -top-5 z-10 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-5 md:static md:gap-3">
         <div className="flex items-baseline gap-2">
-          <h2 className="text-[14px] font-semibold text-ink">New email</h2>
+          <h2 className="whitespace-nowrap text-[14px] font-semibold text-ink">New email</h2>
           <span className="hidden text-[12.5px] text-ink-3 sm:inline">Single or mass send</span>
         </div>
         <div className="hidden md:flex">
@@ -460,10 +464,11 @@ const EmailFormCard = ({
           </Button>
         </div>
         <div className="flex items-center gap-2 md:hidden">
+          {/* size md (36px): a phone tap target; this row is phone only. From 1,000
+              recipients the icon goes, so "Send to 1,284" fits beside the title at 320px. */}
           <Button
-            size="sm"
             variant="primary"
-            icon={FiSend}
+            icon={allTo.length < 1000 ? FiSend : undefined}
             onClick={handleSend}
             loading={sending}
             disabled={!canSend}
@@ -474,13 +479,15 @@ const EmailFormCard = ({
             label="More compose actions"
             disabled={sending}
             items={[
-              // The menu is far from what it opens, so bring that into view.
+              // The menu is far from what it opens, so bring that into view. The page
+              // goes to the very top: from there the browser's scroll anchoring can't
+              // push the list up under the header as the drafts load in.
               {
                 label: showDraftPicker ? "Hide drafts" : "Use a draft",
                 icon: FiFileText,
                 onSelect: () => {
                   setShowDraftPicker((v) => !v);
-                  if (!showDraftPicker) cardRef.current?.scrollTo({ top: 0 });
+                  if (!showDraftPicker) cardRef.current?.closest("main")?.scrollTo({ top: 0 });
                 },
               },
               {
@@ -529,7 +536,7 @@ const EmailFormCard = ({
             onClick={() => setShowCCBcc(!showCCBcc)}
             disabled={sending}
             aria-expanded={showCCBcc}
-            className="flex w-fit items-center gap-1.5 text-[12.5px] font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline disabled:opacity-50"
+            className="-my-2 flex w-fit items-center gap-1.5 py-2 text-[12.5px] font-medium text-ink-2 underline-offset-4 md:my-0 md:py-0 hover:text-ink hover:underline disabled:opacity-50"
           >
             {showCCBcc ? "Hide" : "Add"} CC / BCC
             {showCCBcc ? <FiChevronUp size={13} /> : <FiChevronDown size={13} />}
@@ -634,7 +641,7 @@ const EmailFormCard = ({
               <span />
             )}
             <span className="shrink-0 font-mono text-[11px] text-ink-3">
-              {plainText.length.toLocaleString()} chars
+              {plainText.length.toLocaleString()} {plainText.length === 1 ? "char" : "chars"}
             </span>
           </div>
         </div>

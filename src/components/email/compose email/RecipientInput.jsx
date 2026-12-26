@@ -88,7 +88,7 @@ const RecipientInput = ({
               e.stopPropagation();
               setShowAll(true);
             }}
-            className="h-6 rounded border border-line bg-surface px-2 text-[12px] font-medium text-ink-2 hover:text-ink md:hidden"
+            className="h-8 rounded border border-line bg-surface px-2.5 text-[12px] font-medium text-ink-2 hover:text-ink md:hidden"
           >
             +{hiddenOnPhone.toLocaleString()} more
           </button>
@@ -127,7 +127,8 @@ const RecipientInput = ({
         <kbd className="rounded border border-line bg-paper px-1 font-mono text-[11px] text-ink-2">
           Enter
         </kbd>{" "}
-        to add. Click an address to edit it.
+        to add. <span className="md:hidden">Tap</span>
+        <span className="hidden md:inline">Click</span> an address to edit it.
       </p>
     </div>
   );

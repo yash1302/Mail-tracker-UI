@@ -63,7 +63,7 @@ const DraftPicker = ({ setSubject, setShowDraftPicker, addFiles, setDraftId, edi
       {drafts.length === 0 ? (
         <p className="text-[13px] text-ink-3">No saved drafts yet.</p>
       ) : (
-        <div className="flex max-h-64 flex-col gap-1.5 overflow-y-auto">
+        <div className="flex flex-col gap-1.5 md:max-h-64 md:overflow-y-auto">
           {drafts.map((d, i) => (
             <button
               key={d.id || i}
@@ -73,7 +73,11 @@ const DraftPicker = ({ setSubject, setShowDraftPicker, addFiles, setDraftId, edi
             >
               <FiFileText size={14} className="mt-0.5 shrink-0 text-ink-3" />
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-medium text-ink" title={d.title || d.subject}>
+                {/* Phones wrap the title to 2 lines (no hover title on touch); desktop keeps one. */}
+                <p
+                  className="line-clamp-2 text-[13px] font-medium text-ink [overflow-wrap:anywhere] md:block md:truncate md:[overflow-wrap:normal]"
+                  title={d.title || d.subject}
+                >
                   {d.title || d.subject || <span className="font-normal text-ink-3">Untitled draft</span>}
                 </p>
                 <p className="truncate text-[12px] text-ink-3">
