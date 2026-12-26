@@ -9,8 +9,8 @@ At start: `npm run lint` passes, `npm run build` passes (only the existing >500 
 | # | Branch | Last finished step | State |
 |---|---|---|---|
 | 0 | `mobile/all` | setup | pushed |
-| 1 | `mobile/app-shell` | E | in progress |
-| 2 | `mobile/compose` | — | |
+| 1 | `mobile/app-shell` | F | pushed, merged into `mobile/all` |
+| 2 | `mobile/compose` | — | next (starts at step C) |
 | 3 | `mobile/email-popup` | — | |
 | 4 | `mobile/drafts` | — | |
 | 5 | `mobile/scheduled-sent` | — | |
