@@ -36,6 +36,8 @@ import { placeholderFor } from "../../utils/personalization.js";
 import Avatar from "../common/Avatar.jsx";
 import Badge from "../common/Badge.jsx";
 import Button from "../common/Button.jsx";
+import Menu from "../common/Menu.jsx";
+import EmailText from "../common/EmailText.jsx";
 import EmptyState from "../common/EmptyState.jsx";
 import { Input } from "../common/Field.jsx";
 import FileName from "../common/FileName.jsx";
@@ -94,7 +96,7 @@ const ToolbarButton = ({ icon: Icon, label, active, onClick }) => (
     onClick={onClick}
     aria-label={label}
     aria-pressed={active}
-    className={`flex h-7 w-7 items-center justify-center rounded transition-colors ${
+    className={`flex h-9 w-9 items-center justify-center rounded transition-colors md:h-7 md:w-7 ${
       active ? "bg-paper-2 text-ink" : "text-ink-3 hover:bg-paper-2 hover:text-ink"
     }`}
   >
@@ -270,6 +272,7 @@ const EmailDetailModal = ({
   const [showDraftPicker, setShowDraftPicker] = useState(false);
   const [draftId, setDraftId] = useState(null);
   const fileRef = useRef(null);
+  const composeBodyRef = useRef(null);
   const { accounts, demoMode } = useContext(userContext);
   const [generatingAiReply, setGeneratingAiReply] = useState(false);
 
@@ -486,15 +489,20 @@ const EmailDetailModal = ({
     <>
       <div
         onClick={() => setViewMail(null)}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 md:p-4"
       >
+        {/* Below md the popup fills the screen (a long task, like native compose); from
+            md up it is the centred dialog, unchanged. */}
         <div
           role="dialog"
           aria-modal="true"
           onClick={(e) => e.stopPropagation()}
-          className="animate-rise flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[0_24px_64px_rgb(23_23_26/0.18)]"
+          className="animate-rise flex h-dvh w-full max-w-2xl flex-col overflow-hidden border-line bg-surface shadow-[0_24px_64px_rgb(23_23_26/0.18)] md:h-auto md:max-h-[90vh] md:rounded-lg md:border"
         >
-          <header className="flex shrink-0 items-center gap-3 border-b border-line px-5 py-4">
+          {/* In compose mode on phones the header is the native compose bar: Back, who
+              it goes to, Send and a ••• menu (the footer is desktop only). Avatar,
+              status and × give way there; Back already leaves compose. */}
+          <header className="flex shrink-0 items-center gap-2 border-b border-line px-5 py-4 md:gap-3">
             {mode === "compose" && (
               <Button
                 variant="ghost"
@@ -504,21 +512,70 @@ const EmailDetailModal = ({
                 aria-label="Back to thread"
               />
             )}
-            <Avatar name={viewMail.name} />
+            <Avatar name={viewMail.name} className={mode === "compose" ? "max-md:hidden" : ""} />
             <div className="min-w-0 flex-1">
               <p className="label-caps">
                 {mode === "thread" ? "Thread" : "New follow-up"}
               </p>
               <h3 className="truncate text-[15px] font-semibold text-ink" title={viewMail.name}>{viewMail.name}</h3>
-              <p className="truncate font-mono text-[11.5px] text-ink-3" title={viewMail.email}>{viewMail.email}</p>
+              <p className="truncate font-mono text-[11.5px] text-ink-3 max-md:hidden" title={viewMail.email}>{viewMail.email}</p>
+              {/* Phones: cut in the middle so the domain stays visible (no hover tooltip). */}
+              <p className="flex font-mono text-[11.5px] text-ink-3 md:hidden">
+                <EmailText email={viewMail.email || ""} />
+              </p>
             </div>
-            {viewMail.status && <Badge status={viewMail.status} />}
+            {viewMail.status && (
+              <Badge status={viewMail.status} className={mode === "compose" ? "max-md:hidden" : ""} />
+            )}
+            {mode === "compose" && (
+              <div className="flex shrink-0 items-center gap-2 md:hidden">
+                {sentSuccess ? (
+                  <span className="inline-flex h-9 items-center gap-1.5 rounded-md bg-ok-tint px-3 text-[13px] font-medium text-ok">
+                    <FiCheck size={14} /> Sent
+                  </span>
+                ) : (
+                  <Button
+                    variant="primary"
+                    icon={FiSend}
+                    loading={sending}
+                    disabled={!canSend}
+                    onClick={() => handleSend()}
+                    aria-label={sending ? undefined : "Send follow-up"}
+                  >
+                    {sending ? "Sending" : "Send"}
+                  </Button>
+                )}
+                <Menu
+                  label="More follow-up actions"
+                  disabled={busy}
+                  items={[
+                    {
+                      label: "Write with AI",
+                      icon: FiZap,
+                      onSelect: () => {
+                        composeBodyRef.current?.scrollTo({ top: 0 });
+                        handleGenerateAiReply();
+                      },
+                    },
+                    {
+                      label: showDraftPicker ? "Hide drafts" : "Use a draft",
+                      icon: FiFileText,
+                      onSelect: () => {
+                        setShowDraftPicker((v) => !v);
+                        if (!showDraftPicker) composeBodyRef.current?.scrollTo({ top: 0 });
+                      },
+                    },
+                  ]}
+                />
+              </div>
+            )}
             <Button
               variant="ghost"
               size="icon"
               icon={FiX}
               onClick={() => setViewMail(null)}
               aria-label="Close"
+              className={mode === "compose" ? "max-md:hidden" : ""}
             />
           </header>
 
@@ -543,7 +600,7 @@ const EmailDetailModal = ({
           )}
 
           {mode === "compose" && (
-            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            <div ref={composeBodyRef} className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
               {showDraftPicker && (
                 <DraftPicker
                   setSubject={setSubject}
@@ -652,7 +709,14 @@ const EmailDetailModal = ({
                   }`}
                 >
                   <FiUpload size={14} />
-                  {dragActive ? "Drop files here" : "Click or drag files to attach"}
+                  {dragActive ? (
+                    "Drop files here"
+                  ) : (
+                    <>
+                      <span className="md:hidden">Tap to attach files</span>
+                      <span className="hidden md:inline">Click or drag files to attach</span>
+                    </>
+                  )}
                   <span className="text-ink-3">· up to 25 MB</span>
                   <input
                     ref={fileRef}
@@ -700,7 +764,11 @@ const EmailDetailModal = ({
             </div>
           )}
 
-          <footer className="flex shrink-0 items-center gap-2 border-t border-line bg-paper px-5 py-3">
+          <footer
+            className={`shrink-0 items-center gap-2 border-t border-line bg-paper px-5 py-3 ${
+              mode === "compose" ? "hidden md:flex" : "flex"
+            }`}
+          >
             {mode === "thread" ? (
               <>
                 <span className="mr-auto font-mono text-[11.5px] text-ink-3">

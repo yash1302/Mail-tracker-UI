@@ -11,7 +11,7 @@ At start: `npm run lint` passes, `npm run build` passes (only the existing >500 
 | 0 | `mobile/all` | setup | pushed |
 | 1 | `mobile/app-shell` | F | pushed, merged into `mobile/all` |
 | 2 | `mobile/compose` | F | pushed, merged into `mobile/all` |
-| 3 | `mobile/email-popup` | — | next |
+| 3 | `mobile/email-popup` | B | in progress (next: C) |
 | 4 | `mobile/drafts` | — | |
 | 5 | `mobile/scheduled-sent` | — | |
 | 6 | `mobile/dashboard` | — | |
@@ -39,6 +39,7 @@ One short line per finished step, newest last, so the next helper knows what cha
 - compose D: `/break-ui` on compose inside the new shell at 320/375 with the existing `?data=worst|empty|one|huge` fixtures (plus `&shell=worst`), draft list and schedule panel open. Fixed: with 1,000+ recipients the phone header Send drops its icon and the header gap is `gap-2 md:gap-3`, so "New email" no longer wraps beside "Send to 1,284" at 320px (title is `whitespace-nowrap`); draft titles in the picker wrap to 2 lines on phones instead of cutting at the end (desktop keeps `truncate`, checked at 1280); the hint says "Tap an address" on phones ("Click" from md); "1 char" instead of "1 chars". Held up: chip collapse (+1,274 more), middle-cut emails and file names, long URL and RTL text in the body, empty/one states, Send disabled when empty, no sideways scroll. Left for `mobile/personalization` (fix 6): the Personalize panel's header, "New column" row, table and "1 / 52" pager are cramped at 320. phone-check compose: ok; lint and build pass.
 - compose E (independent tester): phone-check all 16 screens (shared `Menu.jsx` changed): every desktop picture matches, phone fits except the known `email-reply` cut-off; lint and build pass. Tapped through compose with touch events at 320/375 (pictures in `phone-review/test/compose/`): tab bar hides while typing and returns on blur, two recipients + subject + body give "Send to 2" (36px), header sticks at the top of `<main>` while scrolling, card ends 20px above the tab bar, ••• is 36px with 44px items and closes on scroll, "Use a draft" goes to the top with the list under the header, focused fields land below the header, Scheduled/Compose switch keeps the form, Send scroll memory and tap-to-top work. Desktop 1280: Follow-ups ••• stays 28px with 32px items, draft titles stay one line. Fixed: attachment box says "Tap to attach files" on phones ("Click" from md), as step D did for the address hint.
 - compose F: added 3 rules to `DESIGN.md` (marked autopilot, not yet reviewed): pages taller than the screen get `pb-5 md:pb-0`, a sticky header inside a page is `sticky -top-5 md:static` with `scroll-mt-16` on its fields; pick-list titles wrap to 2 lines on phones instead of `truncate`; "Tap" on phones, "Click" from md. Approved rules untouched (the compose header rule's `scroll-pt-16` detail is superseded on phones by the new sticky rule; left as approved).
+- email-popup B: built handoff fix 2 in `EmailDetailModal.jsx`. Below md the popup is full screen (`h-dvh`, no padding, corners or border; `md:max-h-[90vh] md:rounded-lg md:border` keep desktop). Follow-up mode on phones: the header is the compose bar (Back, name, email, Send, ••• with "Write with AI" / "Use a draft", which scroll the body to the top); avatar, status badge and × are `max-md:hidden` there and the footer is `hidden md:flex`. Thread mode keeps its footer (it fits). Also: header email uses `EmailText` on phones only (a phone-only `<p>`; swapping it in on desktop moved 25–37 px), Bold/Italic 36px on phones, "Tap to attach files" on phones. phone-check email: all ok (the `email-reply` "Send follow-up" cut-off is gone); lint and build pass. Tapped ••• → Use a draft at 375 in headless Chrome: works.
 
 ## Choices made for you
 
@@ -55,6 +56,8 @@ One short line per finished step, newest last, so the next helper knows what cha
 - compose D: the phone header Send loses its icon only from 1,000 recipients (where it no longer fits at 320px), so the usual look is kept; no recipient limit exists, and past 99,999 the header would be tight again, which Gmail's daily send limits make unrealistic.
 - compose D: very long domains are still cut at the end inside chips (`EmailText` keeps at least 4 characters of the name); tapping a chip shows the full address for editing.
 - compose E: a half-written email is lost when you leave Send for another tab and come back (the page unmounts); desktop's sidebar behaves the same, so it was left as is. Worth a look in the end pass (keep the form in a context, or save it as a draft on leave).
+- email-popup B: the phone Send says "Send" (no count): a follow-up always goes to one person, and attachments are listed in the form. Its `aria-label` stays "Send follow-up", as on desktop.
+- email-popup B: in follow-up mode on phones the × is hidden and Back is the only way out of the bar (to the thread, or closing when opened straight into follow-up from Follow-ups), as native compose bars have one exit. Thread mode keeps × and its Close button.
 
 ## Needs you
 
