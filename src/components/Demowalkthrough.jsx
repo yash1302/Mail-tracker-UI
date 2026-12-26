@@ -3,11 +3,21 @@ import { FiArrowRight, FiX } from "react-icons/fi";
 
 const STORAGE_KEY = "mailtracker-demo-walkthrough-seen";
 const PHONE = "(max-width: 767.98px)";
+const isPhone = () => window.matchMedia(PHONE).matches;
+
+// Phones keep the tour's step while you visit other tabs (the page unmounts),
+// so coming back to Dashboard carries on where you were. Lasts until reload.
+let phoneStep = 0;
 
 // paused: a popup is open. Phones hide the card until it closes (it sat on top
 // of the full-screen popup and covered its header and Send); desktop unchanged.
 const DemoWalkthrough = ({ steps, paused = false, children }) => {
-  const [stepIndex, setStepIndex] = useState(0);
+  const [stepIndex, setStepIndex] = useState(() =>
+    isPhone() ? Math.min(phoneStep, Math.max(steps.length - 1, 0)) : 0,
+  );
+  useEffect(() => {
+    if (isPhone()) phoneStep = stepIndex;
+  }, [stepIndex]);
   const [dismissed, setDismissed] = useState(
     () => sessionStorage.getItem(STORAGE_KEY) === "true",
   );
@@ -39,7 +49,7 @@ const DemoWalkthrough = ({ steps, paused = false, children }) => {
       firstStep.current = false;
       return;
     }
-    if (!activeKey || !window.matchMedia(PHONE).matches) return;
+    if (!activeKey || !isPhone()) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document
       .querySelector("[data-tour-active]")

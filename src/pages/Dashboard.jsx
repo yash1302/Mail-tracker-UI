@@ -198,9 +198,9 @@ const Dashboard = () => {
       {(activeKey, isStepActive) => (
         // Phones: natural height so <main> is the one scrolling area.
         // While the tour runs, phones get room at the end so the last section can
-        // scroll up past the tour card.
+        // scroll to the top, clear of the tour card.
         <div
-          className={`flex min-h-0 flex-col gap-5 pb-5 md:h-full md:gap-6 md:pb-0 ${activeKey ? "max-md:pb-60" : ""}`}
+          className={`flex min-h-0 flex-col gap-5 pb-5 md:h-full md:gap-6 md:pb-0 ${activeKey ? "max-md:pb-[50dvh]" : ""}`}
         >
           <AddonOnboarding />
 

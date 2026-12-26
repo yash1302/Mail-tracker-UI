@@ -24,9 +24,15 @@ const DemoConversionToast = ({
   const show = () => {
     if (hasShown.current) return;
     hasShown.current = true;
-    sessionStorage.setItem(STORAGE_KEY, "true");
     setVisible(true);
   };
+
+  // Counted as seen once it is on screen. Phones hide it while paused, so
+  // leaving Dashboard before it appears doesn't use up the one showing.
+  const onScreen = visible && !(paused && window.matchMedia("(max-width: 767.98px)").matches);
+  useEffect(() => {
+    if (onScreen) sessionStorage.setItem(STORAGE_KEY, "true");
+  }, [onScreen]);
 
   useEffect(() => {
     if (interactionCount < threshold) return;
