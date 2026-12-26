@@ -8,7 +8,7 @@ const PrivacyPolicy = () => {
       content: (
         <>
           <p>
-            Welcome to MailTracker ("we", "our", or "us"). MailTracker is an
+            Welcome to Mail Tracker ("MailTracker", "we", "our", or "us"). MailTracker is an
             email outreach and job application tracking platform that helps
             users manage email communications, follow-ups, and application
             activity.
@@ -43,19 +43,29 @@ const PrivacyPolicy = () => {
             B. Gmail Information
           </h3>
           <p>
-            If you connect your Gmail account and authorize the requested
-            permissions, MailTracker may access the following information,
-            as needed for the features you use:
+            MailTracker does not have access to your whole mailbox. If you
+            connect your Gmail account or install the Gmail add-on, we handle
+            only the following:
           </p>
           <ul className="list-disc space-y-1 pl-6 marker:text-ink-3">
-            <li>Email addresses of recipients and senders.</li>
-            <li>Email subjects and message content.</li>
-            <li>Email thread and message identifiers.</li>
-            <li>Email sending and reply information.</li>
-            <li>Email drafts and attachments used by the application.</li>
             <li>
-              Email engagement information, such as tracked opens and clicks,
-              where tracking is enabled.
+              <strong>Your Gmail address and access tokens,</strong> so that
+              MailTracker can send email for you.
+            </li>
+            <li>
+              <strong>Emails you send with MailTracker,</strong> including
+              recipients, subject, content, attachments, and Gmail message
+              and thread identifiers.
+            </li>
+            <li>
+              <strong>Replies you open with the Gmail add-on.</strong> When
+              you open an email with the MailTracker panel open, the add-on
+              checks whether it belongs to a conversation started with
+              MailTracker. If it does, we save the replies in that
+              conversation. If it does not, we save nothing from that email.
+            </li>
+            <li>
+              Email engagement information, such as tracked opens and clicks.
             </li>
           </ul>
 
@@ -112,10 +122,27 @@ const PrivacyPolicy = () => {
             accordance with the Google API Services User Data Policy,
             including its Limited Use requirements.
           </p>
+          <p>We ask for these permissions, and use each one only as described:</p>
+          <ul className="list-disc space-y-1 pl-6 marker:text-ink-3">
+            <li>
+              <strong>Name, email address, and profile:</strong> to sign you
+              in and show which account is connected.
+            </li>
+            <li>
+              <strong>Send email on your behalf:</strong> to send the emails
+              and follow-ups you write, review, or schedule in MailTracker.
+            </li>
+            <li>
+              <strong>View your email messages when the add-on is running:</strong>{" "}
+              to record replies to emails you sent with MailTracker, and show
+              their status in the Gmail panel.
+            </li>
+          </ul>
           <p>
-            Specifically, authorized Gmail information may be used to
-            support email sending, email management, follow-up functionality,
-            and engagement tracking, depending on the features you use.
+            If you ask MailTracker to write a reply or follow-up with AI, the
+            saved messages in that conversation and your name are sent to
+            Google's Gemini API to generate the text. This happens only when
+            you use that feature.
           </p>
           <p>
             We do not sell Google user data or use it to serve advertisements.
@@ -325,7 +352,7 @@ const PrivacyPolicy = () => {
             Privacy Policy
           </h1>
           <p className="mt-2 font-mono text-[12px] text-ink-3">
-            Last updated: September 27, 2026
+            Last updated: December 26, 2026
           </p>
           <p className="mt-5 text-[15px] leading-7 text-ink-2">
             This policy describes how MailTracker collects, uses,
