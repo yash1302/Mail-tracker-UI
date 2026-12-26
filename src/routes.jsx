@@ -86,4 +86,27 @@ export const router = createBrowserRouter([
       { path: "/settings", element: <Settings /> },
     ],
   },
+
+  // Dev-only prototype of the phone app shell (phone autopilot step A). The
+  // DEV check drops it, and its lazy chunk, from production builds.
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: "/prototypes/app-shell",
+          lazy: async () => {
+            const { default: Prototype } = await import("./prototypes/app-shell/AppShellPrototype.jsx");
+            return { element: <ProtectedRoute><Prototype /></ProtectedRoute> };
+          },
+          children: [
+            { index: true, element: <Dashboard /> },
+            { path: "dashboard", element: <Dashboard /> },
+            { path: "send_mail", element: <SendEmails /> },
+            { path: "drafts", element: <Drafts /> },
+            { path: "followups", element: <Followups /> },
+            { path: "contacts", element: <Contacts /> },
+            { path: "settings", element: <Settings /> },
+          ],
+        },
+      ]
+    : []),
 ]);
