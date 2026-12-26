@@ -13,7 +13,14 @@ const AttachmentUpload = ({ attachments, setAttachments, fileRef, addFiles, disa
       disabled={disabled}
       className="w-full rounded-md border border-dashed border-line-strong bg-paper py-3 text-center text-[13px] text-ink-3 transition-colors hover:border-ink-3 hover:text-ink-2 disabled:cursor-not-allowed disabled:opacity-50"
     >
-      {disabled ? "Sending…" : "Click to attach files"}
+      {disabled ? (
+        "Sending…"
+      ) : (
+        <>
+          <span className="md:hidden">Tap</span>
+          <span className="hidden md:inline">Click</span> to attach files
+        </>
+      )}
     </button>
     <input
       ref={fileRef}
