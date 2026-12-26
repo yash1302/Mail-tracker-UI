@@ -14,6 +14,8 @@ import DashboardPanel from "../components/dashboard/DashboardPanel.jsx";
 import { DASHBOARD_DEMO_EMAILS, DEMO_KPI } from "../data/demoData.js";
 import DemoConversionToast from "../components/Democonversiontoast.jsx";
 import DemoWalkthrough from "../components/Demowalkthrough.jsx";
+import { useDevDashboard } from "../dev/dashboardFixtures.js";
+import { DashboardDataToggle } from "../dev/ScheduledDataToggle.jsx";
 
 const WALKTHROUGH_STEPS = [
   {
@@ -41,6 +43,7 @@ const Dashboard = () => {
   const [emails, setEmails] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [kpiLoading, setKpiLoading] = useState(false);
   const [followupRefreshKey, setFollowupRefreshKey] = useState(0);
   const [analyticsFilter, setAnalyticsFilter] = useState("7d");
   const [kpi, setKpi] = useState({
@@ -75,6 +78,7 @@ const Dashboard = () => {
       return;
     }
     if (!accounts?.length) return;
+    setKpiLoading(true);
     try {
       const result = await getDashboardKPI(
         accounts[0].id,
@@ -84,6 +88,8 @@ const Dashboard = () => {
       setKpi(result.data.data);
     } catch (_error) {
       console.error("Failed to fetch KPI:", _error);
+    } finally {
+      setKpiLoading(false);
     }
   }, [accounts, analyticsFilter, demoMode]);
 
@@ -141,7 +147,12 @@ const Dashboard = () => {
     }
   }, [accounts, demoMode, refreshAll]);
 
-  const formattedEmails = emails.slice(0, 10).map((thread) => {
+  // Dev-only ?dash=<state> fixtures (null otherwise).
+  const dev = useDevDashboard();
+  const shownKpi = dev?.kpi ?? kpi;
+  const shownLoading = dev?.loading ?? isLoading;
+
+  const formattedEmails = (dev?.emails ?? emails).slice(0, 10).map((thread) => {
     const messages = thread.messages || [];
     const lastMessage = messages[messages.length - 1] || {};
 
@@ -189,9 +200,10 @@ const Dashboard = () => {
 
           <div className={`transition-shadow ${highlight(isStepActive("analytics"))}`}>
             <AnalyticsCards
-              kpi={kpi}
+              kpi={shownKpi}
               onRefresh={handleRefresh}
               isRefreshing={isRefreshing}
+              isLoading={dev?.loading ?? kpiLoading}
               analyticsFilter={analyticsFilter}
               setAnalyticsFilter={setAnalyticsFilter}
             />
@@ -212,7 +224,7 @@ const Dashboard = () => {
 
             <DashboardPanel
               title="Recent outreach"
-              meta={!isLoading && formattedEmails.length ? `last ${formattedEmails.length}` : null}
+              meta={!shownLoading && formattedEmails.length ? `last ${formattedEmails.length}` : null}
               phoneMeta={false}
               onSeeAll={() => navigate("/send_mail")}
               className={highlight(isStepActive("outreach"))}
@@ -223,7 +235,7 @@ const Dashboard = () => {
                   trackInteraction();
                   setViewMail(row);
                 }}
-                isLoading={isLoading}
+                isLoading={shownLoading}
                 phoneLimit={3}
               />
             </DashboardPanel>
@@ -243,6 +255,8 @@ const Dashboard = () => {
               onFollowupSent={refreshFollowups}
             />
           )}
+
+          {import.meta.env.DEV && <DashboardDataToggle />}
 
           {demoMode && (
             <DemoConversionToast interactionCount={interactionCount} threshold={2} />

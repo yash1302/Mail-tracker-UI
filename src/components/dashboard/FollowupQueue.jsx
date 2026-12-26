@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiCheck, FiChevronRight } from "react-icons/fi";
+import { FiCheck, FiChevronRight, FiUser } from "react-icons/fi";
 import { getFollowUpsApi } from "../../utils/api.utils.js";
 import { userContext } from "../../context/userContext.js";
 import { DEMO_FOLLOWUPS } from "../../data/demoData.js";
@@ -16,6 +16,7 @@ import DashboardPanel from "./DashboardPanel.jsx";
 import Skeleton from "../common/Skeleton.jsx";
 import EmptyState from "../common/EmptyState.jsx";
 import FollowUpRow from "../followups/FollowUpRow.jsx";
+import { useDevDashboard } from "../../dev/dashboardFixtures.js";
 
 const SkeletonRow = () => (
   <div className="flex flex-col gap-2 border-b border-line px-4 py-3">
@@ -49,6 +50,7 @@ const ageTone = (days) => (days >= 14 ? "text-bad" : days >= 10 ? "text-warn" : 
 // complete stay on the Follow-ups page, so the row has a single action.
 const PhoneLeadRow = ({ lead, onOpen }) => {
   const { title, subtitle } = recipientIdentity(lead);
+  const email = recipientEmail(lead);
   const days = daysSince(lead);
   return (
     <li className="border-b border-line last:border-b-0">
@@ -59,19 +61,27 @@ const PhoneLeadRow = ({ lead, onOpen }) => {
       >
         {/* Top-aligned beside the name, like the Recent outreach rows. */}
         <span className="self-start">
-          <Avatar name={title} size="sm" />
+          <Avatar name={title} size="sm" fallback={<FiUser size={13} aria-hidden="true" />} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-baseline justify-between gap-2">
-            <span dir="auto" className="truncate text-[14px] font-medium text-ink">{title}</span>
+          <span className="flex items-start justify-between gap-2">
+            {/* Up to 2 lines, like Recent outreach: the company tells rows apart. */}
+            <span
+              dir="auto"
+              className="line-clamp-2 min-w-0 text-[14px] font-medium leading-5 text-ink [overflow-wrap:anywhere]"
+            >
+              {title || "Unknown recipient"}
+            </span>
             {days !== null && (
-              <span className={`shrink-0 font-mono text-[12px] tabular-nums ${ageTone(days)}`}>{days}d</span>
+              <span className={`shrink-0 font-mono text-[12px] leading-5 tabular-nums ${ageTone(days)}`}>{days}d</span>
             )}
           </span>
           {subtitle && <span dir="auto" className="truncate text-[13px] text-ink-2">{subtitle}</span>}
-          <span className="flex min-w-0 font-mono text-[11px] text-ink-3">
-            <EmailText email={recipientEmail(lead)} />
-          </span>
+          {email && (
+            <span className="flex min-w-0 font-mono text-[11px] text-ink-3">
+              <EmailText email={email} />
+            </span>
+          )}
         </span>
         <FiChevronRight size={16} className="shrink-0 text-ink-3" aria-hidden="true" />
       </button>
@@ -82,8 +92,12 @@ const PhoneLeadRow = ({ lead, onOpen }) => {
 const FollowupQueue = ({ openFollowupModal, refreshKey, onReplied }) => {
   const navigate = useNavigate();
   const { accounts, demoMode } = useContext(userContext);
-  const [leads, setLeads] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [fetchedLeads, setLeads] = useState([]);
+  const [fetching, setIsLoading] = useState(false);
+  // Dev-only ?dash=<state> fixtures (null otherwise).
+  const dev = useDevDashboard();
+  const leads = dev?.leads ?? fetchedLeads;
+  const isLoading = dev?.loading ?? fetching;
 
   const fetchFollowUps = useCallback(async () => {
     if (demoMode) {
@@ -140,6 +154,8 @@ const FollowupQueue = ({ openFollowupModal, refreshKey, onReplied }) => {
     <DashboardPanel
       title="Needs a follow-up"
       meta={!isLoading && leads.length ? leads.length : null}
+      // Counts the rows fetched (up to 5), and phones show 3: the Overview tile has the total.
+      phoneMeta={false}
       onSeeAll={() => navigate("/followups")}
       bodyClassName="md:overflow-y-auto"
     >

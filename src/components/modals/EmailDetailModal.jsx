@@ -305,8 +305,9 @@ const EmailDetailModal = ({
   // Dev only: ?mail=<state> swaps in a /break-ui fixture (src/dev/mailFixtures.js).
   const viewMail = useDevMail(viewMailProp);
   const replyRecorded = hasRecordedReply(viewMail);
+  // Without an address there is no one to follow up with: open the thread.
   const [mode, setMode] = useState(
-    forceCompose && !replyRecorded ? "compose" : "thread",
+    forceCompose && !replyRecorded && viewMail.email ? "compose" : "thread",
   );
   const [subject, setSubject] = useState("");
   const [showReplyCheck, setShowReplyCheck] = useState(false);

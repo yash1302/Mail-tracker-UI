@@ -3,23 +3,26 @@ import { FiX } from "react-icons/fi";
 import { userContext } from "../../context/userContext.js";
 import InstallAddonButton from "../common/InstallAddonButton.jsx";
 import { Postmark } from "../common/Logo.jsx";
+import { useDevDashboard } from "../../dev/dashboardFixtures.js";
 
 const STORAGE_KEY = "mailtracker-addon-onboarding-dismissed";
 
 const AddonOnboarding = () => {
   const { accounts } = useContext(userContext);
+  // Dev-only: ?dash=<state> shows the banner, which demo accounts never do.
+  const forced = useDevDashboard() !== null;
   const [dismissed, setDismissed] = useState(
-    () => localStorage.getItem(STORAGE_KEY) === "true",
+    () => !forced && localStorage.getItem(STORAGE_KEY) === "true",
   );
 
   const neverUsed =
     accounts.some((acc) => acc.addonLastSeenAt === null) &&
     !accounts.some((acc) => acc.addonLastSeenAt);
 
-  if (dismissed || !neverUsed) return null;
+  if (dismissed || !(neverUsed || forced)) return null;
 
   const dismiss = () => {
-    localStorage.setItem(STORAGE_KEY, "true");
+    if (!forced) localStorage.setItem(STORAGE_KEY, "true");
     setDismissed(true);
   };
 

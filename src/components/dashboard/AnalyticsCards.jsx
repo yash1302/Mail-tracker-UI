@@ -1,9 +1,18 @@
 import { FiRefreshCw } from "react-icons/fi";
 import Button from "../common/Button.jsx";
 import { Select } from "../common/Field.jsx";
+import Skeleton from "../common/Skeleton.jsx";
 import { formatCount } from "../../utils/recipient.js";
 
 const plural = (count, word) => `${formatCount(count)} ${word}${count === 1 ? "" : "s"}`;
+
+// A rate from the backend may be an unrounded average (9.999999999999998) or
+// missing: show at most one decimal, and a dash when there is no number.
+const PERCENT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+const rate = (value) =>
+  value === null || value === undefined || !Number.isFinite(Number(value))
+    ? "—%"
+    : `${PERCENT.format(Number(value))}%`;
 
 const PERIODS = [
   ["today", "Today"],
@@ -29,6 +38,7 @@ const AnalyticsCards = ({
   kpi,
   onRefresh,
   isRefreshing = false,
+  isLoading = false,
   analyticsFilter,
   setAnalyticsFilter,
 }) => {
@@ -48,8 +58,8 @@ const AnalyticsCards = ({
   const stats = [
     { label: "Sent", value: totalSent, note: plural(totalDrafts, "draft template") },
     { label: "Need a follow-up", value: followupNeeded, note: `${formatCount(uniqueFollowedUp)} already followed up` },
-    { label: "Replies recorded", value: totalReplied, note: `${replyRate}% reply rate` },
-    { label: "Link clicks", value: totalClicked, note: `${clickRate}% click rate` },
+    { label: "Replies recorded", value: totalReplied, note: `${rate(replyRate)} reply rate` },
+    { label: "Link clicks", value: totalClicked, note: `${rate(clickRate)} click rate` },
     {
       label: "Clicked, no reply",
       value: interestedLeads,
@@ -63,8 +73,8 @@ const AnalyticsCards = ({
   // numbers people check most (sent, replies) first.
   const phoneTiles = [
     { label: "Sent", value: totalSent, note: plural(totalDrafts, "draft template") },
-    { label: "Replies", value: totalReplied, note: `${replyRate}% reply rate` },
-    { label: "Link clicks", value: totalClicked, note: `${clickRate}% click rate` },
+    { label: "Replies", value: totalReplied, note: `${rate(replyRate)} reply rate` },
+    { label: "Link clicks", value: totalClicked, note: `${rate(clickRate)} click rate` },
     { label: "Need follow-up", value: followupNeeded, note: `${formatCount(uniqueFollowedUp)} followed up` },
     { label: "Clicked, no reply", value: interestedLeads, note: `${formatCount(Math.max(noResponse, 0))} no reply` },
   ];
@@ -119,10 +129,21 @@ const AnalyticsCards = ({
               className="flex min-w-[132px] shrink-0 snap-start flex-col gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-3"
             >
               <p className="label-caps whitespace-nowrap">{label}</p>
-              <p className="text-[26px] font-semibold leading-none tracking-[-0.02em] text-ink tabular-nums">
-                {formatCount(value)}
-              </p>
-              <p className="text-[12px] leading-snug text-ink-3">{note}</p>
+              {/* While loading: blocks the size of the text, so nothing jumps
+                  (a 0 that turns into 128,400 reads as real data). */}
+              {isLoading ? (
+                <>
+                  <Skeleton className="h-[26px] w-16" />
+                  <Skeleton className="my-[3px] h-3 w-24" />
+                </>
+              ) : (
+                <>
+                  <p className="text-[26px] font-semibold leading-none tracking-[-0.02em] text-ink tabular-nums">
+                    {formatCount(value)}
+                  </p>
+                  <p className="text-[12px] leading-snug text-ink-3">{note}</p>
+                </>
+              )}
             </li>
           ))}
         </ul>
