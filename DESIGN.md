@@ -38,6 +38,14 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: native lists are stacked rows you tap anywhere on; a table's columns don't fit at 320px and tiny per-cell links are hard to hit.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/drafts) -->
 
+- **Below `md`, a table people edit cell by cell (it can't become stacked rows) stays a table that scrolls sideways with its key column pinned: `sticky left-0 bg-paper shadow-[inset_-1px_0_0_var(--color-line)] md:static md:shadow-none` on that column's `th` and `td`.** It has no scrolling box of its own vertically (`md:max-h-* md:overflow-auto`), bleeds to the card's edges (negative side margins, no side borders), gives value columns a `min-w-32`, shows 10 rows per page instead of desktop's count, and after a page change scrolls its first row back under the header. Cell fields are 40px; row and column remove buttons and the pager get 44px.
+  Why: stacked rows would hide which value belongs to which column; pinning the key column keeps each row identifiable while swiping, and 10 rows keep the column names near the last field now that the page, not the table, scrolls. Reference: `src/components/personalize/RecipientTable.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/personalization) -->
+
+- **Below `md`, a list inside a panel or dialog that can grow without limit (row issues, recipients missing a value) shows a fixed number of items, then "Show N more" (44px) or "and N more"; it never scrolls in its own box.** Use 10 in a panel, and fewer in a centred dialog (5) so its buttons stay on screen; the dialog's buttons stack full width at 44px with the main action on top (`max-md:flex-col-reverse max-md:items-stretch`). Desktop keeps its scrolling box (`md:max-h-* md:overflow-y-auto`).
+  Why: a scroll box inside a scrolling page breaks the one-scroll rule and traps the thumb, and a 1,284-item list pushed the dialog's buttons off screen. Reference: `PHONE_ISSUE_LIMIT` in `src/components/personalize/SheetUpload.jsx` and `PHONE_LISTED` in `MissingValuesDialog.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/personalization) -->
+
 - **In a phone row, a status badge sits at the right of the title line, and a row with more than one action gets a single ••• (`Menu`) alone at the row's right end.** The line under the title (who · when · files) wraps instead of cutting: each item carries its own "·" before it, and the "·" that starts a line is clipped off, so a long address takes its own line. Reference: `PhoneRow` and `META_ITEM` in `src/components/email/scheduled email/ScheduledEmailsCard.jsx`.
   Why: a badge and a ••• on the same side left about 60px for the address at 320px, and cutting both the address and the date ("bar…@nor…") told nothing apart.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/scheduled-sent) -->
@@ -75,6 +83,10 @@ Taste the user has corrected or approved, written down so the next session doesn
 - **Below `md`, file names in a narrow list where several can start the same (`case_study_01…`, `case_study_02…`) wrap in full with `FileName`'s `wrapOnPhone` prop instead of the middle cut.** Desktop keeps the middle cut.
   Why: at 320px the middle cut leaves too few characters to show the part that differs, and touch has no tooltip; wrapping hides nothing and keeps the extension. Reference: `src/components/drafts/AttachmentList.jsx` and `AttachmentZone.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/drafts) -->
+
+- **Below `md`, in a narrow column or list where many addresses can share one domain (recipient lists, uploaded sheets), the address takes two lines: the part before the @, then the `@domain` in gray, each cut at its end (`src/components/personalize/SplitEmail.jsx`).** Elsewhere keep the one-line `EmailText` middle cut.
+  Why: with 1,284 rows on one long domain, the middle cut left "mem…@northwind-…" on every row, identical; on its own line the part before the @ tells rows apart and the domain stays visible. Reference: the pinned Email column in `RecipientTable.jsx`, `SheetUpload.jsx` and `MissingValuesDialog.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/personalization) -->
 
 ## Interaction
 

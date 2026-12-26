@@ -12,7 +12,7 @@ export const ModalHeader = ({ title, subtitle, onClose, children }) => (
       <button
         onClick={onClose}
         aria-label="Close"
-        className="-mr-1.5 -mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
+        className="-mr-1.5 -mt-0.5 flex h-7 w-7 shrink-0 max-md:-mr-3 max-md:-mt-2 max-md:-mb-2 max-md:h-11 max-md:w-11 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
       >
         <FiX size={16} />
       </button>

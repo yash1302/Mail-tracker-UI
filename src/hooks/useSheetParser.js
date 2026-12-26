@@ -1,15 +1,24 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
 import { parseSheetApi } from "../utils/api.utils.js";
+import { useDevDataState } from "../dev/useDevDataState.js";
+import { devParseSheet } from "../dev/sheetFixtures.js";
 
 const useSheetParser = () => {
   const [parsing, setParsing] = useState(false);
   const [columnChoice, setColumnChoice] = useState(null);
+  // Dev-only: with a ?data= fixture the sheet is read locally, so demo mode can test it.
+  const devData = useDevDataState();
 
   const parse = async ({ file, emailColumn, subject, body }) => {
     setParsing(true);
     try {
-      const result = await parseSheetApi({ file, emailColumn, subject, body });
+      const args = { file, emailColumn, subject, body };
+      // import.meta.env.DEV first, so the production build drops the dev reader.
+      const result =
+        import.meta.env.DEV && devData
+          ? await devParseSheet(args)
+          : await parseSheetApi(args);
       setColumnChoice(null);
       return result.data;
     } catch (err) {

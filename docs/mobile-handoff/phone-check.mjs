@@ -23,6 +23,10 @@ const SCREENS = [
   ["email-popup", "/dashboard", [clickRow("Replied")]],
   ["email-reply", "/dashboard", [clickRow("Sent"), click("[role=dialog] button", "Write follow-up")]],
   ["compose", "/send_mail"],
+  // Dev-only ?data= fixtures (src/dev/) reach the personalization table, preview and missing-values dialog in demo mode.
+  ["personalize", "/send_mail?data=worst", ['document.querySelector("[aria-label=\'New column name\']").scrollIntoView({block:"center"})']],
+  ["personalize-preview", "/send_mail?data=worst", [click("button", "Preview as")]],
+  ["personalize-missing", "/send_mail?data=huge&dialog=missing"],
   ["scheduled", "/send_mail", [click("[role=tab]", "Scheduled")]],
   ["sent", "/send_mail", [click("[role=tab]", "Conversations")]],
   ["drafts", "/drafts"],
