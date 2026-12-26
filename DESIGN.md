@@ -34,6 +34,10 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: a finger needs 44px, but growing the button itself would make headers and rows taller than the design. Reference: Back, × and attachment remove in `src/components/modals/EmailDetailModal.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/email-popup) -->
 
+- **Below `md`, a table becomes a list of stacked rows: the table is `max-md:hidden`, a `<ul className="md:hidden">` shows one row per item, and the whole row is one button that opens the item.** A row shows the title, then the detail in up to 2 lines (`line-clamp-2 [overflow-wrap:anywhere]`); a row action (delete) is a separate 44px button at the right edge, and the row lights up (`active:bg-paper`) only when the row itself is pressed, not its action. Reference: `PhoneRow` in `src/pages/Drafts.jsx`.
+  Why: native lists are stacked rows you tap anywhere on; a table's columns don't fit at 320px and tiny per-cell links are hard to hit.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/drafts) -->
+
 ## Typography
 
 - **Never shorten an email address or a file name with plain `truncate`.** Emails cut the part before the @ and keep the `@domain` visible (the `EmailText` pattern in `src/components/email/compose email/RecipientInput.jsx`). File names keep the extension with `src/components/common/FileName.jsx`.
@@ -52,6 +56,10 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: one long URL or unbroken word otherwise makes the whole screen scroll sideways, and touch has no tooltip to read a cut title. Reference: `src/components/modals/EmailDetailModal.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/email-popup) -->
 
+- **Below `md`, file names in a narrow list where several can start the same (`case_study_01…`, `case_study_02…`) wrap in full with `FileName`'s `wrapOnPhone` prop instead of the middle cut.** Desktop keeps the middle cut.
+  Why: at 320px the middle cut leaves too few characters to show the part that differs, and touch has no tooltip; wrapping hides nothing and keeps the extension. Reference: `src/components/drafts/AttachmentList.jsx` and `AttachmentZone.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/drafts) -->
+
 ## Interaction
 
 - **Below `md`, a long form or full-screen dialog keeps its main action in a header that sticks to the top, on the right, with a text label that includes the count when there is one ("Send to 12").** Its other actions (drafts, scheduling, AI) go in a ••• menu (`src/components/common/Menu.jsx`), and the bottom action footer is hidden below `md` (`hidden md:flex`). Never show the main action twice. The header is `sticky top-0 md:static` and the scroll container gets `scroll-pt-16 md:scroll-pt-0`, so desktop is unchanged and a focused field never sits under the header. Reference: the compose form, `src/components/email/compose email/EmailFormCard.jsx`.
@@ -62,9 +70,17 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: a bare × next to Send reads like "discard email".
   <!-- 2026-12-26: user approved showing "Cancel" on phones instead of a bare × in the compose footer. aria-label rule from docs/mobile-handoff/MOBILE_HANDOFF.md. FiZap/FiFileText examples decided by the agent on the user's instruction to decide; updated the same day to point to the ••• menu once the native header rule was added. -->
 
-- **Below `md`, a dialog for a long task (reading, writing, editing) fills the screen, has one exit in its header, and the phone's Back closes it.** The overlay is `md:p-4`; the dialog is `h-dvh` with `md:h-auto md:max-h-[90vh] md:rounded-lg md:border`; a footer Close or Cancel that repeats the header's × is `hidden md:flex`; its scrolling body is `overscroll-contain`. Call `useBackClose(depth, onBack)` (`src/hooks/useBackClose.js`) with how many levels are open (dialog, form inside it, confirm), so Back closes one level at a time. Short choices are bottom sheets instead. Reference: `src/components/modals/EmailDetailModal.jsx`.
+- **Below `md`, a dialog for a long task (reading, writing, editing) fills the screen, has one exit in its header, and the phone's Back closes it.** The overlay is `md:p-4`; the dialog is `h-dvh` with `md:h-auto md:max-h-[90vh] md:rounded-lg md:border`; a footer Close or Cancel that repeats the header's × is `hidden md:flex`; its scrolling body is `overscroll-contain`. Call `useBackClose(depth, onBack)` (`src/hooks/useBackClose.js`) with how many levels are open (dialog, form inside it, confirm), so Back closes one level at a time. Short choices are bottom sheets instead. Reference: `src/components/modals/EmailDetailModal.jsx`. Dialogs built on `src/components/common/Modal.jsx` get all of this layout with its `fullScreen` prop (reference `src/components/drafts/DraftModal.jsx`).
   Why: native apps open long tasks full screen and the Back button or swipe closes them; a centred box with a page behind it reads like a website, and without the history entries Back leaves the whole page while the dialog is open.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/email-popup) -->
+
+- **Below `md`, a control that desktop shows only on hover (remove, download) is always visible, with a 44px hit area: `md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100`.**
+  Why: touch has no hover, so a hover-only button is invisible and can't be found. Reference: `src/components/drafts/AttachmentZone.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/drafts) -->
+
+- **Below `md`, an action that loses work asks first with `ConfirmDialog`: deleting an item ("Delete draft?"), and leaving a form with typed or changed text ("Discard this draft?" / "Discard changes?", buttons Keep editing / Discard).** The phone's Back closes the question (`useBackClose`). A form with nothing typed closes at once. Desktop keeps its one-click behaviour.
+  Why: on phones the delete icon sits at the row edge where the thumb scrolls, and Back or × is easy to hit by accident; there is no undo. Reference: `src/pages/Drafts.jsx` and `src/components/drafts/DraftModal.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/drafts) -->
 
 ## Copy
 
