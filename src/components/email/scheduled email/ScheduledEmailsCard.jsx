@@ -1,40 +1,56 @@
 import { useCallback, useContext, useEffect, useState } from "react";
-import {
-  FiClock,
-  FiEdit3,
-  FiPaperclip,
-  FiRefreshCw,
-  FiSlash,
-  FiAlertCircle,
-} from "react-icons/fi";
+import { FiClock, FiEdit3, FiPaperclip, FiRefreshCw, FiSlash, FiAlertCircle } from "react-icons/fi";
 import { toast } from "react-toastify";
 import { userContext } from "../../../context/userContext.js";
-import {
-  cancelScheduledEmailApi,
-  getScheduledEmailsApi,
-} from "../../../utils/api.utils.js";
-import {
-  SCHEDULE_STATUSES,
-  SCHEDULE_STATUS_CONFIG,
-  formatScheduledAt,
-} from "../../../utils/scheduleUtils.js";
-import StatusBadge from "../sent email/StatusBadge.jsx";
+import { cancelScheduledEmailApi, getScheduledEmailsApi } from "../../../utils/api.utils.js";
+import { SCHEDULE_STATUSES, formatScheduledAt } from "../../../utils/scheduleUtils.js";
 import ConfirmDialog from "../../common/ConfirmDialog.jsx";
+import Button from "../../common/Button.jsx";
+import Badge from "../../common/Badge.jsx";
+import Skeleton from "../../common/Skeleton.jsx";
+import EmptyState from "../../common/EmptyState.jsx";
+import ShowMore, { PAGE_SIZE } from "../../common/ShowMore.jsx";
+import { formatCount } from "../../../utils/recipient.js";
 import EditScheduledEmailModal from "./EditScheduledEmailModal.jsx";
 
 const FILTERS = ["All", ...SCHEDULE_STATUSES];
-const COLUMNS = ["Recipients", "Subject", "Send At", "Status", ""];
+// Fixed layout: widths come from the header so long recipient lists and
+// subjects truncate instead of pushing Edit/Cancel off the row.
+const SEND_AT = "hidden @min-[640px]:table-cell";
+const CELL_CLASSES = ["", "", SEND_AT, "", ""];
+const COLUMNS = [
+  ["Recipients", ""],
+  ["Subject", ""],
+  ["Send at", `w-[188px] ${SEND_AT}`],
+  ["Status", "w-[176px]"],
+  ["", "w-[104px]"],
+];
+const STATUS_TONE = {
+  Scheduled: "info",
+  Processing: "warn",
+  Sent: "ok",
+  PartiallySent: "warn",
+  Failed: "bad",
+  Cancelled: "neutral",
+};
+const statusLabel = (status) => (status === "PartiallySent" ? "Partially sent" : status);
 
 const ShimmerRows = () =>
   Array.from({ length: 5 }).map((_, i) => (
-    <tr key={i} className="border-b border-slate-50 animate-pulse">
-      {COLUMNS.map((_, j) => (
-        <td key={j} className="px-[18px] py-[16px]">
-          <div className="h-[12px] bg-slate-100 rounded w-3/4" />
+    <tr key={i} className="border-b border-line">
+      {CELL_CLASSES.map((className, j) => (
+        <td key={j} className={`px-4 py-4 ${className}`}>
+          <Skeleton className="h-3 w-3/4" />
         </td>
       ))}
     </tr>
   ));
+
+const FullRow = ({ children }) => (
+  <tr>
+    <td colSpan={COLUMNS.length}>{children}</td>
+  </tr>
+);
 
 const ScheduledEmailsCard = () => {
   const { accounts, demoMode } = useContext(userContext);
@@ -42,6 +58,7 @@ const ScheduledEmailsCard = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState("All");
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [editing, setEditing] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelling, setCancelling] = useState(false);
@@ -97,45 +114,38 @@ const ScheduledEmailsCard = () => {
 
     if (error)
       return (
-        <tr>
-          <td colSpan={COLUMNS.length} className="py-[50px] text-center">
-            <p className="text-[13px] text-red-500 mb-[10px]">{error}</p>
-            <button
-              onClick={fetchScheduled}
-              className="text-[12.5px] font-semibold text-indigo-500 hover:text-indigo-600 cursor-pointer"
-            >
-              Try again
-            </button>
-          </td>
-        </tr>
+        <FullRow>
+          <EmptyState
+            icon={FiAlertCircle}
+            title="Couldn't load scheduled emails"
+            description={error}
+            action={
+              <Button icon={FiRefreshCw} onClick={fetchScheduled}>
+                Try again
+              </Button>
+            }
+          />
+        </FullRow>
       );
 
     if (!filtered.length)
       return (
-        <tr>
-          <td colSpan={COLUMNS.length} className="py-[50px] text-center">
-            <div className="flex flex-col items-center gap-[8px]">
-              <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-400 flex items-center justify-center">
-                <FiClock size={18} />
-              </div>
-              <p className="text-[13.5px] font-semibold text-slate-700">
-                {emails.length ? `No ${filter} emails` : "No scheduled emails yet"}
-              </p>
-              <p className="text-[12px] text-slate-400">
-                {emails.length
-                  ? "Try a different filter."
-                  : "Use “Schedule” in Compose Email to send later."}
-              </p>
-            </div>
-          </td>
-        </tr>
+        <FullRow>
+          <EmptyState
+            icon={FiClock}
+            title={emails.length ? `No ${statusLabel(filter).toLowerCase()} emails` : "Nothing scheduled"}
+            description={
+              emails.length
+                ? "Try a different filter."
+                : "Use Schedule in Compose to send an email later."
+            }
+          />
+        </FullRow>
       );
 
-    return filtered.map((email) => {
+    return filtered.slice(0, limit).map((email) => {
       const isEditable = email.status === "Scheduled";
-      const failedRecipients = (email.results || []).filter(
-        (r) => !r.success && !r.skipped,
-      );
+      const failedRecipients = (email.results || []).filter((r) => !r.success && !r.skipped);
       const skippedRecipients = (email.results || []).filter((r) => r.skipped);
       const errorText =
         email.lastError ||
@@ -149,68 +159,68 @@ const ScheduledEmailsCard = () => {
           .join(" · ");
 
       return (
-        <tr
-          key={email.id}
-          className="border-b border-slate-50 hover:bg-slate-50/60 transition"
-        >
-          <td className="px-[18px] py-[14px] max-w-[220px]">
-            <p className="text-[13px] font-semibold text-slate-800 truncate">
+        <tr key={email.id} className="border-b border-line transition-colors hover:bg-paper">
+          <td className="px-4 py-3">
+            <p
+              className="truncate font-mono text-[12px] text-ink"
+              title={email.to.length > 1 ? email.to.join("\n") : email.to[0]}
+            >
               {email.to.join(", ")}
             </p>
             {email.to.length > 1 && (
-              <p className="text-[11px] text-slate-400">
-                {email.to.length} recipients
-              </p>
+              <p className="text-[12px] text-ink-3">{formatCount(email.to.length)} recipients</p>
             )}
           </td>
-          <td className="px-[18px] py-[14px] max-w-[280px]">
-            <p className="text-[13px] text-slate-700 truncate">
+          <td className="px-4 py-3">
+            <p dir="auto" className="truncate text-[13px] font-medium text-ink" title={email.subject}>
               {email.subject || "(no subject)"}
             </p>
-            <p className="text-[11.5px] text-slate-400 truncate flex items-center gap-[5px]">
+            <p className="flex items-center gap-1.5 text-[12px] text-ink-3">
               {email.attachments?.length > 0 && (
-                <span className="inline-flex items-center gap-[2px]">
-                  <FiPaperclip size={10} />
+                <span className="inline-flex shrink-0 items-center gap-0.5 font-mono">
+                  <FiPaperclip size={11} />
                   {email.attachments.length}
                 </span>
               )}
-              {email.bodyPreview}
+              <span dir="auto" className="min-w-0 truncate" title={email.bodyPreview}>
+                {email.bodyPreview}
+              </span>
             </p>
           </td>
-          <td className="px-[18px] py-[14px] whitespace-nowrap text-[12.5px] text-slate-600">
+          <td className={`whitespace-nowrap px-4 py-3 font-mono text-[12px] text-ink-2 ${SEND_AT}`}>
             {formatScheduledAt(email.sentAt || email.scheduledAt)}
           </td>
-          <td className="px-[18px] py-[14px]">
-            <StatusBadge status={email.status} config={SCHEDULE_STATUS_CONFIG} />
+          <td className="px-4 py-3">
+            <Badge tone={STATUS_TONE[email.status]}>{statusLabel(email.status)}</Badge>
             {errorText && (
               <p
                 title={errorText}
-                className="mt-[4px] flex items-center gap-[4px] text-[11px] text-red-500 max-w-[200px] truncate"
+                className="mt-1 flex items-center gap-1 text-[12px] text-bad"
               >
-                <FiAlertCircle size={10} className="shrink-0" />
-                {errorText}
+                <FiAlertCircle size={11} className="shrink-0" />
+                <span className="min-w-0 truncate">{errorText}</span>
               </p>
             )}
           </td>
-          <td className="px-[18px] py-[14px]">
+          <td className="px-4 py-3">
             {isEditable && (
-              <div className="flex items-center justify-end gap-[4px]">
-                <button
+              <div className="flex items-center justify-end gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  icon={FiEdit3}
                   onClick={() => setEditing(email)}
                   aria-label="Edit scheduled email"
                   title="Edit"
-                  className="p-[7px] rounded-md text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 cursor-pointer transition"
-                >
-                  <FiEdit3 size={14} />
-                </button>
-                <button
+                />
+                <Button
+                  variant="danger-ghost"
+                  size="icon"
+                  icon={FiSlash}
                   onClick={() => setCancelTarget(email)}
                   aria-label="Cancel scheduled email"
                   title="Cancel"
-                  className="p-[7px] rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 cursor-pointer transition"
-                >
-                  <FiSlash size={14} />
-                </button>
+                />
               </div>
             )}
           </td>
@@ -220,43 +230,47 @@ const ScheduledEmailsCard = () => {
   };
 
   return (
-    <div className="animate-fadeUp bg-white rounded-[14px] border border-slate-100 overflow-hidden flex flex-col h-full shadow-sm">
-      <div className="px-[20px] py-[14px] border-b border-slate-100 flex items-center justify-between gap-[12px] flex-wrap">
-        <div className="flex items-center gap-[6px] flex-wrap">
+    <div className="flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <div className="flex flex-wrap items-center gap-1">
           {FILTERS.map((f) => (
             <button
               key={f}
-              onClick={() => setFilter(f)}
-              className={`px-[11px] py-[5px] rounded-full text-[12px] font-semibold border transition cursor-pointer ${
+              onClick={() => {
+                setFilter(f);
+                setLimit(PAGE_SIZE);
+              }}
+              aria-pressed={filter === f}
+              className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] transition-colors ${
                 filter === f
-                  ? "bg-indigo-500 border-indigo-500 text-white"
-                  : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
+                  ? "bg-ink font-medium text-white"
+                  : "text-ink-2 hover:bg-paper-2 hover:text-ink"
               }`}
             >
-              {f === "PartiallySent" ? "Partially Sent" : f}
-              <span className="ml-[5px] opacity-70">{countFor(f)}</span>
+              {statusLabel(f)}
+              <span className={`font-mono text-[11px] ${filter === f ? "text-white/70" : "text-ink-3"}`}>
+                {formatCount(countFor(f))}
+              </span>
             </button>
           ))}
         </div>
-        <button
+        <Button
+          size="sm"
+          icon={FiRefreshCw}
           onClick={fetchScheduled}
-          disabled={isLoading || demoMode}
-          className="flex items-center gap-[6px] px-[12px] py-[6px] rounded-[9px] text-[12px] font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          loading={isLoading}
+          disabled={demoMode}
         >
-          <FiRefreshCw size={12} className={isLoading ? "animate-spin" : ""} />
           Refresh
-        </button>
+        </Button>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
-        <table className="w-full border-collapse">
-          <thead className="sticky top-0 bg-[#fafafa]">
-            <tr className="border-b border-slate-100">
-              {COLUMNS.map((h) => (
-                <th
-                  key={h}
-                  className="text-left px-[18px] py-[10px] text-[10.5px] font-bold text-slate-400 uppercase tracking-[0.05em]"
-                >
+      <div className="@container flex-1 overflow-y-auto">
+        <table className="w-full table-fixed border-collapse">
+          <thead className="sticky top-0 z-[1] bg-surface">
+            <tr className="border-b border-line">
+              {COLUMNS.map(([h, className]) => (
+                <th key={h} className={`label-caps px-4 py-2.5 text-left font-medium ${className}`}>
                   {h}
                 </th>
               ))}
@@ -264,6 +278,9 @@ const ScheduledEmailsCard = () => {
           </thead>
           <tbody>{renderBody()}</tbody>
         </table>
+        {!isLoading && !error && (
+          <ShowMore shown={limit} total={filtered.length} onMore={() => setLimit((n) => n + PAGE_SIZE)} />
+        )}
       </div>
 
       {editing && (
@@ -281,7 +298,7 @@ const ScheduledEmailsCard = () => {
         <ConfirmDialog
           title="Cancel scheduled email?"
           message={`“${cancelTarget.subject || "(no subject)"}” will not be sent. This can’t be undone.`}
-          confirmLabel="Cancel Email"
+          confirmLabel="Cancel email"
           cancelLabel="Keep it"
           danger
           loading={cancelling}

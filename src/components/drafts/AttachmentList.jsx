@@ -1,23 +1,27 @@
 import { FiFile, FiImage } from "react-icons/fi";
 import { formatBytes, isImg } from "../../utils/fileUtils.js";
+import FileName from "../common/FileName.jsx";
 
 const AttachmentList = ({ attachment, onPreview }) => {
-  if (!attachment?.length)
-    return <p className="text-[13px] text-slate-300 italic">No attachments</p>;
+  if (!attachment?.length) return <p className="text-[13px] text-ink-3">No attachments</p>;
+
   return (
-    <div className="flex flex-wrap gap-[7px]">
+    <div className="flex flex-wrap gap-2">
       {attachment.map((f, i) => (
-        <span
+        <button
           key={i}
+          type="button"
           onClick={() => onPreview(f)}
-          className="cursor-pointer inline-flex items-center gap-[6px] bg-slate-50 border border-slate-200 rounded-[8px] px-[10px] py-[5px] text-[11.5px] text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-600 transition"
+          className="inline-flex h-8 max-w-full items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-[12.5px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
         >
-          {isImg(f) ? <FiImage size={13} /> : <FiFile size={13} />}
-
-          <span className="max-w-[130px] truncate">{f.filename || f.name}</span>
-
-          <span className="text-slate-300">· {formatBytes(f.size)}</span>
-        </span>
+          {isImg(f) ? (
+            <FiImage size={13} className="text-ink-3" />
+          ) : (
+            <FiFile size={13} className="text-ink-3" />
+          )}
+          <FileName name={f.filename || f.name} className="max-w-44" />
+          <span className="font-mono text-[11px] text-ink-3">{formatBytes(f.size)}</span>
+        </button>
       ))}
     </div>
   );

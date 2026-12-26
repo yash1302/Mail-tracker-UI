@@ -5,29 +5,33 @@ import ScheduledEmailsCard from "../components/email/scheduled email/ScheduledEm
 import SentEmailsCard from "../components/email/sent email/SentEmailsCard.jsx";
 import { userContext } from "../context/userContext.js";
 
+const TABS = [
+  ["compose", "Compose", FiEdit3],
+  ["scheduled", "Scheduled", FiClock],
+  ["sent", "Conversations", FiInbox],
+];
+
 const SendEmails = () => {
   const { demoMode } = useContext(userContext);
   const [tab, setTab] = useState("compose");
 
   return (
-    <div className="flex flex-col overflow-y-hidden h-full">
-      <div className="flex border-b-2 border-slate-100 mb-[20px]">
-        {[
-          ["compose", "Compose Email", <FiEdit3 size={14} />],
-          ["scheduled", "Scheduled", <FiClock size={14} />],
-          ["sent", "Conversations", <FiInbox size={14} />],
-        ].map(([key, label, icon]) => (
+    <div className="flex h-full flex-col overflow-y-hidden">
+      <div role="tablist" className="mb-5 flex gap-4 border-b border-line sm:gap-6">
+        {TABS.map(([key, label, Icon]) => (
           <button
             key={key}
+            role="tab"
+            aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={`hover:cursor-pointer flex items-center gap-[7px] px-[20px] pb-[10px] text-[13.5px] font-semibold border-b-2 transition
-            ${
+            className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
               tab === key
-                ? "border-indigo-500 text-indigo-500"
-                : "border-transparent text-slate-400"
+                ? "border-ink text-ink"
+                : "border-transparent text-ink-3 hover:text-ink-2"
             }`}
           >
-            {icon} {label}
+            <Icon size={14} className="hidden sm:block" />
+            {label}
           </button>
         ))}
       </div>
@@ -36,14 +40,8 @@ const SendEmails = () => {
           <ComposeEmail demoMode={demoMode} />
         </div>
         {tab === "scheduled" && <ScheduledEmailsCard />}
-        {tab === "sent" && (
-          <SentEmailsCard setTab={setTab} demoMode={demoMode} />
-        )}
+        {tab === "sent" && <SentEmailsCard setTab={setTab} demoMode={demoMode} />}
       </div>
-
-      <style>
-        {`@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}`}
-      </style>
     </div>
   );
 };

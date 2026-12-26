@@ -1,22 +1,11 @@
-import React, { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { FiArrowRight, FiX } from "react-icons/fi";
-
-/*
-  ExitIntentNudge
-  Shows once per session, whichever comes first:
-  - user scrolls past `scrollThreshold` (default 70%) without clicking any CTA
-  - user's mouse leaves the top of the viewport (desktop exit-intent)
-  Dismissible, never repeats after shown or dismissed.
-*/
+import Button from "./common/Button.jsx";
 
 const ExitIntentNudge = ({ onExploreDemo, scrollThreshold = 0.7 }) => {
   const [visible, setVisible] = useState(false);
   const hasShown = useRef(false);
   const hasInteracted = useRef(false);
-
-  const markInteracted = () => {
-    hasInteracted.current = true;
-  };
 
   useEffect(() => {
     const trigger = () => {
@@ -45,84 +34,38 @@ const ExitIntentNudge = ({ onExploreDemo, scrollThreshold = 0.7 }) => {
 
   if (!visible) return null;
 
+  const close = () => {
+    hasInteracted.current = true;
+    setVisible(false);
+  };
+
   return (
-    <div
-      style={{
-        position: "fixed",
-        left: "50%",
-        bottom: 22,
-        transform: "translateX(-50%)",
-        zIndex: 60,
-        width: "min(92vw, 480px)",
-        background: "rgba(15,23,42,0.97)",
-        border: "1px solid rgba(129,140,248,0.35)",
-        borderRadius: 16,
-        padding: "16px 18px",
-        boxShadow: "0 12px 40px rgba(0,0,0,0.5)",
-        display: "flex",
-        alignItems: "center",
-        gap: 14,
-        animation: "nudge-slide-up 0.4s ease both",
-      }}
-    >
-      <style>{`
-        @keyframes nudge-slide-up {
-          from { opacity: 0; transform: translate(-50%, 16px); }
-          to { opacity: 1; transform: translate(-50%, 0); }
-        }
-      `}</style>
-
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13.5, fontWeight: 700, color: "#f1f5f9", marginBottom: 2 }}>
-          Want to see how it works?
+    <div className="fixed bottom-5 left-1/2 z-[60] w-[min(92vw,480px)] -translate-x-1/2">
+      <div className="flex animate-rise items-center gap-4 rounded-lg border border-line bg-surface px-4 py-3.5 shadow-[0_18px_48px_rgb(23_23_26/0.16)]">
+        <div className="min-w-0 flex-1">
+          <p className="text-[13.5px] font-semibold text-ink">Want to see how it works?</p>
+          <p className="text-[12.5px] text-ink-3">
+            Try the live demo. You don&apos;t need to sign up or add a card.
+          </p>
         </div>
-        <div style={{ fontSize: 12, color: "#94a3b8" }}>
-          Try the live demo. You don't need to sign up or add a card.
-        </div>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => {
+            close();
+            onExploreDemo?.();
+          }}
+        >
+          Try demo <FiArrowRight size={13} />
+        </Button>
+        <button
+          onClick={close}
+          aria-label="Dismiss"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
+        >
+          <FiX size={16} />
+        </button>
       </div>
-
-      <button
-        onClick={() => {
-          markInteracted();
-          setVisible(false);
-          onExploreDemo?.();
-        }}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          padding: "9px 14px",
-          borderRadius: 10,
-          background: "linear-gradient(135deg,#6366f1,#818cf8)",
-          color: "#fff",
-          fontSize: 12.5,
-          fontWeight: 700,
-          border: "none",
-          cursor: "pointer",
-          whiteSpace: "nowrap",
-          flexShrink: 0,
-        }}
-      >
-        Try demo <FiArrowRight size={13} />
-      </button>
-
-      <button
-        onClick={() => {
-          markInteracted();
-          setVisible(false);
-        }}
-        aria-label="Dismiss"
-        style={{
-          background: "transparent",
-          border: "none",
-          color: "#475569",
-          cursor: "pointer",
-          padding: 4,
-          flexShrink: 0,
-        }}
-      >
-        <FiX size={16} />
-      </button>
     </div>
   );
 };

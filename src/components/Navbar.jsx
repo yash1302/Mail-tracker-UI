@@ -1,53 +1,37 @@
-import { useContext } from "react";
-import { userContext } from "../context/userContext.js";
+import { useLocation } from "react-router-dom";
+import { FiMenu } from "react-icons/fi";
 
-const pageTitles = {
-  dashboard: {
-    title: "Dashboard",
-    sub: "Track clicks and recorded replies, and follow up.",
-  },
-  drafts: {
-    title: "Email Drafts",
-    sub: "Create and manage reusable outreach templates.",
-  },
-  send_mail: {
-    title: "Send Emails",
-    sub: "Compose and dispatch outreach campaigns.",
-  },
-  followups: {
-    title: "Follow-ups",
-    sub: "Track and manage pending follow-up sequences.",
-  },
-  inbox: {
-    title: "Inbox",
-    sub: "View and respond to incoming messages.",
-  },
-  settings: {
-    title: "Settings",
-    sub: "Manage your connected Gmail accounts and app preferences.",
-  },
+const PAGES = {
+  dashboard: ["Dashboard", "Clicks, recorded replies and who needs a nudge."],
+  send_mail: ["Send emails", "Write, schedule and review your outreach."],
+  drafts: ["Drafts", "Reusable templates for your applications."],
+  followups: ["Follow-ups", "Applications with no reply recorded after 7 days."],
+  contacts: ["Contacts", "Recruiters and people you reach out to."],
+  settings: ["Settings", "Connected Gmail accounts and permissions."],
 };
 
-const Navbar = () => {
-  const { active } = useContext(userContext);
-
-  const info = pageTitles[active] || pageTitles.dashboard;
+const Navbar = ({ onMenu }) => {
+  const { pathname } = useLocation();
+  const [title, sub] = PAGES[pathname.split("/")[1]] || PAGES.dashboard;
 
   return (
-    <div className="h-[54px] flex items-center px-6 bg-white border-b border-slate-100 flex-shrink-0">
-      {/* Page Heading */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-baseline gap-3">
-          <h1 className="text-[15px] font-bold text-slate-900 tracking-tight whitespace-nowrap">
-            {info.title}
-          </h1>
-
-          <span className="text-xs text-slate-400 font-normal truncate">
-            {info.sub}
-          </span>
-        </div>
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-paper px-4 md:px-7">
+      {/* Below md the sidebar is a drawer. */}
+      <button
+        type="button"
+        onClick={onMenu}
+        aria-label="Open menu"
+        className="-ml-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-2 hover:bg-paper-2 hover:text-ink md:hidden"
+      >
+        <FiMenu size={17} />
+      </button>
+      <div className="mx-auto flex w-full min-w-0 max-w-[1280px] items-baseline gap-3">
+        <h1 className="whitespace-nowrap text-[16px] font-semibold tracking-[-0.01em] text-ink">
+          {title}
+        </h1>
+        <p className="truncate text-[13px] text-ink-3">{sub}</p>
       </div>
-    </div>
+    </header>
   );
 };
 

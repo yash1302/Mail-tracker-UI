@@ -1,8 +1,6 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import EmailFormCard from "./EmailFormCard.jsx";
-import EmailPreviewCard from "./EmailPreviewCard.jsx";
 import OutreachTipsCard from "./OutreachTipsCard.jsx";
-import QuickStatsCard from "./QuickStatsCard.jsx";
 
 const ComposeEmail = () => {
   const [subject, setSubject] = useState("");
@@ -10,8 +8,7 @@ const ComposeEmail = () => {
   const [allTo, setAllTo] = useState([]);
 
   return (
-    <div className="grid grid-cols-[1fr_360px] gap-5 items-start h-full overflow-hidden">
-      {/* Left */}
+    <div className="grid h-full grid-cols-1 items-start gap-5 overflow-hidden xl:grid-cols-[1fr_300px]">
       <EmailFormCard
         setSubject={setSubject}
         setBody={setBody}
@@ -20,12 +17,8 @@ const ComposeEmail = () => {
         subject={subject}
         body={body}
       />
-
-      {/* Right */}
-      <div className="flex flex-col gap-[14px] overflow-y-auto">
-        {/* <EmailPreviewCard allTo={allTo} subject={subject} body={body}/> */}
+      <div className="hidden flex-col gap-4 overflow-y-auto xl:flex">
         <OutreachTipsCard />
-        {/* <QuickStatsCard /> */}
       </div>
     </div>
   );

@@ -7,7 +7,8 @@ import {
   FiEye,
   FiInfo,
   FiPlus,
-  FiRefreshCw,
+  FiLoader,
+  FiCheck,
   FiUsers,
 } from "react-icons/fi";
 import { toast } from "react-toastify";
@@ -15,6 +16,8 @@ import RecipientTable from "./RecipientTable.jsx";
 import SheetUpload, { SheetSummary } from "./SheetUpload.jsx";
 import PreviewModal from "./PreviewModal.jsx";
 import ConfirmDialog from "../common/ConfirmDialog.jsx";
+import Button from "../common/Button.jsx";
+import { Input } from "../common/Field.jsx";
 import {
   MAX_RECIPIENTS,
   cleanValues,
@@ -107,37 +110,41 @@ const PersonalizationPanel = ({
     ...describeMissing(v?.missing),
   ];
 
+  const checkbox = "mt-0.5 h-3.5 w-3.5 shrink-0 accent-ink";
+
   return (
-    <div className="flex flex-col gap-[10px] border border-indigo-100 bg-indigo-50/30 rounded-[12px] p-[12px]">
-      <div className="flex items-center justify-between gap-[10px]">
-        <label className="flex items-center gap-[8px] text-[12.5px] font-semibold text-slate-700 cursor-pointer">
+    <div className="flex flex-col gap-3 rounded-lg border border-line bg-paper p-3.5">
+      <div className="flex items-center justify-between gap-3">
+        <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-ink">
           <input
             type="checkbox"
             checked={p.active}
             disabled={p.usesPlaceholders || disabled}
             onChange={(e) => p.setEnabled(e.target.checked)}
-            className="accent-indigo-500"
+            className={checkbox}
           />
-          <FiUsers size={13} className="text-indigo-500" />
+          <FiUsers size={13} className="text-ink-3" />
           Personalize per recipient
         </label>
         {p.usesPlaceholders && (
-          <span className="text-[11px] text-slate-400">On because the email uses {"{{ }}"}</span>
+          <span className="text-[12px] text-ink-3">
+            On because the email uses <code className="font-mono">{"{{ }}"}</code>
+          </span>
         )}
       </div>
 
       {p.active && (
         <>
           {p.validating && (
-            <p className="flex items-center gap-[5px] text-[11.5px] text-slate-400">
-              <FiRefreshCw size={11} className="animate-spin" /> Checking values…
+            <p className="flex items-center gap-1.5 text-[12px] text-ink-3">
+              <FiLoader size={12} className="animate-spin" /> Checking values…
             </p>
           )}
 
           {warnings.length > 0 && (
-            <div className="flex items-start gap-[7px] text-[12px] text-red-600 bg-red-50 border border-red-200 rounded-[9px] px-[11px] py-[8px]">
-              <FiAlertCircle size={13} className="mt-[2px] shrink-0" />
-              <ul className="flex flex-col gap-[2px]">
+            <div className="flex items-start gap-2 rounded-md border border-bad/25 bg-bad-tint px-3 py-2 text-[12.5px] text-bad">
+              <FiAlertCircle size={13} className="mt-0.5 shrink-0" />
+              <ul className="flex flex-col gap-0.5">
                 {warnings.slice(0, 5).map((w) => (
                   <li key={w}>{w}</li>
                 ))}
@@ -147,23 +154,24 @@ const PersonalizationPanel = ({
           )}
 
           {v?.canSend && targets.length > 0 && (
-            <p className="text-[11.5px] text-emerald-600">
+            <p className="flex items-center gap-1.5 text-[12.5px] text-ok">
+              <FiCheck size={13} />
               All {v.total} recipients have the values this email needs.
             </p>
           )}
 
           {hasCcOrBcc && (
-            <p className="flex items-center gap-[6px] text-[11.5px] text-amber-700 bg-amber-50 border border-amber-200 rounded-[8px] px-[10px] py-[6px]">
-              <FiAlertTriangle size={12} />
+            <p className="flex items-center gap-2 rounded-md border border-warn/25 bg-warn-tint px-3 py-2 text-[12.5px] text-warn">
+              <FiAlertTriangle size={13} className="shrink-0" />
               CC/BCC recipients receive each personalized copy.
             </p>
           )}
 
-          <div className="flex flex-wrap items-center gap-[8px]">
+          <div className="flex flex-wrap items-center gap-2">
             <SheetUpload subject={subject} body={body} disabled={disabled} onParsed={handleParsed} />
 
-            <div className="flex items-center gap-[4px]">
-              <input
+            <div className="flex items-center gap-1">
+              <Input
                 value={newColumn}
                 onChange={(e) => setNewColumn(e.target.value)}
                 onKeyDown={(e) => {
@@ -174,26 +182,29 @@ const PersonalizationPanel = ({
                 }}
                 disabled={disabled}
                 placeholder="New column, e.g. role"
-                className="w-[160px] rounded-[8px] border border-slate-200 bg-white px-[8px] py-[5px] text-[12px] outline-none focus:border-indigo-500"
+                aria-label="New column name"
+                className="h-7 w-44 text-[12.5px]"
               />
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={FiPlus}
                 onClick={addColumn}
                 disabled={disabled || !newColumn.trim()}
-                className="flex items-center gap-[4px] px-[9px] py-[5px] rounded-[8px] text-[12px] font-semibold text-indigo-500 hover:bg-indigo-50 cursor-pointer disabled:opacity-50"
               >
-                <FiPlus size={12} /> Add column
-              </button>
+                Add column
+              </Button>
             </div>
 
-            <button
-              type="button"
+            <Button
+              size="sm"
+              icon={FiEye}
               onClick={openPreview}
               disabled={!targets.length || !p.usesPlaceholders}
-              className="ml-auto flex items-center gap-[5px] px-[10px] py-[5px] rounded-[8px] text-[12px] font-semibold bg-indigo-500 text-white hover:bg-indigo-600 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              className="ml-auto"
             >
-              <FiEye size={12} /> Preview as…
-            </button>
+              Preview as…
+            </Button>
           </div>
 
           {sheetSummary && <SheetSummary summary={sheetSummary} />}
@@ -213,35 +224,36 @@ const PersonalizationPanel = ({
             disabled={disabled}
           />
 
-          <div className="flex items-center justify-between gap-[10px]">
+          <div className="flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={() => setShowAdvanced((s) => !s)}
-              className="flex items-center gap-[4px] text-[12px] font-semibold text-slate-500 hover:text-slate-700 cursor-pointer"
+              aria-expanded={showAdvanced}
+              className="flex items-center gap-1 text-[12.5px] font-medium text-ink-2 hover:text-ink"
             >
               Advanced
-              {showAdvanced ? <FiChevronUp size={11} /> : <FiChevronDown size={11} />}
+              {showAdvanced ? <FiChevronUp size={13} /> : <FiChevronDown size={13} />}
             </button>
-            <p className="flex items-center gap-[4px] text-[11px] text-slate-400">
-              <FiInfo size={11} /> The recipient table isn't saved with drafts.
+            <p className="flex items-center gap-1.5 text-[12px] text-ink-3">
+              <FiInfo size={12} /> The recipient table isn&apos;t saved with drafts.
             </p>
           </div>
 
           {showAdvanced && (
-            <div className="flex flex-col gap-[6px] pl-[4px]">
+            <div className="flex flex-col gap-2">
               {OPTION_LABELS.map(([key, label, hint]) => (
-                <label key={key} className="flex items-start gap-[8px] text-[12.5px] text-slate-600 cursor-pointer">
+                <label key={key} className="flex cursor-pointer items-start gap-2 text-[13px] text-ink-2">
                   <input
                     type="checkbox"
                     checked={p.options[key]}
                     disabled={disabled}
                     onChange={(e) => p.setOptions((o) => ({ ...o, [key]: e.target.checked }))}
-                    className="accent-indigo-500 mt-[3px]"
+                    className={checkbox}
                   />
                   <span>
                     {label}
                     {hint && p.options[key] && (
-                      <span className="block text-[11px] text-amber-600">{hint}</span>
+                      <span className="mt-0.5 block text-[12px] text-warn">{hint}</span>
                     )}
                   </span>
                 </label>

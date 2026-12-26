@@ -1,23 +1,12 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { FiArrowRight, FiX } from "react-icons/fi";
-
-/*
-  DemoWalkthrough
-  Steps through real dashboard sections (not fake screenshots) using a
-  ring-highlight + floating guide card. Consumer passes `steps` (key,
-  title, desc) and a render-prop `children(activeKey, isStepActive)` so
-  the actual JSX sections can get the highlight ring class conditionally.
-
-  Shown once per demo session (sessionStorage flag) so it doesn't nag on
-  every dashboard visit within the same session.
-*/
 
 const STORAGE_KEY = "mailtracker-demo-walkthrough-seen";
 
 const DemoWalkthrough = ({ steps, children }) => {
   const [stepIndex, setStepIndex] = useState(0);
   const [dismissed, setDismissed] = useState(
-    () => sessionStorage.getItem(STORAGE_KEY) === "true"
+    () => sessionStorage.getItem(STORAGE_KEY) === "true",
   );
 
   const finish = () => {
@@ -35,8 +24,8 @@ const DemoWalkthrough = ({ steps, children }) => {
 
   const activeKey = dismissed ? null : steps[stepIndex]?.key;
   const isStepActive = (key) => activeKey === key;
-
   const current = steps[stepIndex];
+  const isLast = stepIndex >= steps.length - 1;
 
   return (
     <>
@@ -44,76 +33,48 @@ const DemoWalkthrough = ({ steps, children }) => {
 
       {!dismissed && current && (
         <div
-          className="fixed z-50"
-          style={{
-            right: 22,
-            bottom: 22,
-            width: "min(92vw, 340px)",
-            background: "#0f172a",
-            border: "1px solid rgba(129,140,248,0.35)",
-            borderRadius: 16,
-            padding: "16px 18px",
-            boxShadow: "0 14px 40px rgba(0,0,0,0.4)",
-            animation: "walkthrough-pop 0.35s ease both",
-          }}
+          key={current.key}
+          className="fixed bottom-5 right-5 z-50 w-[min(92vw,340px)] animate-rise rounded-lg bg-ink p-4 text-white shadow-[0_18px_48px_rgb(23_23_26/0.3)]"
         >
-          <style>{`
-            @keyframes walkthrough-pop {
-              from { opacity: 0; transform: translateY(12px) scale(0.97); }
-              to { opacity: 1; transform: translateY(0) scale(1); }
-            }
-          `}</style>
-
-          <div className="flex items-start justify-between gap-2 mb-2">
-            <div className="flex items-center gap-1.5">
-              {steps.map((s, i) => (
-                <span
-                  key={s.key}
-                  style={{
-                    width: i === stepIndex ? 16 : 6,
-                    height: 6,
-                    borderRadius: 99,
-                    background: i === stepIndex ? "#818cf8" : "rgba(255,255,255,0.15)",
-                    transition: "all 0.25s ease",
-                  }}
-                />
-              ))}
-            </div>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <span className="font-mono text-[11px] text-white/50">
+              {String(stepIndex + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}
+            </span>
             <button
               onClick={finish}
               aria-label="Skip walkthrough"
-              style={{ background: "transparent", border: "none", color: "#475569", cursor: "pointer", padding: 2 }}
+              className="flex h-6 w-6 items-center justify-center rounded text-white/50 transition-colors hover:bg-white/10 hover:text-white"
             >
-              <FiX size={15} />
+              <FiX size={14} />
             </button>
           </div>
 
-          <div style={{ fontSize: 13.5, fontWeight: 700, color: "#f1f5f9", marginBottom: 4 }}>
-            {current.title}
-          </div>
-          <div style={{ fontSize: 12, color: "#94a3b8", lineHeight: 1.6, marginBottom: 14 }}>
-            {current.desc}
-          </div>
+          <p className="text-[14px] font-semibold">{current.title}</p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-white/70">{current.desc}</p>
 
-          <div className="flex items-center justify-between">
-            <button
-              onClick={finish}
-              style={{ background: "transparent", border: "none", color: "#64748b", fontSize: 11.5, fontWeight: 600, cursor: "pointer" }}
-            >
-              Skip
-            </button>
-            <button
-              onClick={next}
-              style={{
-                display: "inline-flex", alignItems: "center", gap: 6,
-                padding: "8px 14px", borderRadius: 9,
-                background: "linear-gradient(135deg,#6366f1,#818cf8)",
-                color: "#fff", fontSize: 12, fontWeight: 700,
-                border: "none", cursor: "pointer",
-              }}
-            >
-              {stepIndex >= steps.length - 1 ? "Got it" : "Next"} <FiArrowRight size={12} />
-            </button>
+          <div className="mt-4 flex items-center justify-between">
+            <div className="flex gap-1">
+              {steps.map((s, i) => (
+                <span
+                  key={s.key}
+                  className={`h-1 rounded-full transition-all ${i === stepIndex ? "w-5 bg-stamp" : "w-2 bg-white/20"}`}
+                />
+              ))}
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={finish}
+                className="rounded-md px-2.5 py-1.5 text-[12px] text-white/60 transition-colors hover:text-white"
+              >
+                Skip
+              </button>
+              <button
+                onClick={next}
+                className="inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-[12px] font-medium text-ink transition-colors hover:bg-paper"
+              >
+                {isLast ? "Got it" : "Next"} <FiArrowRight size={12} />
+              </button>
+            </div>
           </div>
         </div>
       )}

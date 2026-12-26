@@ -1,7 +1,8 @@
 import { useContext, useState } from "react";
-import { FiMail, FiX } from "react-icons/fi";
+import { FiX } from "react-icons/fi";
 import { userContext } from "../../context/userContext.js";
 import InstallAddonButton from "../common/InstallAddonButton.jsx";
+import { Postmark } from "../common/Logo.jsx";
 
 const STORAGE_KEY = "mailtracker-addon-onboarding-dismissed";
 
@@ -11,8 +12,6 @@ const AddonOnboarding = () => {
     () => localStorage.getItem(STORAGE_KEY) === "true",
   );
 
-  // null means "never used". A missing field means the backend doesn't report
-  // add-on use yet, so we don't show anything for it.
   const neverUsed =
     accounts.some((acc) => acc.addonLastSeenAt === null) &&
     !accounts.some((acc) => acc.addonLastSeenAt);
@@ -25,26 +24,22 @@ const AddonOnboarding = () => {
   };
 
   return (
-    <div className="flex items-center gap-3 shrink-0 bg-indigo-50 border border-indigo-100 rounded-[14px] px-4 py-3">
-      <div className="w-9 h-9 rounded-xl bg-white border border-indigo-100 text-indigo-500 flex items-center justify-center shrink-0">
-        <FiMail size={16} />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-[13px] font-bold text-slate-900">
-          Get replies into MailTracker
-        </p>
-        <p className="text-[12px] text-slate-500 leading-relaxed">
-          Install the MailTracker add-on in Gmail. When a reply arrives, open it
-          with the MailTracker panel open and we&apos;ll record it here.
+    <div className="flex items-center gap-4 rounded-lg border border-line border-l-[3px] border-l-stamp bg-surface px-4 py-3">
+      <Postmark size={26} className="shrink-0 text-stamp" />
+      <div className="min-w-0 flex-1">
+        <p className="text-[13.5px] font-semibold text-ink">Get replies into Mail Tracker</p>
+        <p className="text-[12.5px] leading-relaxed text-ink-3">
+          Install the add-on in Gmail. Open a reply with the Mail Tracker panel open and it&apos;s
+          recorded here.
         </p>
       </div>
       <InstallAddonButton />
       <button
         onClick={dismiss}
         aria-label="Dismiss"
-        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-white transition-colors shrink-0"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
       >
-        <FiX size={16} />
+        <FiX size={15} />
       </button>
     </div>
   );

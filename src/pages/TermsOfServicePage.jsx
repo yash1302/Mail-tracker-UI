@@ -1,54 +1,41 @@
-import React from "react";
+import Logo from "../components/common/Logo.jsx";
 
-const TermsOfService = () => {
-  return (
-    <div className="min-h-screen bg-gray-50 py-10 px-4">
-      {" "}
-      <div className="max-w-4xl mx-auto bg-white shadow-lg rounded-2xl p-8">
-        <h1 className="text-3xl font-bold mb-4">Terms of Service</h1>
-        <p className="text-sm text-gray-500 mb-6">Last updated: April 2026</p>
+const SECTIONS = [
+  ["Acceptance", "By using this application, you agree to these terms."],
+  ["Use of Service", "You agree to use the app only for lawful purposes."],
+  ["User Accounts", "You are responsible for maintaining your account and activity."],
+  [
+    "Google Integration",
+    "This application integrates with Google services and must be used in compliance with their policies.",
+  ],
+  ["Termination", "We may suspend or terminate access if terms are violated."],
+  ["Limitation of Liability", "We are not liable for damages resulting from use of this service."],
+  ["Changes", "Terms may be updated at any time."],
+  ["Contact", "jadhavyash623@gmail.com"],
+];
 
-        <h2 className="text-xl font-semibold mt-6 mb-2">Acceptance</h2>
-        <p className="mb-4">
-          By using this application, you agree to these terms.
-        </p>
-
-        <h2 className="text-xl font-semibold mt-6 mb-2">Use of Service</h2>
-        <p className="mb-4">
-          You agree to use the app only for lawful purposes.
-        </p>
-
-        <h2 className="text-xl font-semibold mt-6 mb-2">User Accounts</h2>
-        <p className="mb-4">
-          You are responsible for maintaining your account and activity.
-        </p>
-
-        <h2 className="text-xl font-semibold mt-6 mb-2">Google Integration</h2>
-        <p className="mb-4">
-          This application integrates with Google services and must be used in
-          compliance with their policies.
-        </p>
-
-        <h2 className="text-xl font-semibold mt-6 mb-2">Termination</h2>
-        <p className="mb-4">
-          We may suspend or terminate access if terms are violated.
-        </p>
-
-        <h2 className="text-xl font-semibold mt-6 mb-2">
-          Limitation of Liability
-        </h2>
-        <p className="mb-4">
-          We are not liable for damages resulting from use of this service.
-        </p>
-
-        <h2 className="text-xl font-semibold mt-6 mb-2">Changes</h2>
-        <p className="mb-4">Terms may be updated at any time.</p>
-
-        <h2 className="text-xl font-semibold mt-6 mb-2">Contact</h2>
-        <p>jadhavyash623@gmail.com</p>
+const TermsOfService = () => (
+  <main className="min-h-screen bg-paper px-6 py-10">
+    <article className="mx-auto max-w-2xl">
+      <a href="/landing" aria-label="Mail Tracker home">
+        <Logo />
+      </a>
+      <header className="mb-10 mt-12 border-b border-line pb-8">
+        <h1 className="text-[36px] font-semibold leading-tight tracking-[-0.025em] text-ink">
+          Terms of Service
+        </h1>
+        <p className="mt-2 font-mono text-[12px] text-ink-3">Last updated: April 2026</p>
+      </header>
+      <div className="space-y-8 text-[15px] leading-7 text-ink-2">
+        {SECTIONS.map(([title, body]) => (
+          <section key={title}>
+            <h2 className="mb-2 text-[19px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
+            <p>{body}</p>
+          </section>
+        ))}
       </div>
-    </div>
-  );
-};
+    </article>
+  </main>
+);
 
 export default TermsOfService;

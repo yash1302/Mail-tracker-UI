@@ -1,17 +1,80 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
 
 @import "tailwindcss";
+@source not "../.claude";
+
+@theme {
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-paper: #f4f2ec;
+  --color-paper-2: #ebe8df;
+  --color-surface: #ffffff;
+  --color-line: #e2dfd5;
+  --color-line-strong: #cbc6b8;
+
+  --color-ink: #17171a;
+  --color-ink-2: #4a4943;
+  --color-ink-3: #736f66;
+
+  --color-stamp: #c4391c;
+  --color-stamp-dark: #a52f15;
+  --color-stamp-tint: #fbe9e3;
+
+  --color-ok: #2c7049;
+  --color-ok-tint: #e3f0e7;
+  --color-info: #2b579e;
+  --color-info-tint: #e7edf7;
+  --color-warn: #8f5507;
+  --color-warn-tint: #f6ecd8;
+  --color-bad: #b42318;
+  --color-bad-tint: #fbe6e3;
+}
 
 @layer base {
+  html,
   body {
-    font-family: "Inter", sans-serif;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "ss01", "tnum";
+  }
+
+  ::selection {
+    background: var(--color-stamp-tint);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-stamp);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
   }
 }
 
-@keyframes fadeSlideUp {
+@utility label-caps {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+
+@keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -19,16 +82,60 @@
   }
 }
 
-@keyframes blobDrift {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(30px, -20px) scale(1.08);
+@utility animate-rise {
+  animation: rise 0.22s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
+.ProseMirror {
+  outline: none;
+}
+
+.ProseMirror p {
+  margin: 0 0 0.6em;
+}
+
 .ProseMirror a {
-  @apply text-blue-600 underline hover:text-blue-700;
+  color: var(--color-info);
+  text-decoration: underline;
+}
+
+.ProseMirror ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+
+.ProseMirror ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+
+.Toastify__toast {
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  box-shadow: 0 8px 24px rgb(23 23 26 / 0.08);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--color-ink);
+  min-height: 52px;
+}
+
+.Toastify__toast-icon {
+  width: 16px;
+}
+
+.Toastify {
+  --toastify-color-success: var(--color-ok);
+  --toastify-color-error: var(--color-bad);
+  --toastify-color-warning: var(--color-warn);
+  --toastify-color-info: var(--color-info);
+  --toastify-text-color-light: var(--color-ink);
 }

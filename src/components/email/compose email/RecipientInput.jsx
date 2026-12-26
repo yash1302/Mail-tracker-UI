@@ -1,13 +1,13 @@
 import { FiUsers, FiX } from "react-icons/fi";
+import Badge from "../../common/Badge.jsx";
 
-const isValidEmail = (email) => {
-  return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}$/.test(email);
-};
+const isValidEmail = (email) =>
+  /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}$/.test(email);
 
 const RecipientInput = ({
   label = "To",
   recipients,
-  setRecipients, // 🔥 needed for edit
+  setRecipients,
   removeRecipient,
   recipientInput,
   setRecipientInput,
@@ -18,104 +18,86 @@ const RecipientInput = ({
 }) => {
   const isPrimary = variant === "primary";
 
-  // 🔥 EDIT CHIP FUNCTION
   const editRecipient = (index) => {
     if (disabled) return;
-
     const email = recipients[index];
-
-    // remove chip
     setRecipients((prev) => prev.filter((_, i) => i !== index));
-
-    // put back in input
     setRecipientInput(email);
   };
 
   return (
-    <div className="flex flex-col gap-[5px]">
-      {/* Label */}
-      <div className="flex items-center justify-between">
-        <label className="flex items-center gap-[5px] text-[11px] font-bold text-slate-400 uppercase tracking-[0.05em]">
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-2">
+        <span className="label-caps flex items-center gap-1.5">
           <FiUsers size={11} />
           {label}
-          {recipients.length > 1 && (
-            <span
-              className={`ml-[4px] text-[10px] font-medium px-[7px] py-[1px] rounded-full ${
-                isPrimary
-                  ? "text-indigo-500 bg-indigo-50"
-                  : "text-slate-500 bg-slate-100"
-              }`}
-            >
-              Mass send · {recipients.length} recipients
-            </span>
-          )}
-        </label>
+        </span>
+        {recipients.length > 1 && (
+          <Badge tone={isPrimary ? "info" : "neutral"}>
+            Mass send · {recipients.length} recipients
+          </Badge>
+        )}
       </div>
 
-      {/* Input Box */}
       <div
-        onClick={(e) =>
-          !disabled && e.currentTarget.querySelector("input")?.focus()
-        }
-        className={`min-h-[44px] border border-slate-200 rounded-[10px] px-[10px] py-[6px] flex flex-wrap gap-[5px] items-center bg-white ${
-          disabled ? "opacity-50 bg-slate-50" : "cursor-text"
+        onClick={(e) => !disabled && e.currentTarget.querySelector("input")?.focus()}
+        className={`flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1.5 transition-colors focus-within:border-ink ${
+          disabled ? "bg-paper opacity-50" : "cursor-text hover:border-line-strong"
         }`}
       >
-        {/* 🔥 CHIPS */}
-        {recipients.map((r, i) => (
-          <span
-            key={i}
-            onClick={() => editRecipient(i)} // 🔥 editable
-            className={`inline-flex items-center gap-[4px] rounded-[7px] px-[8px] py-[3px] text-[12px] font-medium shrink-0 cursor-pointer ${
-              isValidEmail(r)
-                ? isPrimary
-                  ? "bg-indigo-50 border border-indigo-200 text-indigo-600"
-                  : "bg-slate-100 border border-slate-200 text-slate-600"
-                : "bg-red-100 border border-red-200 text-red-600" // 🔥 invalid highlight
-            }`}
-          >
-            {r}
-
-            <button
-              onClick={(e) => {
-                e.stopPropagation(); // 🔥 prevent edit click
-                !disabled && removeRecipient(r);
-              }}
-              className="text-slate-400 hover:text-slate-600 flex"
+        {recipients.map((r, i) => {
+          const valid = isValidEmail(r);
+          return (
+            <span
+              key={i}
+              onClick={() => editRecipient(i)}
+              title={valid ? `${r} (click to edit)` : `${r}: invalid email, click to edit`}
+              className={`inline-flex h-6 min-w-0 max-w-full cursor-pointer items-center gap-1 rounded border pl-2 pr-0.5 font-mono text-[12px] ${
+                valid
+                  ? "border-line bg-paper text-ink"
+                  : "border-bad/30 bg-bad-tint text-bad"
+              }`}
             >
-              <FiX size={10} />
-            </button>
-          </span>
-        ))}
+              <span className="truncate">{r}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${r}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!disabled) removeRecipient(r);
+                }}
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-3 hover:bg-paper-2 hover:text-ink"
+              >
+                <FiX size={11} />
+              </button>
+            </span>
+          );
+        })}
 
-        {/* 🔥 INPUT */}
         <input
           value={recipientInput}
           onChange={(e) => setRecipientInput(e.target.value)}
           onKeyDown={handleRecipientKey}
           onBlur={() => {
-            // 🔥 ONLY ADD IF VALID
-            if (!disabled && isValidEmail(recipientInput)) {
-              addRecipient(recipientInput);
-            }
+            if (!disabled && isValidEmail(recipientInput)) addRecipient(recipientInput);
           }}
           disabled={disabled}
+          aria-label={`${label} recipients`}
           placeholder={
             recipients.length === 0
-              ? `${label.toLowerCase()}@example.com — press Enter`
-              : "Add another email..."
+              ? `${label.toLowerCase()}@example.com`
+              : "Add another email"
           }
-          className="border-none outline-none text-[12.5px] text-slate-700 bg-transparent flex-grow min-w-[200px]"
+          className="min-w-0 basis-48 grow border-none bg-transparent px-1 font-mono text-[12.5px] text-ink outline-none placeholder:font-sans placeholder:text-ink-3"
         />
       </div>
 
-      {/* Helper */}
-      <p className="text-[11px] text-slate-400">
+      <p className="text-[12px] text-ink-3">
         Press{" "}
-        <kbd className="text-[10px] bg-slate-100 border rounded px-[5px] py-[1px]">
+        <kbd className="rounded border border-line bg-paper px-1 font-mono text-[11px] text-ink-2">
           Enter
         </kbd>{" "}
-        to add
+        to add. Click an address to edit it.
       </p>
     </div>
   );

@@ -1,20 +1,18 @@
 import { useState } from "react";
-import { FiPlus, FiRefreshCw, FiTrash2, FiX } from "react-icons/fi";
+import { FiPlus, FiTrash2 } from "react-icons/fi";
 import isEmail from "validator/lib/isEmail";
 import { toast } from "react-toastify";
-import Modal from "../common/Modal.jsx";
+import Modal, { ModalFooter, ModalHeader } from "../common/Modal.jsx";
+import Button from "../common/Button.jsx";
+import { Input, Label } from "../common/Field.jsx";
 import { createContactApi, updateContactApi } from "../../utils/api.utils.js";
 import { toCamelKey } from "../../utils/personalization.js";
-
-const labelClass =
-  "text-[10.5px] font-bold text-slate-400 uppercase tracking-[0.05em] block mb-[6px]";
-const inputClass =
-  "w-full border border-slate-200 rounded-[9px] px-[11px] py-[8px] text-[13px] text-slate-700 outline-none focus:border-indigo-500 disabled:opacity-50 disabled:bg-slate-50";
+import { LIMITS } from "../../utils/limits.js";
 
 const BASIC_FIELDS = [
-  ["firstName", "First name"],
-  ["lastName", "Last name"],
-  ["company", "Company"],
+  ["firstName", "First name", LIMITS.name],
+  ["lastName", "Last name", LIMITS.name],
+  ["company", "Company", LIMITS.company],
 ];
 
 const ContactModal = ({ contact, onClose, onSaved }) => {
@@ -75,101 +73,85 @@ const ContactModal = ({ contact, onClose, onSaved }) => {
 
   return (
     <Modal onClose={close} width="520px">
-      <div className="flex items-center justify-between px-[22px] py-[16px] border-b border-slate-100">
-        <h2 className="text-[15px] font-bold text-slate-900">
-          {isEdit ? "Edit Contact" : "New Contact"}
-        </h2>
-        <button
-          onClick={close}
-          aria-label="Close"
-          className="p-[4px] rounded-md text-slate-400 hover:bg-slate-100 cursor-pointer"
-        >
-          <FiX size={16} />
-        </button>
-      </div>
+      <ModalHeader title={isEdit ? "Edit contact" : "New contact"} onClose={close} />
 
-      <fieldset
-        disabled={saving}
-        className="px-[22px] py-[18px] flex flex-col gap-[14px] max-h-[65vh] overflow-y-auto"
-      >
+      <fieldset disabled={saving} className="flex flex-col gap-4 overflow-y-auto px-5 py-5">
         <div>
-          <label className={labelClass}>Email</label>
-          <input
+          <Label htmlFor="contact-email">Email</Label>
+          <Input
+            id="contact-email"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             placeholder="name@company.com"
-            className={inputClass}
+            className="font-mono"
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-[10px]">
-          {BASIC_FIELDS.map(([key, label]) => (
+        <div className="grid grid-cols-2 gap-3">
+          {BASIC_FIELDS.map(([key, label, maxLength]) => (
             <div key={key} className={key === "company" ? "col-span-2" : ""}>
-              <label className={labelClass}>{label}</label>
-              <input
+              <Label htmlFor={`contact-${key}`}>{label}</Label>
+              <Input
+                id={`contact-${key}`}
                 value={form[key]}
+                maxLength={maxLength}
                 onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                className={inputClass}
               />
             </div>
           ))}
         </div>
 
         <div>
-          <label className={labelClass}>Custom variables</label>
-          <div className="flex flex-col gap-[6px]">
+          <Label hint="Fill {{placeholders}} in your emails">Custom variables</Label>
+          <div className="flex flex-col gap-2">
             {variables.map((v, i) => (
-              <div key={i} className="flex items-center gap-[6px]">
-                <input
+              <div key={i} className="flex items-center gap-2">
+                <Input
                   value={v.key}
+                  maxLength={LIMITS.variableKey}
                   onChange={(e) => updateVariable(i, "key", e.target.value)}
                   placeholder="Name, e.g. role"
-                  className={`${inputClass} w-[40%]`}
+                  aria-label="Variable name"
+                  className="w-2/5 font-mono"
                 />
-                <input
+                <Input
                   value={v.value}
+                  maxLength={LIMITS.variableValue}
                   onChange={(e) => updateVariable(i, "value", e.target.value)}
                   placeholder="Value"
-                  className={inputClass}
+                  aria-label="Variable value"
                 />
-                <button
-                  type="button"
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  icon={FiTrash2}
                   onClick={() => setVariables((rows) => rows.filter((_, j) => j !== i))}
                   aria-label="Remove variable"
-                  className="p-[7px] rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 cursor-pointer"
-                >
-                  <FiTrash2 size={13} />
-                </button>
+                  className="hover:text-bad!"
+                />
               </div>
             ))}
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={FiPlus}
               onClick={() => setVariables((rows) => [...rows, { key: "", value: "" }])}
-              className="self-start flex items-center gap-[4px] text-[12px] font-semibold text-indigo-500 hover:text-indigo-600 cursor-pointer"
+              className="self-start"
             >
-              <FiPlus size={12} /> Add variable
-            </button>
+              Add variable
+            </Button>
           </div>
         </div>
       </fieldset>
 
-      <div className="flex justify-end gap-[8px] px-[22px] py-[14px] border-t border-slate-100 bg-slate-50">
-        <button
-          onClick={close}
-          disabled={saving}
-          className="px-[16px] py-[8px] text-[13px] font-medium border border-slate-200 rounded-[10px] text-slate-600 hover:bg-white cursor-pointer disabled:opacity-50"
-        >
+      <ModalFooter>
+        <Button onClick={close} disabled={saving}>
           Cancel
-        </button>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="flex items-center gap-[6px] px-[16px] py-[8px] text-[13px] font-semibold rounded-[10px] bg-indigo-500 text-white hover:bg-indigo-600 cursor-pointer disabled:opacity-60"
-        >
-          {saving && <FiRefreshCw size={13} className="animate-spin" />}
-          {isEdit ? "Save Changes" : "Create Contact"}
-        </button>
-      </div>
+        </Button>
+        <Button variant="primary" onClick={handleSave} loading={saving}>
+          {isEdit ? "Save changes" : "Create contact"}
+        </Button>
+      </ModalFooter>
     </Modal>
   );
 };

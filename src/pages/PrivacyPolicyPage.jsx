@@ -1,5 +1,5 @@
 
-import React from "react";
+import Logo from "../components/common/Logo.jsx";
 
 const PrivacyPolicy = () => {
   const sections = [
@@ -30,16 +30,16 @@ const PrivacyPolicy = () => {
       content: (
         <>
           <p>We may collect the following categories of information:</p>
-          <h3 className="font-semibold mt-4 mb-2">
+          <h3 className="mt-5 mb-2 text-[15px] font-semibold text-ink">
             A. Account Information
           </h3>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul className="list-disc space-y-1 pl-6 marker:text-ink-3">
             <li>Name and email address provided through Google Sign-In.</li>
             <li>Google account identifiers required for authentication.</li>
             <li>Account preferences and application settings.</li>
           </ul>
 
-          <h3 className="font-semibold mt-4 mb-2">
+          <h3 className="mt-5 mb-2 text-[15px] font-semibold text-ink">
             B. Gmail Information
           </h3>
           <p>
@@ -47,7 +47,7 @@ const PrivacyPolicy = () => {
             permissions, MailTracker may access the following information,
             as needed for the features you use:
           </p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul className="list-disc space-y-1 pl-6 marker:text-ink-3">
             <li>Email addresses of recipients and senders.</li>
             <li>Email subjects and message content.</li>
             <li>Email thread and message identifiers.</li>
@@ -59,10 +59,10 @@ const PrivacyPolicy = () => {
             </li>
           </ul>
 
-          <h3 className="font-semibold mt-4 mb-2">
+          <h3 className="mt-5 mb-2 text-[15px] font-semibold text-ink">
             C. Application Information
           </h3>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul className="list-disc space-y-1 pl-6 marker:text-ink-3">
             <li>Email templates and saved drafts.</li>
             <li>Follow-up schedules and application statuses.</li>
             <li>Job application and recruiter information you provide.</li>
@@ -76,7 +76,7 @@ const PrivacyPolicy = () => {
       content: (
         <>
           <p>We use the collected information for the following purposes:</p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul className="list-disc space-y-1 pl-6 marker:text-ink-3">
             <li>Authenticate users and manage their accounts.</li>
             <li>Connect authorized Gmail accounts.</li>
             <li>Send emails using features explicitly requested by users.</li>
@@ -145,7 +145,7 @@ const PrivacyPolicy = () => {
             MailTracker provides email engagement tracking features.
             Depending on the features enabled, these may include:
           </p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul className="list-disc space-y-1 pl-6 marker:text-ink-3">
             <li>Email open tracking using tracking pixels.</li>
             <li>Link click tracking using tracked links.</li>
             <li>Engagement statistics displayed in your dashboard.</li>
@@ -197,7 +197,7 @@ const PrivacyPolicy = () => {
           <p>
             We may share limited information in the following circumstances:
           </p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul className="list-disc space-y-1 pl-6 marker:text-ink-3">
             <li>
               <strong>Service providers:</strong> With infrastructure,
               hosting, database, and other providers that help us operate
@@ -243,7 +243,7 @@ const PrivacyPolicy = () => {
       content: (
         <>
           <p>You have several choices regarding your information:</p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul className="list-disc space-y-1 pl-6 marker:text-ink-3">
             <li>
               You can choose whether to connect your Google account
               and authorize Gmail permissions.
@@ -304,7 +304,7 @@ const PrivacyPolicy = () => {
             Email:{" "}
             <a
               href="mailto:jadhavyash623@gmail.com"
-              className="text-blue-600 underline"
+              className="text-ink underline decoration-stamp underline-offset-4"
             >
               jadhavyash623@gmail.com
             </a>
@@ -315,26 +315,29 @@ const PrivacyPolicy = () => {
   ];
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-10 sm:px-6">
-      <article className="mx-auto max-w-4xl rounded-2xl bg-white p-6 shadow-lg sm:p-10">
-        <header className="mb-8 border-b border-gray-200 pb-6">
-          <h1 className="mb-3 text-3xl font-bold text-gray-900">
+    <main className="min-h-screen bg-paper px-6 py-10">
+      <article className="mx-auto max-w-2xl">
+        <a href="/landing" aria-label="Mail Tracker home">
+          <Logo />
+        </a>
+        <header className="mb-10 mt-12 border-b border-line pb-8">
+          <h1 className="text-[36px] font-semibold leading-tight tracking-[-0.025em] text-ink">
             Privacy Policy
           </h1>
-          <p className="text-sm text-gray-500">
+          <p className="mt-2 font-mono text-[12px] text-ink-3">
             Last updated: September 27, 2026
           </p>
-          <p className="mt-4 leading-7 text-gray-700">
+          <p className="mt-5 text-[15px] leading-7 text-ink-2">
             This policy describes how MailTracker collects, uses,
             stores, and protects your information when you use our
             application.
           </p>
         </header>
 
-        <div className="space-y-8 text-base leading-7 text-gray-700">
+        <div className="space-y-10 text-[15px] leading-7 text-ink-2">
           {sections.map((section) => (
             <section key={section.title}>
-              <h2 className="mb-3 text-xl font-semibold text-gray-900">
+              <h2 className="mb-3 text-[19px] font-semibold tracking-[-0.01em] text-ink">
                 {section.title}
               </h2>
               <div className="space-y-3">{section.content}</div>
@@ -342,7 +345,7 @@ const PrivacyPolicy = () => {
           ))}
         </div>
 
-        <footer className="mt-10 border-t border-gray-200 pt-5 text-center text-sm text-gray-500">
+        <footer className="mt-14 border-t border-line pt-6 font-mono text-[12px] text-ink-3">
           © 2026 MailTracker. All rights reserved.
         </footer>
       </article>

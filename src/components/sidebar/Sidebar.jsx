@@ -1,81 +1,79 @@
-import {
-  FiSend,
-  FiClock,
-  FiLayers,
-  FiLogOut,
-  FiGrid,
-  FiEdit3,
-  FiInbox,
-  FiSettings,
-  FiUsers,
-} from "react-icons/fi";
-
-import SidebarItem from "./SidebarItem.jsx";
-import SidebarSection from "./SidebarSection.jsx";
+import { NavLink } from "react-router-dom";
+import { FiSend, FiClock, FiGrid, FiFileText, FiSettings, FiUsers, FiX } from "react-icons/fi";
+import { Postmark } from "../common/Logo.jsx";
 import UserProfile from "./UserProfile.jsx";
-import { useLocation, useNavigate } from "react-router-dom";
-import { useContext } from "react";
-import { userContext } from "../../context/userContext.js";
 
-const Sidebar = () => {
-  const location = useLocation();
-  const { setActive } = useContext(userContext);
-  const activeFromPath = location.pathname.split("/")[1];
-  const menu = [
-    { name: "Dashboard", key: "dashboard", Icon: FiGrid },
-    { name: "Send Emails", key: "send_mail", Icon: FiSend },
-    { name: "Drafts", key: "drafts", Icon: FiEdit3 },
-    { name: "Follow-ups", key: "followups", Icon: FiClock },
-    { name: "Contacts", key: "contacts", Icon: FiUsers },
-  ];
-  const navigate = useNavigate();
+const MENU = [
+  { label: "Dashboard", to: "/dashboard", Icon: FiGrid },
+  { label: "Send emails", to: "/send_mail", Icon: FiSend },
+  { label: "Drafts", to: "/drafts", Icon: FiFileText },
+  { label: "Follow-ups", to: "/followups", Icon: FiClock },
+  { label: "Contacts", to: "/contacts", Icon: FiUsers },
+];
 
-  const handleClick = (key) => {
-    navigate(`/${key}`);
-    setActive(key);
-  };
-  return (
-    <div className="w-55 h-screen flex flex-col bg-linear-to-b from-slate-900 to-slate-800 border-r border-white/5 sticky top-0">
-      {/* Logo */}
-      <div className="px-5 py-4 border-b border-white/5">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-linear-to-br from-indigo-500 to-indigo-400 flex items-center justify-center shadow-lg">
-            <FiLayers className="text-white text-sm" />
-          </div>
+// Three widths: full (lg and up), an icon rail (md to lg), and below md a
+// drawer opened from the navbar. Labels stay readable to screen readers in
+// the rail; the icons carry a title.
+const RAIL_HIDDEN = "md:max-lg:sr-only";
 
-          <div>
-            <p className="text-sm font-bold text-slate-100">Mail Tracker</p>
-           
-          </div>
-        </div>
-      </div>
+const SidebarLink = ({ to, label, Icon }) => (
+  <NavLink
+    to={to}
+    title={label}
+    className={({ isActive }) =>
+      `group flex h-8 items-center gap-2.5 rounded-md border px-2.5 text-[13px] transition-colors md:max-lg:justify-center md:max-lg:px-0 ${
+        isActive
+          ? "border-line bg-surface font-medium text-ink shadow-[0_1px_0_rgb(23_23_26/0.04)]"
+          : "border-transparent text-ink-2 hover:bg-paper-2 hover:text-ink"
+      }`
+    }
+  >
+    {({ isActive }) => (
+      <>
+        <Icon size={15} className={`shrink-0 ${isActive ? "text-stamp" : "text-ink-3 group-hover:text-ink-2"}`} />
+        <span className={`truncate ${RAIL_HIDDEN}`}>{label}</span>
+      </>
+    )}
+  </NavLink>
+);
 
-      {/* Menu */}
-      <SidebarSection title="Main Menu">
-        {menu.map((item) => (
-          <SidebarItem
-            key={item.key}
-            label={item.name}
-            Icon={item.Icon}
-            active={activeFromPath === item.key}
-            onClick={() => handleClick(item.key)}
-          />
-        ))}
-      </SidebarSection>
-
-      {/* Bottom */}
-      <div className="border-t border-white/5 p-3 space-y-2">
-        <SidebarItem
-          label="Settings"
-          Icon={FiSettings}
-          active={activeFromPath === "settings"}
-          onClick={() => handleClick("settings")}
-        />
-
-        <UserProfile />
-      </div>
+const Sidebar = ({ open = false, onClose }) => (
+  <aside
+    className={`fixed inset-y-0 left-0 z-40 flex h-screen w-[232px] shrink-0 flex-col border-r border-line bg-paper transition-transform md:sticky md:top-0 md:z-auto md:w-14 md:translate-x-0 lg:w-[232px] ${
+      open ? "translate-x-0 shadow-[0_24px_64px_rgb(23_23_26/0.18)]" : "-translate-x-full"
+    }`}
+  >
+    <div className="flex h-14 items-center justify-between px-4 md:max-lg:justify-center md:max-lg:px-0">
+      <span className="inline-flex items-center gap-2" title="Mail Tracker">
+        <Postmark size={26} className="shrink-0 text-stamp" />
+        <span className={`text-[15px] font-semibold tracking-[-0.01em] text-ink ${RAIL_HIDDEN}`}>
+          Mail Tracker
+        </span>
+      </span>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close menu"
+        className="flex h-7 w-7 items-center justify-center rounded-md text-ink-3 hover:bg-paper-2 hover:text-ink md:hidden"
+      >
+        <FiX size={15} />
+      </button>
     </div>
-  );
-};
+
+    <nav className="flex-1 overflow-y-auto px-3 pt-3 md:max-lg:px-2">
+      <p className={`label-caps px-2.5 pb-2 ${RAIL_HIDDEN}`}>Workspace</p>
+      <div className="flex flex-col gap-0.5">
+        {MENU.map((item) => (
+          <SidebarLink key={item.to} {...item} />
+        ))}
+      </div>
+    </nav>
+
+    <div className="flex flex-col gap-1 border-t border-line p-3 md:max-lg:px-2">
+      <SidebarLink to="/settings" label="Settings" Icon={FiSettings} />
+      <UserProfile />
+    </div>
+  </aside>
+);
 
 export default Sidebar;

@@ -30,7 +30,7 @@ const VariablePicker = ({ extraKeys = [], onInsert, disabled = false, compact = 
   };
 
   const itemClass =
-    "w-full text-left px-[10px] py-[6px] rounded-md text-[12px] hover:bg-indigo-50 flex items-center justify-between gap-[10px] cursor-pointer";
+    "flex w-full items-center justify-between gap-3 rounded px-2.5 py-1.5 text-left text-[12.5px] hover:bg-paper-2";
 
   return (
     <div ref={ref} className="relative">
@@ -38,51 +38,49 @@ const VariablePicker = ({ extraKeys = [], onInsert, disabled = false, compact = 
         type="button"
         onClick={() => setOpen((v) => !v)}
         disabled={disabled}
-        className={`flex items-center gap-[5px] rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-          compact ? "px-[7px] py-[4px] text-[11px]" : "px-2 py-1 text-[12px]"
+        aria-expanded={open}
+        aria-label={compact ? "Insert variable" : undefined}
+        className={`flex items-center gap-1.5 rounded-md border border-line bg-surface font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink disabled:opacity-50 ${
+          compact ? "h-6 px-1.5 text-[11.5px]" : "h-7 px-2 text-[12px]"
         }`}
       >
         <FiCode size={12} />
         {!compact && "Insert variable"}
-        <FiChevronDown size={11} />
+        <FiChevronDown size={12} />
       </button>
 
       {open && (
-        <div className="absolute right-0 z-30 mt-[6px] w-[250px] bg-white border border-slate-200 rounded-[10px] shadow-lg p-[6px] max-h-[340px] overflow-y-auto">
-          <p className="px-[10px] pt-[4px] pb-[2px] text-[10px] font-bold text-slate-400 uppercase tracking-[0.05em]">
-            Built-in
-          </p>
+        <div className="animate-rise absolute right-0 z-30 mt-1.5 max-h-80 w-64 overflow-y-auto rounded-lg border border-line bg-surface p-1.5 shadow-[0_12px_32px_rgb(23_23_26/0.12)]">
+          <p className="label-caps px-2.5 pb-1 pt-1">Built-in</p>
           {BUILT_IN_VARIABLES.map((v) => (
             <button key={v.key} type="button" onClick={() => pick(v.key)} className={itemClass}>
-              <span className="text-slate-700">{v.label}</span>
-              <code className="text-[10.5px] text-indigo-500">{`{{${v.key}}}`}</code>
+              <span className="text-ink">{v.label}</span>
+              <code className="font-mono text-[11px] text-ink-3">{`{{${v.key}}}`}</code>
             </button>
           ))}
 
           {customKeys.length > 0 && (
             <>
-              <p className="px-[10px] pt-[8px] pb-[2px] text-[10px] font-bold text-slate-400 uppercase tracking-[0.05em]">
-                Custom
-              </p>
+              <p className="label-caps px-2.5 pb-1 pt-2.5">Custom</p>
               {customKeys.map((key) => (
                 <button key={key} type="button" onClick={() => pick(key)} className={itemClass}>
-                  <code className="text-[11px] text-indigo-500">{`{{${key}}}`}</code>
+                  <code className="font-mono text-[11.5px] text-ink">{`{{${key}}}`}</code>
                 </button>
               ))}
             </>
           )}
 
-          <div className="mt-[6px] border-t border-slate-100 px-[10px] pt-[8px] pb-[4px]">
-            <p className="flex items-center gap-[4px] text-[10px] font-bold text-slate-400 uppercase tracking-[0.05em] mb-[4px]">
-              <FiHelpCircle size={10} /> Syntax
+          <div className="mt-1.5 border-t border-line px-2.5 pb-1 pt-2.5">
+            <p className="label-caps mb-1.5 flex items-center gap-1">
+              <FiHelpCircle size={11} /> Syntax
             </p>
             {SYNTAX_HELP.map(([code, meaning]) => (
-              <p key={code} className="text-[11px] text-slate-500 leading-[1.6]">
-                <code className="text-indigo-500">{code}</code> {meaning}
+              <p key={code} className="text-[12px] leading-relaxed text-ink-2">
+                <code className="font-mono text-[11px] text-ink">{code}</code> {meaning}
               </p>
             ))}
-            <p className="text-[11px] text-slate-400 leading-[1.5] mt-[2px]">
-              Case and separators don't matter: {"{{first_name}}"} = {"{{firstName}}"}.
+            <p className="mt-1 text-[12px] leading-relaxed text-ink-3">
+              Case and separators don&apos;t matter: {"{{first_name}}"} = {"{{firstName}}"}.
               Works in subject and body.
             </p>
           </div>

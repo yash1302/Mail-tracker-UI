@@ -1,51 +1,29 @@
-import { FiExternalLink, FiRefreshCw } from "react-icons/fi";
-import Modal from "../common/Modal.jsx";
+import { FiExternalLink } from "react-icons/fi";
+import Modal, { ModalFooter } from "../common/Modal.jsx";
+import Button from "../common/Button.jsx";
 
-const ReplyCheckDialog = ({
-  gmailUrl,
-  marking = false,
-  onReplied,
-  onSend,
-  onClose,
-}) => (
+const ReplyCheckDialog = ({ gmailUrl, marking = false, onReplied, onSend, onClose }) => (
   <Modal onClose={() => !marking && onClose()} width="480px">
-    <div className="px-[22px] py-[20px]">
-      <h3 className="text-[15px] font-bold text-slate-900 mb-[6px]">
-        Has this person already replied?
-      </h3>
-      <p className="text-[13px] text-slate-500">
-        MailTracker only knows about replies you opened with the add-on or
-        marked yourself.
+    <div className="px-5 py-5">
+      <h3 className="text-[15px] font-semibold text-ink">Has this person already replied?</h3>
+      <p className="mt-1.5 text-[13px] leading-relaxed text-ink-2">
+        Mail Tracker only knows about replies you opened with the add-on or marked yourself.
+        Check Gmail before you send.
       </p>
     </div>
-    <div className="flex flex-wrap justify-end gap-[8px] px-[22px] py-[14px] border-t border-slate-100 bg-slate-50">
+    <ModalFooter>
       {gmailUrl && (
-        <a
-          href={gmailUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="flex items-center gap-[6px] mr-auto px-[12px] py-[8px] text-[13px] font-medium rounded-[10px] text-indigo-600 hover:bg-indigo-50"
-        >
-          <FiExternalLink size={13} />
+        <Button variant="ghost" icon={FiExternalLink} href={gmailUrl} className="mr-auto">
           Open in Gmail
-        </a>
+        </Button>
       )}
-      <button
-        onClick={onReplied}
-        disabled={marking}
-        className="flex items-center gap-[6px] px-[14px] py-[8px] text-[13px] font-medium border border-slate-200 rounded-[10px] text-slate-600 hover:bg-white cursor-pointer disabled:opacity-50"
-      >
-        {marking && <FiRefreshCw size={13} className="animate-spin" />}
+      <Button onClick={onReplied} loading={marking}>
         They replied
-      </button>
-      <button
-        onClick={onSend}
-        disabled={marking}
-        className="px-[14px] py-[8px] text-[13px] font-semibold rounded-[10px] text-white bg-indigo-500 hover:bg-indigo-600 cursor-pointer disabled:opacity-60"
-      >
+      </Button>
+      <Button variant="primary" onClick={onSend} disabled={marking}>
         No reply, send follow-up
-      </button>
-    </div>
+      </Button>
+    </ModalFooter>
   </Modal>
 );
 

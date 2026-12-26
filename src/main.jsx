@@ -7,7 +7,7 @@ import { ToastContainer } from "react-toastify";
 createRoot(document.getElementById("root")).render(
   <>
     <ContextProvider>
-      <ToastContainer />
+      <ToastContainer position="bottom-right" autoClose={3500} hideProgressBar newestOnTop closeButton={false} />
       <App />
     </ContextProvider>
   </>,

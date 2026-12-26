@@ -7,7 +7,6 @@ import { demoAccount } from "../data/demoData.js";
 const ContextProvider = ({ children }) => {
   const [screen, setScreen] = useState("landing");
   const [user, setUser] = useState(null);
-  const [active, setActive] = useState("dashboard");
   const [accounts, setAccounts] = useState([]);
   const [demoMode, setDemoMode] = useState(
     () => localStorage.getItem("mailtracker-demo") === "true",
@@ -82,8 +81,6 @@ const ContextProvider = ({ children }) => {
         setScreen,
         user,
         setUser,
-        active,
-        setActive,
         accounts,
         fetchAccounts,
         userName,

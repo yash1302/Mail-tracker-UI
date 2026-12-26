@@ -14,11 +14,8 @@ const Followups = () => {
 
   const counts = {
     Pending: queue.filter((x) => x.status === "Pending").length,
-
     Snoozed: queue.filter((x) => x.status === "Stopped").length,
-
     Completed: queue.filter((x) => x.status === "Completed").length,
-
     All: queue.length,
   };
 
@@ -54,7 +51,7 @@ const Followups = () => {
   }, [accounts, demoMode, handlegetFollowUpsApi]);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+    <div className="flex flex-col gap-6">
       <FollowUpQueueCard
         counts={counts}
         FOLLOWUP_THRESHOLD_DAYS={FOLLOWUP_THRESHOLD_DAYS}
@@ -65,7 +62,6 @@ const Followups = () => {
         counts={counts}
         handlegetFollowUpsApi={handlegetFollowUpsApi}
         isLoadingQueue={isLoadingQueue}
-        demoMode={demoMode}
       />
     </div>
   );

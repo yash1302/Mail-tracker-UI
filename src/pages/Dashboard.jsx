@@ -5,18 +5,17 @@ import AddonOnboarding from "../components/dashboard/AddonOnboarding.jsx";
 import FollowupQueue from "../components/dashboard/FollowupQueue.jsx";
 import OutreachTable from "../components/common/OutreachTable.jsx";
 import EmailDetailModal from "../components/modals/EmailDetailModal.jsx";
-import {
-  getSentEmails,
-  getDashboardKPI,
-} from "../utils/api.utils.js";
+import { getSentEmails, getDashboardKPI } from "../utils/api.utils.js";
 import { userContext } from "../context/userContext.js";
 import { hasRecordedReply } from "../utils/replies.js";
+import { recipientLabel, shortDate } from "../utils/recipient.js";
 import { toast } from "react-toastify";
-import { FaLongArrowAltRight } from "react-icons/fa";
+import { FiArrowRight } from "react-icons/fi";
+import Panel from "../components/common/Panel.jsx";
+import Button from "../components/common/Button.jsx";
 import { DASHBOARD_DEMO_EMAILS, DEMO_KPI } from "../data/demoData.js";
 import DemoConversionToast from "../components/Democonversiontoast.jsx";
 import DemoWalkthrough from "../components/Demowalkthrough.jsx";
-import DemoSignupBanner from "../components/Demosignupbanner.jsx";
 
 const WALKTHROUGH_STEPS = [
   {
@@ -154,10 +153,8 @@ const Dashboard = () => {
 
     const email = (initialMessage?.to || [])[0] || "";
 
-    const name = email
-      .split("@")[0]
-      .replace(/[._]/g, " ")
-      .replace(/\b\w/g, (c) => c.toUpperCase());
+    // Same identity as the follow-up queue: company first, then the person.
+    const name = recipientLabel({ email, subject: initialMessage?.subject || thread.subject });
 
     return {
       threadId: thread.threadId,
@@ -170,7 +167,7 @@ const Dashboard = () => {
         : lastMessage.direction === "incoming"
           ? "Received"
           : "Sent",
-      date: new Date(thread.lastActivityAt).toLocaleDateString(),
+      date: shortDate(thread.lastActivityAt ?? lastMessage.sentAt),
       openCount: lastMessage.opensCount || 0,
       clicksCount: thread.totalClicks || 0,
       messages,
@@ -182,26 +179,16 @@ const Dashboard = () => {
     };
   });
 
+  const highlight = (isActive) =>
+    isActive ? "ring-2 ring-stamp ring-offset-4 ring-offset-paper rounded-lg" : "";
+
   return (
     <DemoWalkthrough steps={demoMode ? WALKTHROUGH_STEPS : []}>
       {(activeKey, isStepActive) => (
-        <div className="flex flex-col gap-4 h-full min-h-0 font-sans">
-          {/* {demoMode && <DemoSignupBanner />} */}
-
+        <div className="flex h-full min-h-0 flex-col gap-6">
           <AddonOnboarding />
 
-          {/* KPI Cards */}
-          <div
-            className="flex flex-col gap-2 shrink-0 rounded-[14px] transition-all"
-            style={
-              isStepActive("analytics")
-                ? {
-                    boxShadow:
-                      "0 0 0 3px #818cf8, 0 0 0 6px rgba(129,140,248,0.25)",
-                  }
-                : undefined
-            }
-          >
+          <div className={`transition-shadow ${highlight(isStepActive("analytics"))}`}>
             <AnalyticsCards
               kpi={kpi}
               onRefresh={handleRefresh}
@@ -211,18 +198,8 @@ const Dashboard = () => {
             />
           </div>
 
-          <div className="grid grid-cols-[280px_1fr] gap-3 flex-1 min-h-0">
-            <div
-              className="rounded-[14px] transition-all grid grid-cols-[280px_1fr] gap-3 flex-1 min-h-0"
-              style={
-                isStepActive("followups")
-                  ? {
-                      boxShadow:
-                        "0 0 0 3px #818cf8, 0 0 0 6px rgba(129,140,248,0.25)",
-                    }
-                  : undefined
-              }
-            >
+          <div className="grid min-h-[420px] flex-1 grid-cols-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+            <div className={`flex min-h-0 flex-col ${highlight(isStepActive("followups"))}`}>
               <FollowupQueue
                 refreshKey={followupRefreshKey}
                 onReplied={refreshAll}
@@ -234,29 +211,16 @@ const Dashboard = () => {
               />
             </div>
 
-            <div
-              className="bg-white rounded-[14px] border border-slate-100 shadow-sm flex flex-col overflow-hidden transition-all"
-              style={
-                isStepActive("outreach")
-                  ? {
-                      boxShadow:
-                        "0 0 0 3px #818cf8, 0 0 0 6px rgba(129,140,248,0.25)",
-                    }
-                  : undefined
+            <Panel
+              title="Recent outreach"
+              meta={!isLoading && formattedEmails.length ? `last ${formattedEmails.length}` : null}
+              action={
+                <Button variant="ghost" size="sm" onClick={() => navigate("/send_mail")}>
+                  View all <FiArrowRight size={13} />
+                </Button>
               }
+              className={highlight(isStepActive("outreach"))}
             >
-              <div className="flex items-center justify-between px-[18px] py-[14px] border-b border-slate-100 shrink-0">
-                <h2 className="text-[13px] font-bold text-slate-900">
-                  Recent Outreach
-                </h2>
-                <button
-                  onClick={() => navigate("/send_mail")}
-                  className="hover:cursor-pointer flex items-center justify-center gap-[5px] text-[11px] font-semibold text-indigo-600 hover:text-indigo-700"
-                >
-                  View all
-                  <FaLongArrowAltRight />
-                </button>
-              </div>
               <OutreachTable
                 recentOutreachPreview={formattedEmails}
                 setViewMail={(row) => {
@@ -265,7 +229,7 @@ const Dashboard = () => {
                 }}
                 isLoading={isLoading}
               />
-            </div>
+            </Panel>
           </div>
 
           {viewMail && (
@@ -284,10 +248,7 @@ const Dashboard = () => {
           )}
 
           {demoMode && (
-            <DemoConversionToast
-              interactionCount={interactionCount}
-              threshold={2}
-            />
+            <DemoConversionToast interactionCount={interactionCount} threshold={2} />
           )}
         </div>
       )}

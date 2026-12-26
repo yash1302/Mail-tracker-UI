@@ -1,60 +1,52 @@
 import { FiPaperclip, FiFile, FiX } from "react-icons/fi";
+import FileName from "../../common/FileName.jsx";
 
-const AttachmentUpload = ({ attachments, setAttachments, fileRef, addFiles, disabled = false }) => {
-  return (
-    <div>
-      <label className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.05em] flex items-center gap-[5px] mb-[7px]">
-        <FiPaperclip size={11} /> Attachments
-      </label>
+const AttachmentUpload = ({ attachments, setAttachments, fileRef, addFiles, disabled = false }) => (
+  <div>
+    <p className="label-caps mb-2 flex items-center gap-1.5">
+      <FiPaperclip size={11} /> Attachments
+    </p>
 
-      <div
-        onClick={() => !disabled && fileRef.current?.click()}
-        className={`border-2 border-dashed rounded-[10px] py-[11px] text-center transition ${
-          disabled
-            ? "border-slate-200 bg-slate-50 opacity-50 cursor-not-allowed"
-            : "border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-500 cursor-pointer"
-        }`}
-      >
-        <p className="text-[12.5px] text-slate-500">
-          {disabled ? "Sending…" : "Click to attach files"}
-        </p>
+    <button
+      type="button"
+      onClick={() => fileRef.current?.click()}
+      disabled={disabled}
+      className="w-full rounded-md border border-dashed border-line-strong bg-paper py-3 text-center text-[13px] text-ink-3 transition-colors hover:border-ink-3 hover:text-ink-2 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      {disabled ? "Sending…" : "Click to attach files"}
+    </button>
+    <input
+      ref={fileRef}
+      type="file"
+      multiple
+      disabled={disabled}
+      className="hidden"
+      onChange={(e) => addFiles(e.target.files)}
+    />
 
-        <input
-          ref={fileRef}
-          type="file"
-          multiple
-          disabled={disabled}
-          className="hidden"
-          onChange={(e) => addFiles(e.target.files)}
-        />
-      </div>
-
-      {attachments.length > 0 && (
-        <div className="flex flex-wrap gap-[6px] mt-[8px]">
-          {attachments.map((f, i) => (
-            <span
-              key={i}
-              className={`inline-flex items-center gap-[5px] bg-indigo-50 border border-indigo-200 rounded-[8px] px-[9px] py-[4px] text-[11.5px] text-indigo-600 ${
-                disabled ? "opacity-50" : ""
-              }`}
+    {attachments.length > 0 && (
+      <div className={`mt-2 flex flex-wrap gap-1.5 ${disabled ? "opacity-50" : ""}`}>
+        {attachments.map((f, i) => (
+          <span
+            key={i}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface pl-2 pr-1 text-[12px] text-ink-2"
+          >
+            <FiFile size={12} className="text-ink-3" />
+            <FileName name={f.name} className="max-w-48" />
+            <button
+              type="button"
+              aria-label={`Remove ${f.name}`}
+              onClick={() => setAttachments((a) => a.filter((_, j) => j !== i))}
+              disabled={disabled}
+              className="flex h-5 w-5 items-center justify-center rounded text-ink-3 hover:bg-paper-2 hover:text-ink disabled:pointer-events-none"
             >
-              <FiFile size={11} />
-              {f.name}
-              <button
-                onClick={() =>
-                  !disabled && setAttachments((a) => a.filter((_, j) => j !== i))
-                }
-                disabled={disabled}
-                className="text-indigo-400 disabled:pointer-events-none"
-              >
-                <FiX size={11} />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
+              <FiX size={12} />
+            </button>
+          </span>
+        ))}
+      </div>
+    )}
+  </div>
+);
 
 export default AttachmentUpload;

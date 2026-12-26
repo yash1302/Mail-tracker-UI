@@ -9,15 +9,6 @@ export const SCHEDULE_STATUSES = [
   "Cancelled",
 ];
 
-export const SCHEDULE_STATUS_CONFIG = {
-  Scheduled: { bg: "#eef2ff", color: "#6366f1" },
-  Processing: { bg: "#fef3c7", color: "#d97706" },
-  Sent: { bg: "#dcfce7", color: "#16a34a" },
-  PartiallySent: { bg: "#ffedd5", color: "#ea580c" },
-  Failed: { bg: "#fee2e2", color: "#dc2626" },
-  Cancelled: { bg: "#f1f5f9", color: "#64748b" },
-};
-
 export const userTimezone = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone;
 

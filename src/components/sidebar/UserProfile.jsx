@@ -1,12 +1,15 @@
 import { useContext } from "react";
 import { FiLogOut } from "react-icons/fi";
-import { userContext } from "../../context/userContext.js";
 import { useNavigate } from "react-router-dom";
+import { userContext } from "../../context/userContext.js";
+import Avatar from "../common/Avatar.jsx";
+import Badge from "../common/Badge.jsx";
 
 const UserProfile = () => {
-  const { userName, demoMode, exitDemoMode, setAccounts } =
+  const { userName, accounts, demoMode, exitDemoMode, setAccounts } =
     useContext(userContext);
   const navigate = useNavigate();
+
   const handleLogout = () => {
     if (demoMode) {
       exitDemoMode();
@@ -21,22 +24,26 @@ const UserProfile = () => {
   };
 
   return (
-    <div className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 transition">
-      <div className="w-8 h-8 rounded-full bg-linear-to-br from-indigo-500 to-purple-400 flex items-center justify-center text-xs font-bold text-white">
-        {userName.split(" ")[0]?.[0]?.toUpperCase() || "U"}
+    <div className="mt-1 flex items-center gap-2.5 rounded-md px-1.5 py-1.5 md:max-lg:flex-col md:max-lg:px-0">
+      <Avatar name={userName} size="sm" />
+      <div className="min-w-0 flex-1 md:max-lg:sr-only">
+        <div className="flex items-center gap-1.5">
+          <p className="truncate text-[13px] font-medium text-ink" title={userName}>
+            {userName || "You"}
+          </p>
+          {demoMode && <Badge tone="accent">Demo</Badge>}
+        </div>
+        {accounts?.[0]?.email && (
+          <p className="truncate font-mono text-[10.5px] text-ink-3" title={accounts[0].email}>
+            {accounts[0].email}
+          </p>
+        )}
       </div>
-
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-slate-200 truncate">
-          {userName}
-        </p>
-
-        {/* <p className="text-xs text-slate-500">Admin</p> */}
-      </div>
-
       <button
         onClick={handleLogout}
-        className="text-slate-500 hover:text-red-400 transition"
+        aria-label={demoMode ? "Exit demo" : "Log out"}
+        title={demoMode ? "Exit demo" : "Log out"}
+        className="flex h-7 w-7 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-bad"
       >
         <FiLogOut size={14} />
       </button>
