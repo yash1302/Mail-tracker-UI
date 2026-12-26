@@ -29,13 +29,15 @@ const PreviewModal = ({ payload, total, onClose }) => {
     const load = async () => {
       setError(null);
       try {
-        const result = devData
-          ? await devPreviewPage(payload, pageOffset, PAGE_SIZE)
-          : await previewPersonalizationApi({
-              ...payload,
-              offset: pageOffset,
-              limit: PAGE_SIZE,
-            });
+        // import.meta.env.DEV first, so the production build drops the dev renderer.
+        const result =
+          import.meta.env.DEV && devData
+            ? await devPreviewPage(payload, pageOffset, PAGE_SIZE)
+            : await previewPersonalizationApi({
+                ...payload,
+                offset: pageOffset,
+                limit: PAGE_SIZE,
+              });
         setPages((prev) => ({ ...prev, [pageOffset]: result.data }));
       } catch (err) {
         setError(err.message);

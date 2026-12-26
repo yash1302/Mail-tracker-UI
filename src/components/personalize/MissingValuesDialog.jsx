@@ -7,6 +7,14 @@ const MAX_LISTED = 8;
 // Phones list fewer, so the dialog and its buttons fit without scrolling.
 const PHONE_LISTED = 5;
 
+// Thousands separators ("1,284") on phones only; desktop keeps its plain count.
+const Count = ({ n }) => (
+  <>
+    <span className="md:hidden">{n.toLocaleString()}</span>
+    <span className="max-md:hidden">{n}</span>
+  </>
+);
+
 const MissingValuesDialog = ({ missing, total, onFix, onSkip, onBlank }) => {
   const skipCount = missing.length;
   const allMissing = total > 0 && skipCount >= total;
@@ -19,7 +27,7 @@ const MissingValuesDialog = ({ missing, total, onFix, onSkip, onBlank }) => {
     <Modal onClose={onFix} width="460px">
       <div className="px-5 py-5 max-md:min-h-0 max-md:overflow-y-auto max-md:overscroll-contain">
         <h3 className="text-[15px] font-semibold text-ink">
-          {skipCount.toLocaleString()} recipient{skipCount === 1 ? " is" : "s are"} missing values
+          <Count n={skipCount} /> recipient{skipCount === 1 ? " is" : "s are"} missing values
         </h3>
         <p className="mt-1.5 text-[13px] leading-relaxed text-ink-2">
           Nothing has been sent. Fill in the missing values, or choose how to handle these
@@ -43,7 +51,7 @@ const MissingValuesDialog = ({ missing, total, onFix, onSkip, onBlank }) => {
           ))}
           {skipCount > MAX_LISTED && (
             <li className="text-[12px] text-ink-3 max-md:hidden">
-              and {(skipCount - MAX_LISTED).toLocaleString()} more
+              and {skipCount - MAX_LISTED} more
             </li>
           )}
           {skipCount > PHONE_LISTED && (
@@ -63,7 +71,10 @@ const MissingValuesDialog = ({ missing, total, onFix, onSkip, onBlank }) => {
           disabled={allMissing}
           title={allMissing ? "Every recipient is missing values" : undefined}
         >
-          Skip {skipCount === 1 ? "this recipient" : `those ${skipCount.toLocaleString()}`}
+          {/* One span: like the plain text before, the label is a single flex item. */}
+          <span>
+            Skip {skipCount === 1 ? "this recipient" : <>those <Count n={skipCount} /></>}
+          </span>
         </Button>
         <Button variant="primary" onClick={onFix} className={button}>
           Fix values

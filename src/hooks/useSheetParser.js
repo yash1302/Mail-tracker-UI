@@ -14,7 +14,11 @@ const useSheetParser = () => {
     setParsing(true);
     try {
       const args = { file, emailColumn, subject, body };
-      const result = devData ? await devParseSheet(args) : await parseSheetApi(args);
+      // import.meta.env.DEV first, so the production build drops the dev reader.
+      const result =
+        import.meta.env.DEV && devData
+          ? await devParseSheet(args)
+          : await parseSheetApi(args);
       setColumnChoice(null);
       return result.data;
     } catch (err) {
