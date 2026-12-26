@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { FiBold, FiClock, FiItalic } from "react-icons/fi";
+import { FiBold, FiClock, FiItalic, FiX } from "react-icons/fi";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import isEmail from "validator/lib/isEmail";
 import { toast } from "react-toastify";
 import Modal, { ModalFooter, ModalHeader } from "../../common/Modal.jsx";
 import Button from "../../common/Button.jsx";
+import ConfirmDialog from "../../common/ConfirmDialog.jsx";
+import useBackClose from "../../../hooks/useBackClose.js";
 import { Input, Label } from "../../common/Field.jsx";
 import AttachmentZone from "../../drafts/AttachmentZone.jsx";
 import { updateScheduledEmailApi } from "../../../utils/api.utils.js";
@@ -17,10 +19,19 @@ import {
   validateScheduleTime,
 } from "../../../utils/scheduleUtils.js";
 import { LIMITS } from "../../../utils/limits.js";
+import { formatCount } from "../../../utils/recipient.js";
 
-const EditScheduledEmailModal = ({ email, onClose, onSaved }) => {
+const PHONE = "(max-width: 767.98px)";
+
+// "1,284 recipients" for a field with more than one address, else nothing.
+const countHint = (value) => {
+  const n = parseEmailList(value).length;
+  return n > 1 ? `${formatCount(n)} recipients` : null;
+};
+
+const EditScheduledEmailModal = ({ email, onClose, onSaved, demoMode = false }) => {
   const initialTime = toLocalInputValue(email.scheduledAt);
-  const [to, setTo] = useState(email.to.join(", "));
+  const [to, setTo] = useState((email.to || []).join(", "));
   const [cc, setCc] = useState((email.cc || []).join(", "));
   const [bcc, setBcc] = useState((email.bcc || []).join(", "));
   const [subject, setSubject] = useState(email.subject || "");
@@ -28,6 +39,10 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved }) => {
   const [scheduleAt, setScheduleAt] = useState(initialTime);
   const [attachments, setAttachments] = useState(email.attachments || []);
   const [saving, setSaving] = useState(false);
+  const [isPhone] = useState(() => window.matchMedia(PHONE).matches);
+  // Phones ask before throwing away changes (×, or the phone's Back), as the
+  // draft dialog does. Desktop keeps its one-click Cancel.
+  const [askLeave, setAskLeave] = useState(false);
 
   const editor = useEditor({
     extensions: [StarterKit],
@@ -64,6 +79,12 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved }) => {
       return;
     }
 
+    if (demoMode) {
+      toast.info("Demo mode — scheduled emails can't be changed.");
+      onClose();
+      return;
+    }
+
     const formData = new FormData();
     formData.append("to", JSON.stringify(toList));
     formData.append("cc", JSON.stringify(ccList));
@@ -96,91 +117,156 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved }) => {
 
   const close = () => !saving && onClose();
 
+  const hasChanges = () =>
+    to !== (email.to || []).join(", ") ||
+    cc !== (email.cc || []).join(", ") ||
+    bcc !== (email.bcc || []).join(", ") ||
+    subject !== (email.subject || "") ||
+    body !== (email.htmlBody || "") ||
+    scheduleAt !== initialTime ||
+    attachments !== (email.attachments || []);
+  const leave = () => {
+    if (saving) return;
+    if (isPhone && hasChanges()) setAskLeave(true);
+    else onClose();
+  };
+
+  // Phone Back closes the discard question, then the dialog.
+  useBackClose(1 + (askLeave ? 1 : 0), () => {
+    if (askLeave) setAskLeave(false);
+    else leave();
+  });
+
   const toolButton =
-    "flex h-7 w-7 items-center justify-center rounded text-ink-2 hover:bg-paper-2 hover:text-ink";
+    "flex h-9 w-9 md:h-7 md:w-7 items-center justify-center rounded text-ink-2 hover:bg-paper-2 hover:text-ink";
 
   return (
-    <Modal onClose={close} width="580px">
-      <ModalHeader title="Edit scheduled email" onClose={close} />
-
-      <fieldset disabled={saving} className="flex flex-col gap-4 overflow-y-auto px-5 py-5">
-        <div>
-          <Label htmlFor="schedule-at" hint={userTimezone()}>
-            <span className="inline-flex items-center gap-1.5">
-              <FiClock size={12} /> Send at
-            </span>
-          </Label>
-          <Input
-            id="schedule-at"
-            type="datetime-local"
-            value={scheduleAt}
-            min={toLocalInputValue(new Date())}
-            onChange={(e) => setScheduleAt(e.target.value)}
+    <>
+      <Modal onClose={close} width="580px" fullScreen>
+        {/* Phones: a native full-screen bar, × on the left, Save on the right; the
+            desktop header and footer below are unchanged from md up. */}
+        <header className="flex shrink-0 items-center gap-2 border-b border-line px-5 py-3 md:hidden">
+          <Button
+            variant="ghost"
+            size="icon"
+            icon={FiX}
+            onClick={leave}
+            disabled={saving}
+            aria-label="Cancel"
+            className="-my-1.5 -ml-2 h-11 w-11"
           />
+          <h3 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">
+            Edit scheduled email
+          </h3>
+          <Button variant="primary" onClick={handleSave} loading={saving}>
+            Save
+          </Button>
+        </header>
+
+        <div className="hidden md:contents">
+          <ModalHeader title="Edit scheduled email" onClose={close} />
         </div>
 
-        {[
-          ["To", to, setTo],
-          ["CC", cc, setCc],
-          ["BCC", bcc, setBcc],
-        ].map(([label, value, setValue]) => (
-          <div key={label}>
-            <Label htmlFor={`schedule-${label}`}>{label}</Label>
+        <fieldset
+          disabled={saving}
+          className="flex flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-5 max-md:flex-1"
+        >
+          <div>
+            <Label htmlFor="schedule-at" hint={userTimezone()}>
+              <span className="inline-flex items-center gap-1.5">
+                <FiClock size={12} /> Send at
+              </span>
+            </Label>
             <Input
-              id={`schedule-${label}`}
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="Comma-separated emails"
-              className="font-mono text-[12.5px]"
+              id="schedule-at"
+              type="datetime-local"
+              value={scheduleAt}
+              min={toLocalInputValue(new Date())}
+              onChange={(e) => setScheduleAt(e.target.value)}
             />
           </div>
-        ))}
 
-        <div>
-          <Label htmlFor="schedule-subject">Subject</Label>
-          <Input id="schedule-subject" value={subject} maxLength={LIMITS.subject} onChange={(e) => setSubject(e.target.value)} />
-        </div>
-
-        <div>
-          <Label>Message</Label>
-          <div className="overflow-hidden rounded-md border border-line focus-within:border-ink">
-            <div className="flex gap-0.5 border-b border-line bg-paper p-1">
-              <button
-                type="button"
-                aria-label="Bold"
-                onClick={() => editor?.chain().focus().toggleBold().run()}
-                className={toolButton}
-              >
-                <FiBold size={13} />
-              </button>
-              <button
-                type="button"
-                aria-label="Italic"
-                onClick={() => editor?.chain().focus().toggleItalic().run()}
-                className={toolButton}
-              >
-                <FiItalic size={13} />
-              </button>
+          {[
+            ["To", to, setTo],
+            ["CC", cc, setCc],
+            ["BCC", bcc, setBcc],
+          ].map(([label, value, setValue]) => (
+            <div key={label}>
+              {/* Phones: a one-line field hides how many addresses it holds. */}
+              <Label htmlFor={`schedule-${label}`} hint={isPhone && countHint(value)}>
+                {label}
+              </Label>
+              <Input
+                id={`schedule-${label}`}
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                placeholder="Comma-separated emails"
+                className="font-mono text-[12.5px]"
+              />
             </div>
-            <EditorContent editor={editor} />
+          ))}
+
+          <div>
+            <Label htmlFor="schedule-subject">Subject</Label>
+            <Input id="schedule-subject" value={subject} maxLength={LIMITS.subject} onChange={(e) => setSubject(e.target.value)} />
           </div>
-        </div>
 
-        <div>
-          <Label>Attachments</Label>
-          <AttachmentZone attachments={attachments} onChange={setAttachments} />
-        </div>
-      </fieldset>
+          <div>
+            <Label>Message</Label>
+            <div className="overflow-hidden rounded-md border border-line focus-within:border-ink">
+              <div className="flex gap-0.5 border-b border-line bg-paper p-1">
+                <button
+                  type="button"
+                  aria-label="Bold"
+                  onClick={() => editor?.chain().focus().toggleBold().run()}
+                  className={toolButton}
+                >
+                  <FiBold size={13} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Italic"
+                  onClick={() => editor?.chain().focus().toggleItalic().run()}
+                  className={toolButton}
+                >
+                  <FiItalic size={13} />
+                </button>
+              </div>
+              <EditorContent editor={editor} />
+            </div>
+          </div>
 
-      <ModalFooter>
-        <Button onClick={close} disabled={saving}>
-          Cancel
-        </Button>
-        <Button variant="primary" onClick={handleSave} loading={saving}>
-          Save changes
-        </Button>
-      </ModalFooter>
-    </Modal>
+          <div>
+            <Label>Attachments</Label>
+            <AttachmentZone attachments={attachments} onChange={setAttachments} />
+          </div>
+        </fieldset>
+
+        <ModalFooter className="max-md:hidden">
+          <Button onClick={close} disabled={saving}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={handleSave} loading={saving}>
+            Save changes
+          </Button>
+        </ModalFooter>
+      </Modal>
+
+      {askLeave && (
+        <ConfirmDialog
+          title="Discard changes?"
+          message="Your changes to this scheduled email will be lost."
+          confirmLabel="Discard"
+          cancelLabel="Keep editing"
+          danger
+          onConfirm={() => {
+            setAskLeave(false);
+            onClose();
+          }}
+          onClose={() => setAskLeave(false)}
+        />
+      )}
+    </>
   );
 };
 
