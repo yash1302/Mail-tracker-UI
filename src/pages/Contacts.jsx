@@ -162,15 +162,19 @@ const Contacts = () => {
   const phoneSearchRef = useRef(null);
   const { parsing, parse } = useSheetParser();
 
+  // Phones: a search that matches the loaded one (the remembered search on
+  // return) keeps the loaded pages. Desktop resets to page 1 on every edit, as before.
+  const queryRef = useRef(query);
+  queryRef.current = query;
   useEffect(() => {
     const next = search.trim();
-    if (next === query) return;
+    if (isPhone && next === queryRef.current) return;
     const timer = setTimeout(() => {
       setQuery(next);
       setPage(1);
     }, 400);
     return () => clearTimeout(timer);
-  }, [search, query]);
+  }, [isPhone, search]);
 
   useEffect(() => {
     if (!isPhone) return;
