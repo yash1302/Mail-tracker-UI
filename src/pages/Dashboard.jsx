@@ -27,11 +27,13 @@ const WALKTHROUGH_STEPS = [
     key: "followups",
     title: "Auto follow-up queue",
     desc: "No reply recorded after 7 days? It lands here automatically. One click sends the follow-up.",
+    phoneDesc: "No reply recorded after 7 days? It lands here automatically. One tap sends the follow-up.",
   },
   {
     key: "outreach",
     title: "Recent outreach",
     desc: "Every application you've sent, with opens, clicks, and recorded replies. Click any row to see the full thread.",
+    phoneDesc: "Every application you've sent, with opens, clicks, and recorded replies. Tap any row to see the full thread.",
   },
 ];
 
@@ -189,16 +191,23 @@ const Dashboard = () => {
   });
 
   const highlight = (isActive) =>
-    isActive ? "ring-2 ring-stamp ring-offset-4 ring-offset-paper rounded-lg" : "";
+    isActive ? "ring-2 ring-stamp ring-offset-4 ring-offset-paper rounded-lg max-md:scroll-mt-2" : "";
 
   return (
-    <DemoWalkthrough steps={demoMode ? WALKTHROUGH_STEPS : []}>
+    <DemoWalkthrough steps={demoMode ? WALKTHROUGH_STEPS : []} paused={!!viewMail}>
       {(activeKey, isStepActive) => (
         // Phones: natural height so <main> is the one scrolling area.
-        <div className="flex min-h-0 flex-col gap-5 pb-5 md:h-full md:gap-6 md:pb-0">
+        // While the tour runs, phones get room at the end so the last section can
+        // scroll up past the tour card.
+        <div
+          className={`flex min-h-0 flex-col gap-5 pb-5 md:h-full md:gap-6 md:pb-0 ${activeKey ? "max-md:pb-60" : ""}`}
+        >
           <AddonOnboarding />
 
-          <div className={`transition-shadow ${highlight(isStepActive("analytics"))}`}>
+          <div
+            data-tour-active={isStepActive("analytics") || undefined}
+            className={`transition-shadow ${highlight(isStepActive("analytics"))}`}
+          >
             <AnalyticsCards
               kpi={shownKpi}
               onRefresh={handleRefresh}
@@ -210,7 +219,10 @@ const Dashboard = () => {
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:min-h-[420px] md:flex-1 md:gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
-            <div className={`flex min-h-0 flex-col ${highlight(isStepActive("followups"))}`}>
+            <div
+              data-tour-active={isStepActive("followups") || undefined}
+              className={`flex min-h-0 flex-col ${highlight(isStepActive("followups"))}`}
+            >
               <FollowupQueue
                 refreshKey={followupRefreshKey}
                 onReplied={refreshAll}
@@ -228,6 +240,7 @@ const Dashboard = () => {
               phoneMeta={false}
               onSeeAll={() => navigate("/send_mail")}
               className={highlight(isStepActive("outreach"))}
+              data-tour-active={isStepActive("outreach") || undefined}
             >
               <OutreachTable
                 recentOutreachPreview={formattedEmails}
@@ -259,7 +272,11 @@ const Dashboard = () => {
           {import.meta.env.DEV && <DashboardDataToggle />}
 
           {demoMode && (
-            <DemoConversionToast interactionCount={interactionCount} threshold={2} />
+            <DemoConversionToast
+              interactionCount={interactionCount}
+              threshold={2}
+              paused={!!viewMail || !!activeKey}
+            />
           )}
         </div>
       )}

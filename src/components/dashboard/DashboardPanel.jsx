@@ -6,8 +6,9 @@ import Button from "../common/Button.jsx";
 // native app: title and a 44px "See all ›" above the card, and the panel takes
 // its natural height so the page scrolls once.
 // phoneMeta: show the meta on phones too (off when it counts rows phones don't show).
-const DashboardPanel = ({ title, meta, phoneMeta = true, onSeeAll, className = "", bodyClassName = "", children }) => (
+const DashboardPanel = ({ title, meta, phoneMeta = true, onSeeAll, className = "", bodyClassName = "", children, ...rest }) => (
   <section
+    {...rest}
     className={`flex min-h-0 flex-col max-md:gap-1.5 md:rounded-lg md:border md:border-line md:bg-surface ${className}`}
   >
     <header className="flex shrink-0 items-center justify-between gap-3 px-1 md:h-12 md:border-b md:border-line md:px-4">

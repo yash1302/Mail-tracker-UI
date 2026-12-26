@@ -9,7 +9,11 @@ const handleGoogleAuth = () => {
   window.location.href = `${import.meta.env.VITE_BACKEND_URL}api/auth/googleSignin`;
 };
 
+// paused: a popup or the demo tour is open. Phones hide the card until it
+// closes (it covered the full-screen popup, and stacked on the tour card in the
+// same spot); desktop unchanged.
 const DemoConversionToast = ({
+  paused = false,
   interactionCount = 0,
   threshold = 2,
   timeFallbackMs = 30000,
@@ -38,24 +42,26 @@ const DemoConversionToast = ({
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-5 z-50 w-[min(92vw,360px)] md:bottom-5 animate-rise rounded-lg border border-line bg-surface shadow-[0_18px_48px_rgb(23_23_26/0.16)]">
+    <div
+      className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 md:left-auto md:right-5 md:w-[min(92vw,360px)] md:bottom-5 animate-rise rounded-xl border border-line bg-surface shadow-[0_18px_48px_rgb(23_23_26/0.16)] md:rounded-lg ${paused ? "max-md:hidden" : ""}`}
+    >
       <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
         <Postmark size={20} className="text-stamp" />
-        <span className="text-[13.5px] font-semibold text-ink">Liking what you see?</span>
+        <span className="text-[15px] font-semibold text-ink md:text-[13.5px]">Liking what you see?</span>
         <button
           onClick={() => setVisible(false)}
           aria-label="Dismiss"
-          className="ml-auto flex h-7 w-7 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
+          className="ml-auto flex h-7 w-7 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink max-md:-my-2 max-md:-mr-2.5 max-md:h-11 max-md:w-11"
         >
-          <FiX size={15} />
+          <FiX size={15} className="max-md:size-[18px]" />
         </button>
       </div>
       <div className="p-4">
-        <p className="text-[13px] leading-relaxed text-ink-2">
+        <p className="text-[14px] leading-relaxed text-ink-2 md:text-[13px]">
           This was sample data. Sign up free to connect your own Gmail and start tracking real
           applications; it takes about 10 seconds with the same Google account.
         </p>
-        <Button variant="primary" onClick={handleGoogleAuth} className="mt-4 w-full justify-center">
+        <Button variant="primary" onClick={handleGoogleAuth} className="mt-4 w-full justify-center max-md:h-11 max-md:text-[15px]">
           Sign up free <FiArrowRight size={14} />
         </Button>
         <p className="mt-2.5 text-center font-mono text-[10.5px] text-ink-3">
