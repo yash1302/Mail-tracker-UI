@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { Fragment, useContext, useEffect, useRef, useState } from "react";
 import { FiChevronLeft, FiPlus, FiTrash2, FiUser } from "react-icons/fi";
 import isEmail from "validator/lib/isEmail";
 import { toast } from "react-toastify";
@@ -42,6 +42,12 @@ const lastContacted = (value) => {
   return `${fullDate(date)} · ${age}`;
 };
 
+const FadeIn = ({ children }) => (
+  <div className="flex min-h-0 flex-1 flex-col transition-opacity duration-150 ease-out starting:opacity-0">
+    {children}
+  </div>
+);
+
 // One line of the phone contact card.
 const CardField = ({ label, children }) => (
   <div className="border-b border-line px-4 py-3 last:border-b-0">
@@ -64,6 +70,21 @@ const ContactModal = ({ contact, openInView = false, onClose, onSaved, onDelete 
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [ask, setAsk] = useState(null); // "leave" | "delete"
+  const variablesRef = useRef(null);
+  const focusNewVariable = useRef(false);
+
+  // Phones: a new variable row gets the keyboard straight away, as native
+  // editors do when you add a field.
+  useEffect(() => {
+    if (!focusNewVariable.current) return;
+    focusNewVariable.current = false;
+    variablesRef.current?.querySelector("[data-variable]:last-of-type input")?.focus();
+  }, [variables.length]);
+
+  const addVariable = () => {
+    focusNewVariable.current = isPhone;
+    setVariables((rows) => [...rows, { key: "", value: "" }]);
+  };
 
   const updateVariable = (index, field, value) =>
     setVariables((rows) => rows.map((r, i) => (i === index ? { ...r, [field]: value } : r)));
@@ -161,12 +182,16 @@ const ContactModal = ({ contact, openInView = false, onClose, onSaved, onDelete 
   };
 
   const heading = isEdit ? "Edit contact" : "New contact";
+  // Phones switch between the card and the form with a short cross-fade (as
+  // iOS Contacts does on Edit). Desktop has no card, so no wrapper there.
+  const Swap = openInView ? FadeIn : Fragment;
   const name = contactName(current);
   const custom = Object.entries(current?.variables || {});
 
   return (
     <>
       <Modal onClose={leave} width="520px" fullScreen>
+        <Swap key={openInView ? mode : undefined}>
         {mode === "view" ? (
           // Phones only: the contact's card, every saved value in full.
           <>
@@ -280,6 +305,7 @@ const ContactModal = ({ contact, openInView = false, onClose, onSaved, onDelete 
                   inputMode="email"
                   autoCapitalize="none"
                   autoCorrect="off"
+                  autoComplete="off"
                   spellCheck={false}
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -296,6 +322,8 @@ const ContactModal = ({ contact, openInView = false, onClose, onSaved, onDelete 
                       id={`contact-${key}`}
                       value={form[key]}
                       maxLength={maxLength}
+                      autoCapitalize="words"
+                      autoComplete="off"
                       onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                       className="max-md:h-11"
                     />
@@ -310,12 +338,13 @@ const ContactModal = ({ contact, openInView = false, onClose, onSaved, onDelete 
                 <p className="-mt-0.5 mb-2.5 text-[12.5px] text-ink-3 md:hidden">
                   Fill {"{{placeholders}}"} in your emails.
                 </p>
-                <div className="flex flex-col gap-2">
+                <div ref={variablesRef} className="flex flex-col gap-2">
                   {variables.map((v, i) => (
                     // Phones: name above value in a small card (side by side
                     // leaves ~80px per field at 320px). Desktop: one row.
                     <div
                       key={i}
+                      data-variable
                       className="flex items-center gap-2 max-md:items-start max-md:gap-1 max-md:rounded-lg max-md:border max-md:border-line max-md:bg-paper max-md:p-2"
                     >
                       <div className="contents max-md:flex max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:gap-1.5">
@@ -326,6 +355,8 @@ const ContactModal = ({ contact, openInView = false, onClose, onSaved, onDelete 
                           placeholder="Name, e.g. role"
                           aria-label="Variable name"
                           autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
                           className="w-2/5 font-mono max-md:h-11 max-md:w-full"
                         />
                         <Input
@@ -351,7 +382,7 @@ const ContactModal = ({ contact, openInView = false, onClose, onSaved, onDelete 
                     size="sm"
                     variant="ghost"
                     icon={FiPlus}
-                    onClick={() => setVariables((rows) => [...rows, { key: "", value: "" }])}
+                    onClick={addVariable}
                     className="self-start max-md:-ml-2 max-md:h-11 max-md:text-[14px]"
                   >
                     Add variable
@@ -372,6 +403,7 @@ const ContactModal = ({ contact, openInView = false, onClose, onSaved, onDelete 
             </div>
           </>
         )}
+        </Swap>
       </Modal>
 
       {ask === "leave" && (

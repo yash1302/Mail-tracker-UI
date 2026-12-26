@@ -9,6 +9,7 @@ import {
   FiUpload,
   FiUser,
   FiUsers,
+  FiX,
 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import { userContext } from "../context/userContext.js";
@@ -38,6 +39,10 @@ const PHONE = "(max-width: 767.98px)";
 const contactName = (c) => [c.firstName, c.lastName].filter(Boolean).join(" ");
 
 const PAGE_SIZE = 20;
+// Phones: the search and how far the list was loaded live for the session, so
+// coming back from another tab lands on the same list (and the tab bar's scroll
+// memory on the same row). Resets on reload, like the follow-ups segment.
+const phoneMemory = { search: "", pages: 1 };
 // Fixed layout: widths come from the header so a long email truncates instead
 // of pushing Edit/Delete off the row. Secondary columns drop out as the
 // panel narrows.
@@ -138,10 +143,14 @@ const Contacts = () => {
   const devState = useDevContactsState();
   const [contacts, setContacts] = useState([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(() => (isPhone ? phoneMemory.pages : 1));
+  const [search, setSearch] = useState(() => (isPhone ? phoneMemory.search : ""));
+  const [query, setQuery] = useState(() => (isPhone ? phoneMemory.search.trim() : ""));
   const [isLoading, setIsLoading] = useState(false);
+  // Phones: "Show 20 more" fetches only the next page; any other load fetches
+  // every page shown so far, so a refresh never drops or repeats rows.
+  const [loadingMore, setLoadingMore] = useState(false);
+  const moreRef = useRef(false);
   const [error, setError] = useState(null);
   const [editing, setEditing] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -149,35 +158,58 @@ const Contacts = () => {
   const [importing, setImporting] = useState(false);
   const [importSummary, setImportSummary] = useState(null);
   const fileRef = useRef(null);
+  const phoneSearchRef = useRef(null);
   const { parsing, parse } = useSheetParser();
 
   useEffect(() => {
+    const next = search.trim();
+    if (next === query) return;
     const timer = setTimeout(() => {
-      setQuery(search.trim());
+      setQuery(next);
       setPage(1);
     }, 400);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, query]);
+
+  useEffect(() => {
+    if (!isPhone) return;
+    phoneMemory.search = search;
+    phoneMemory.pages = page;
+  }, [isPhone, search, page]);
 
   const fetchContacts = useCallback(async () => {
     const dev = import.meta.env.DEV && devState;
     if (demoMode && !dev) return;
-    const append = isPhone && page > 1;
+    const append = isPhone && moreRef.current && page > 1;
+    moreRef.current = false;
+    // Desktop: the one page. Phones: the next page, or pages 1..page.
+    const first = isPhone && !append ? 1 : page;
     setIsLoading(true);
     setError(null);
     try {
-      const params = { search: query, page, limit: PAGE_SIZE };
-      const result = dev ? await devContactsPage(dev, params) : await getContactsApi(params);
-      const items = result.data?.items || [];
+      const results = await Promise.all(
+        Array.from({ length: page - first + 1 }, (_, i) => {
+          const params = { search: query, page: first + i, limit: PAGE_SIZE };
+          return dev ? devContactsPage(dev, params) : getContactsApi(params);
+        }),
+      );
+      const items = results.flatMap((result) => result.data?.items || []);
       setContacts((list) => (append ? [...list, ...items] : items));
-      setTotal(result.data?.total || 0);
+      setTotal(results.at(-1).data?.total || 0);
     } catch (err) {
       if (append) toast.error(err.message);
       else setError(err.message);
     } finally {
       setIsLoading(false);
+      setLoadingMore(false);
     }
   }, [demoMode, devState, isPhone, query, page]);
+
+  const showMore = () => {
+    moreRef.current = true;
+    setLoadingMore(true);
+    setPage(page + 1);
+  };
 
   // Phones: back to the first page (refetch) without losing the list first.
   const reloadFromStart = () => (page === 1 ? fetchContacts() : setPage(1));
@@ -254,7 +286,7 @@ const Contacts = () => {
   };
 
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const firstLoad = isLoading && !(isPhone && page > 1);
+  const firstLoad = isLoading && !loadingMore;
   const remaining = total - contacts.length;
 
   const renderPhoneList = () => {
@@ -419,7 +451,7 @@ const Contacts = () => {
           one line, a sticky search, then one card of rows. */}
       <div className="flex flex-col md:hidden">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[13px] text-ink-3" aria-live="polite">
+          <div className="text-[13px] text-ink-3" aria-live="polite">
             {parsing || importing ? (
               "Importing…"
             ) : firstLoad ? (
@@ -430,7 +462,7 @@ const Contacts = () => {
                 {total === 1 ? "contact" : "contacts"}
               </>
             )}
-          </p>
+          </div>
           <div className="flex shrink-0 items-center gap-1">
             <Menu
               label="More contact actions"
@@ -462,6 +494,7 @@ const Contacts = () => {
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3"
             />
             <Input
+              ref={phoneSearchRef}
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -472,8 +505,25 @@ const Contacts = () => {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              className="h-11! pl-9"
+              className="h-11! pl-9 pr-11 [&::-webkit-search-cancel-button]:appearance-none"
             />
+            {/* The browser's own clear button is a small blue ×; this one
+                matches the app and is a 44px target. */}
+            {search && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  setSearch("");
+                  phoneSearchRef.current?.focus();
+                }}
+                className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-ink-3 active:text-ink"
+              >
+                <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-ink-3/20">
+                  <FiX size={12} strokeWidth={2.5} aria-hidden="true" />
+                </span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -482,11 +532,11 @@ const Contacts = () => {
         {!firstLoad && !error && remaining > 0 && (
           <button
             type="button"
-            onClick={() => setPage(page + 1)}
+            onClick={showMore}
             disabled={isLoading}
             className="mt-3 flex h-11 items-center justify-center rounded-xl border border-line bg-surface text-[14px] font-medium text-ink-2 active:bg-paper-2 disabled:text-ink-3"
           >
-            {isLoading ? "Loading…" : `Show ${formatCount(Math.min(remaining, PAGE_SIZE))} more`}
+            {loadingMore ? "Loading…" : `Show ${formatCount(Math.min(remaining, PAGE_SIZE))} more`}
           </button>
         )}
       </div>
