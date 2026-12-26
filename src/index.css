@@ -119,7 +119,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
+  /* Not the toast progress bar: react-toastify times autoClose with its (hidden)
+     animation, so shortening it made every toast vanish at once. */
+  *:not(.Toastify__progress-bar),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
