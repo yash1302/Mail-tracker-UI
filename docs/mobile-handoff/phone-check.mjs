@@ -14,12 +14,12 @@ const DESKTOP = [[768, 900], [1024, 800], [1280, 800]];
 const PHONE = [[320, 640], [375, 812]];
 const click = (sel, text = "") =>
   `[...document.querySelectorAll(${JSON.stringify(sel)})].find(e=>e.getClientRects().length&&e.textContent.includes(${JSON.stringify(text)})).click()`;
-const clickRow = (text) => click("main tbody tr", text);
+const clickRow = (text) => click("main tbody tr, main li > button", text);
 
 // [name, path, clicks before the screenshot, signed out?]
 const SCREENS = [
   ["dashboard", "/dashboard"],
-  ["email-popup", "/dashboard", [click("main tbody tr")]],
+  ["email-popup", "/dashboard", [clickRow()]],
   ["email-reply", "/dashboard", [clickRow("Sent"), click("[role=dialog] button", "Write follow-up")]],
   ["compose", "/send_mail"],
   ["scheduled", "/send_mail", [click("[role=tab]", "Scheduled")]],

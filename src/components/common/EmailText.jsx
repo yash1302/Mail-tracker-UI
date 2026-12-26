@@ -4,14 +4,13 @@
 const EmailText = ({ email }) => {
   const at = email.lastIndexOf("@");
   if (at <= 0) return <span className="truncate">{email}</span>;
+  // A local part of 4 characters or fewer ("hr@…") is never cut: "h…@" says
+  // nothing, so the domain gives way instead.
+  const short = at <= 4;
   return (
     <span className="flex min-w-0">
-      <span className={`${at > 4 ? "min-w-[4ch]" : "min-w-0"} truncate`}>
-        {email.slice(0, at)}
-      </span>
-      <span
-        className={`${at > 4 ? "max-w-[calc(100%-4ch)]" : "max-w-full"} shrink-0 truncate`}
-      >
+      <span className={short ? "shrink-0" : "min-w-[4ch] truncate"}>{email.slice(0, at)}</span>
+      <span className={short ? "min-w-0 truncate" : "max-w-[calc(100%-4ch)] shrink-0 truncate"}>
         {email.slice(at)}
       </span>
     </span>

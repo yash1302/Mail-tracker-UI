@@ -352,9 +352,10 @@ const ScheduledEmailsCard = () => {
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface">
-      {/* Phones: one row, the filters scroll sideways and Refresh is icon-only. */}
+      {/* Phones: one row, the filters scroll sideways to the card's edge, both ends fade
+          (the padding lets the first and last chip clear the fade) and Refresh is icon-only. */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 max-md:flex-nowrap max-md:gap-2 max-md:pr-3">
-        <div className="flex flex-wrap items-center gap-1 max-md:-my-1 max-md:min-w-0 max-md:flex-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:py-1 max-md:[scrollbar-width:none]">
+        <div className="flex flex-wrap items-center gap-1 max-md:-my-1 max-md:min-w-0 max-md:flex-1 max-md:flex-nowrap max-md:-ml-4 max-md:overflow-x-auto max-md:py-1 max-md:pl-4 max-md:pr-6 max-md:[scrollbar-width:none] max-md:[mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-24px),transparent)]">
           {FILTERS.map((f) => (
             <button
               key={f}
@@ -366,7 +367,7 @@ const ScheduledEmailsCard = () => {
               className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] transition-colors max-md:h-9 max-md:shrink-0 max-md:whitespace-nowrap ${
                 filter === f
                   ? "bg-ink font-medium text-white"
-                  : "text-ink-2 hover:bg-paper-2 hover:text-ink"
+                  : "text-ink-2 hover:bg-paper-2 hover:text-ink max-md:active:bg-paper-2"
               }`}
             >
               {statusLabel(f)}
