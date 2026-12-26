@@ -12,8 +12,8 @@ At start: `npm run lint` passes, `npm run build` passes (only the existing >500 
 | 1 | `mobile/app-shell` | F | pushed, merged into `mobile/all` |
 | 2 | `mobile/compose` | F | pushed, merged into `mobile/all` |
 | 3 | `mobile/email-popup` | F | pushed, merged into `mobile/all` |
-| 4 | `mobile/drafts` | F | ready to push |
-| 5 | `mobile/scheduled-sent` | — | |
+| 4 | `mobile/drafts` | F | pushed, merged into `mobile/all` |
+| 5 | `mobile/scheduled-sent` | — | next (starts at step B) |
 | 6 | `mobile/dashboard` | — | |
 | 7 | `mobile/personalization` | — | |
 | 8 | `mobile/followups` | — | |
