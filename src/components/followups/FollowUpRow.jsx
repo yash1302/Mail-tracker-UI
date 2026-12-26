@@ -1,8 +1,7 @@
-import { useContext, useState } from "react";
-import { FiSend, FiPause, FiPlay, FiCheck, FiCornerUpLeft } from "react-icons/fi";
-import { toast } from "react-toastify";
-import { markFollowUpRepliedApi, updateFollowUpStatusApi } from "../../utils/api.utils.js";
+import { useContext } from "react";
+import { FiSend, FiPause, FiPlay, FiCheck, FiCornerUpLeft, FiUser } from "react-icons/fi";
 import { userContext } from "../../context/userContext.js";
+import { useFollowUpAction } from "../../hooks/useFollowUpAction.js";
 import {
   daysSince,
   formatCount,
@@ -16,13 +15,6 @@ import Avatar from "../common/Avatar.jsx";
 import Badge from "../common/Badge.jsx";
 import Button from "../common/Button.jsx";
 import Menu from "../common/Menu.jsx";
-
-const TOASTS = {
-  snooze: "Stopped following up.",
-  complete: "Marked as complete.",
-  resume: "Follow-up resumed.",
-  replied: "Marked as replied.",
-};
 
 const ageTone = (days) => {
   if (days >= 14) return "text-bad";
@@ -43,49 +35,20 @@ const StatusBadge = ({ row }) => {
 };
 
 const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi, compact = false }) => {
-  const [loadingAction, setLoadingAction] = useState(null);
   const { demoMode } = useContext(userContext);
+  const { loadingAction, isActing, handleAction } = useFollowUpAction(row, handlegetFollowUpsApi);
 
   const { status } = row;
-  const isActing = loadingAction !== null;
   const email = recipientEmail(row);
   const savedCompany = useSavedCompany(email, !demoMode && !!hiringToolFromEmail(email));
-  const { title: label, subtitle, via } = recipientIdentity(row, savedCompany);
+  const { title, subtitle, via } = recipientIdentity(row, savedCompany);
+  // A lead with no address has no title at all: say so instead of a blank line.
+  const label = title || "Unknown recipient";
   const days = daysSince(row);
   const opens = Number.isFinite(row.opens) ? row.opens : null;
   const sentOn = fullDate(row.sentAt);
   // Stopped because they replied: offering "They replied" again is noise.
   const repliedAlready = status === "Stopped" && row.stoppedReason === "REPLIED";
-
-  const handleAction = async (action) => {
-    if (demoMode) {
-      toast.info(`Demo mode — this action is simulated.`);
-      return;
-    }
-    const followUpId = row.followUpId || row.id;
-    if (!followUpId) {
-      toast.error("Follow-up ID missing.");
-      return;
-    }
-
-    setLoadingAction(action);
-    try {
-      if (action === "replied") await markFollowUpRepliedApi(followUpId);
-      else await updateFollowUpStatusApi(followUpId, action);
-
-      await handlegetFollowUpsApi();
-      toast.success(TOASTS[action]);
-    } catch (error) {
-      console.error(error);
-      toast.error(
-        action === "replied"
-          ? "Failed to mark as replied. Please try again."
-          : "That didn't go through. Please try again.",
-      );
-    } finally {
-      setLoadingAction(null);
-    }
-  };
 
   const age = days !== null && (
     <span
@@ -147,11 +110,13 @@ const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi, compact = false 
   // Only the email truncates; the hiring tool and the open count never do.
   const meta = (
     <p className="mt-0.5 flex min-w-0 gap-1 font-mono text-[11px] text-ink-3">
-      <span className="truncate" title={email}>{email}</span>
+      {email && <span className="truncate" title={email}>{email}</span>}
       {via && <span className="shrink-0 whitespace-nowrap">· via {via}</span>}
       {!compact && opens !== null && (
         <span className="shrink-0 whitespace-nowrap">
-          · {formatCount(opens)} open{opens === 1 ? "" : "s"}
+          {/* No address (an import with gaps): no orphaned "·" at the start. */}
+          {email || via ? "· " : ""}
+          {formatCount(opens)} open{opens === 1 ? "" : "s"}
         </span>
       )}
     </p>
@@ -189,7 +154,7 @@ const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi, compact = false 
       </div>
 
       <div className="flex min-w-0 items-center gap-3">
-        <Avatar name={label} />
+        <Avatar name={title} fallback={<FiUser size={14} aria-hidden="true" />} />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <p dir="auto" className="truncate text-[13.5px] font-medium text-ink" title={label}>{label}</p>
