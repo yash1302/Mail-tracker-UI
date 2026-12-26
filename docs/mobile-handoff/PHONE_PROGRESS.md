@@ -15,8 +15,8 @@ At start: `npm run lint` passes, `npm run build` passes (only the existing >500 
 | 4 | `mobile/drafts` | F | pushed, merged into `mobile/all` |
 | 5 | `mobile/scheduled-sent` | F | pushed, merged into `mobile/all` |
 | 6 | `mobile/dashboard` | F | pushed, merged into `mobile/all` |
-| 7 | `mobile/personalization` | F | ready to push |
-| 8 | `mobile/followups` | — | |
+| 7 | `mobile/personalization` | F | pushed, merged into `mobile/all` |
+| 8 | `mobile/followups` | — | next (starts at step A) |
 | 9 | `mobile/contacts` | — | |
 | 10 | `mobile/settings` | — | |
 | 11 | `mobile/demo-tour` | — | |
