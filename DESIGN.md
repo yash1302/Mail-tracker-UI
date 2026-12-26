@@ -70,6 +70,10 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: native mail and task apps filter a list with a segmented control that stays in reach while scrolling; the counts in the segments replace a stats card that pushed the list below the fold, and opening on what needs doing makes the page's main job one tap. Reference: `src/components/followups/FollowUpQueue.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/followups) -->
 
+- **Below `md`, a list the server sends in pages shows one growing list with a 44px "Show N more" at its end that appends the next page; desktop keeps its page buttons.** After Save or Delete, phones change or drop that row in place instead of refetching; only a new item refetches from the first page. The search and the number of pages loaded live in module-level state for the session (phones only, reset on reload), and coming back reloads pages 1..n from the server, so the tab bar's scroll memory lands on the same row and the rows are never stale.
+  Why: page buttons are a website pattern and send the thumb back to the top; native lists keep growing and keep your place when you open an item, edit it, or visit another tab. Reference: `phoneMemory` and `PAGE_SIZE` in `src/pages/Contacts.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/contacts) -->
+
 ## Typography
 
 - **Never shorten an email address or a file name with plain `truncate`.** Emails cut the part before the @ and keep the `@domain` visible (the `EmailText` pattern in `src/components/email/compose email/RecipientInput.jsx`). File names keep the extension with `src/components/common/FileName.jsx`.
@@ -130,9 +134,17 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: a desktop skeleton with button pills, or a tile showing 0 before the number arrives, jumps when the data lands and briefly tells the user something false. Reference: `FollowupQueue` and `AnalyticsCards` (`kpiLoading` in `src/pages/Dashboard.jsx`).
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/dashboard) -->
 
-- **A search field that filters as you type is 44px on phones and turns off the keyboard's helpers: `enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false}`, and Enter only closes the keyboard (`e.currentTarget.blur()`).**
-  Why: names, companies and addresses get capitalised or "corrected" into words that match nothing, and the keyboard's Search key should reveal the results it is covering. Reference: the phone search in `src/components/followups/FollowUpQueue.jsx`.
-  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/followups) -->
+- **A search field that filters as you type is 44px on phones and turns off the keyboard's helpers: `enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false}`, and Enter only closes the keyboard (`e.currentTarget.blur()`).** On phones, a `type="search"` field hides the browser's own small × and shows an app-styled 44px "Clear search" button (`aria-label`) that clears the text and keeps the keyboard open.
+  Why: names, companies and addresses get capitalised or "corrected" into words that match nothing, and the keyboard's Search key should reveal the results it is covering; the browser's × is tiny, blue on some phones, and looks like a website. Reference: the phone search in `src/components/followups/FollowUpQueue.jsx`; the Clear search button in `src/pages/Contacts.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/followups); Clear search sentence added by the autopilot (mobile/contacts) -->
+
+- **Below `md`, an item people both read and edit (a contact) opens full screen as a read card first: back on the left, Edit on the right, every value shown in full, Delete at the foot with its confirm.** Edit swaps the card for the form in the same dialog (Cancel / title / Save header, 150ms cross-fade); Save or Cancel return to the card, not the list. The dialog is the screen's only `useBackClose` owner and counts its levels (card, form, question). Desktop opens straight into its edit dialog.
+  Why: native Contacts on both platforms go row → card → Edit; opening straight into a form makes reading a value risky (one stray tap changes it) and hides long values inside one-line fields. Two `useBackClose` owners on one screen pop each other's history entries. Reference: `openInView` in `src/components/contacts/ContactModal.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/contacts) -->
+
+- **Fields that describe someone else (a contact's name, company, email, custom values) get `autoComplete="off"` at every width; on phones, names and company get `autoCapitalize="words"`, and emails and variable names get `autoCapitalize="none"` with no autocorrect or spellcheck.**
+  Why: the browser's autofill offered the user's own name and address for someone else's contact, and the keyboard "corrected" `{{variable}}` keys and addresses into words. `autoComplete="off"` changes no pixels on desktop. Reference: `src/components/contacts/ContactModal.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/contacts) -->
 
 ## Copy
 
@@ -144,9 +156,9 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: "Click" on a touch screen reads like a website, not a native app, and desktop copy must not change. Reference: the address hint in `src/components/email/compose email/RecipientInput.jsx` and `AttachmentUpload.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/compose) -->
 
-- **Missing data shows words, never a blank: a name falls back to the email, then to "Unknown recipient" (with the person icon); an empty subject shows "(no subject)"; an action that can't work without the missing field (Write follow-up without an address) is hidden.** Never repeat the same value twice (an address as title and again below it).
-  Why: blank titles and dead buttons look broken. This applies at every width because it only changes what broken data shows; normal data looks the same on desktop. Reference: `src/components/modals/EmailDetailModal.jsx`.
-  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/email-popup) -->
+- **Missing data shows words, never a blank: a name falls back to the email, then to "Unknown recipient" (with the person icon); an empty subject shows "(no subject)"; an action that can't work without the missing field (Write follow-up without an address) is hidden.** Never repeat the same value twice (an address as title and again below it). A value that is only spaces counts as missing (`?.trim()`), but `0` is a real value and shows "0"; `null` or a number from the backend is turned into text before a form edits it.
+  Why: blank titles and dead buttons look broken. This applies at every width because it only changes what broken data shows; normal data looks the same on desktop. A spaces-only name from a sheet showed a blank row title, a 0 showed "Empty", and a `null` value crashed Save's `trim()`. Reference: `src/components/modals/EmailDetailModal.jsx`; `contactName` and `toRows` in `src/components/contacts/ContactModal.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/email-popup); spaces/0/null sentence added by the autopilot (mobile/contacts) -->
 
 - **Numbers from the backend are formatted before they are shown: rates with at most 1 decimal (`Intl.NumberFormat`, `maximumFractionDigits: 1`), "—" when the value is missing or not a number, counts with thousands separators (`formatCount`).** A count beside a section title is hidden on phones when it counts items the phone doesn't show. This applies at every width.
   Why: an unrounded average ("9.999999999999998% reply rate") stretched a tile across the screen and a missing one showed "null%"; whole-number values look the same as before. Reference: `rate` in `src/components/dashboard/AnalyticsCards.jsx`.
