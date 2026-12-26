@@ -33,6 +33,7 @@ const SentEmailsHeader = ({
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search email or subject"
           aria-label="Search conversations"
+          enterKeyHint="search"
           disabled={isLoading}
           className="h-9 w-full rounded-md border border-line bg-surface pl-8 pr-3 text-[13px] text-ink outline-none placeholder:text-ink-3 hover:border-line-strong focus:border-ink disabled:opacity-50 sm:w-56"
         />

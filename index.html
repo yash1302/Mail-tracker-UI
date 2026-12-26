@@ -7,7 +7,12 @@
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate icon" type="image/png" href="/favicon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- resizes-content: the Android keyboard shrinks the layout, so the h-dvh app shell
+         keeps the focused field above it. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <!-- Light-only app: browser chrome matches the paper header. -->
+    <meta name="theme-color" content="#f4f2ec" />
+    <meta name="color-scheme" content="light" />
     <title>Mail Tracker</title>
   </head>
   <body>

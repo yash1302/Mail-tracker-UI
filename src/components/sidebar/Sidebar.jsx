@@ -39,7 +39,7 @@ const SidebarLink = ({ to, label, Icon }) => (
 
 const Sidebar = ({ open = false, onClose }) => (
   <aside
-    className={`fixed inset-y-0 left-0 z-40 flex h-screen w-[232px] shrink-0 flex-col border-r border-line bg-paper transition-transform md:sticky md:top-0 md:z-auto md:w-14 md:translate-x-0 lg:w-[232px] ${
+    className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-[232px] shrink-0 flex-col border-r border-line bg-paper transition-transform md:sticky md:top-0 md:z-auto md:w-14 md:translate-x-0 lg:w-[232px] ${
       open ? "translate-x-0 shadow-[0_24px_64px_rgb(23_23_26/0.18)]" : "-translate-x-full"
     }`}
   >
@@ -60,7 +60,7 @@ const Sidebar = ({ open = false, onClose }) => (
       </button>
     </div>
 
-    <nav className="flex-1 overflow-y-auto px-3 pt-3 md:max-lg:px-2">
+    <nav className="flex-1 overflow-y-auto overscroll-contain px-3 pt-3 md:max-lg:px-2">
       <p className={`label-caps px-2.5 pb-2 ${RAIL_HIDDEN}`}>Workspace</p>
       <div className="flex flex-col gap-0.5">
         {MENU.map((item) => (

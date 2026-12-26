@@ -20,7 +20,7 @@ const OAuthSuccess = () => {
   }, [navigate]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-paper">
+    <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-paper">
       <Postmark size={36} className="animate-pulse text-stamp" />
       <p className="text-[13px] text-ink-3">Signing you in…</p>
     </div>

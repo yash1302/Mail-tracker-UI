@@ -54,7 +54,7 @@ const Modal = ({ children, onClose, width = "540px" }) => {
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
         style={{ width }}
-        className="animate-rise flex max-h-[calc(100vh-2rem)] max-w-full flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[0_24px_64px_rgb(23_23_26/0.18)]"
+        className="animate-rise flex max-h-[calc(100dvh-2rem)] max-w-full flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[0_24px_64px_rgb(23_23_26/0.18)]"
       >
         {children}
       </div>

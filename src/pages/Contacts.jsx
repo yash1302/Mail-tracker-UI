@@ -303,6 +303,7 @@ const Contacts = () => {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search email, name or company"
             aria-label="Search contacts"
+            enterKeyHint="search"
             className="pl-8"
           />
         </div>

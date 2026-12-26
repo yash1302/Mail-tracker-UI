@@ -8,7 +8,7 @@ const POINTS = [
 ];
 
 const AuthLayout = ({ children, onBack }) => (
-  <div className="grid min-h-screen bg-paper lg:grid-cols-[1fr_460px]">
+  <div className="grid min-h-svh bg-paper lg:grid-cols-[1fr_460px]">
     <div className="flex flex-col px-6 py-6 sm:px-10">
       <div className="flex items-center justify-between">
         <Logo />

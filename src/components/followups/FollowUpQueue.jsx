@@ -130,6 +130,7 @@ const FollowUpQueue = ({
               }}
               placeholder="Search email or subject"
               aria-label="Search follow-ups"
+              enterKeyHint="search"
               disabled={isLoadingQueue}
               className="pl-8"
             />
