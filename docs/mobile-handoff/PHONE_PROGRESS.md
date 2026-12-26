@@ -18,8 +18,8 @@ At start: `npm run lint` passes, `npm run build` passes (only the existing >500 
 | 7 | `mobile/personalization` | F | pushed, merged into `mobile/all` |
 | 8 | `mobile/followups` | F | pushed, merged into `mobile/all` |
 | 9 | `mobile/contacts` | F | pushed, merged into `mobile/all` |
-| 10 | `mobile/settings` | F | ready to push |
-| 11 | `mobile/demo-tour` | — | |
+| 10 | `mobile/settings` | F | pushed, merged into `mobile/all` |
+| 11 | `mobile/demo-tour` | — | next (starts at step B) |
 | 12 | `mobile/login-signup` | — | |
 | 13 | `mobile/public-pages` | — | |
 | 14 | `mobile/home-screen-app` | — | |
