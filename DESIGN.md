@@ -38,6 +38,14 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: native lists are stacked rows you tap anywhere on; a table's columns don't fit at 320px and tiny per-cell links are hard to hit.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/drafts) -->
 
+- **In a phone row, a status badge sits at the right of the title line, and a row with more than one action gets a single ••• (`Menu`) alone at the row's right end.** The line under the title (who · when · files) wraps instead of cutting: each item carries its own "·" before it, and the "·" that starts a line is clipped off, so a long address takes its own line. Reference: `PhoneRow` and `META_ITEM` in `src/components/email/scheduled email/ScheduledEmailsCard.jsx`.
+  Why: a badge and a ••• on the same side left about 60px for the address at 320px, and cutting both the address and the date ("bar…@nor…") told nothing apart.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/scheduled-sent) -->
+
+- **Below `md`, a row of filter chips stays one line and scrolls sideways to the card's edge, with both ends fading (`overflow-x-auto [scrollbar-width:none] [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-24px),transparent)]`, padding so the end chips clear the fade).** Chips are 36px tall (`max-md:h-9`) and never wrap their label.
+  Why: wrapped filters take several lines above the list on a small screen; the fade shows there is more to swipe to, as native filter chip rows do. Reference: the filter row in `src/components/email/scheduled email/ScheduledEmailsCard.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/scheduled-sent) -->
+
 ## Typography
 
 - **Never shorten an email address or a file name with plain `truncate`.** Emails cut the part before the @ and keep the `@domain` visible (the `EmailText` pattern in `src/components/email/compose email/RecipientInput.jsx`). File names keep the extension with `src/components/common/FileName.jsx`.
@@ -81,6 +89,14 @@ Taste the user has corrected or approved, written down so the next session doesn
 - **Below `md`, an action that loses work asks first with `ConfirmDialog`: deleting an item ("Delete draft?"), and leaving a form with typed or changed text ("Discard this draft?" / "Discard changes?", buttons Keep editing / Discard).** The phone's Back closes the question (`useBackClose`). A form with nothing typed closes at once. Desktop keeps its one-click behaviour.
   Why: on phones the delete icon sits at the row edge where the thumb scrolls, and Back or × is easy to hit by accident; there is no undo. Reference: `src/pages/Drafts.jsx` and `src/components/drafts/DraftModal.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/drafts) -->
+
+- **A phone row is a button only when tapping it does something: it opens the item, or, when the row has detail cut to 2 lines (an error) and nothing to open, it unfolds that detail (`aria-expanded`).** A row with neither is plain text with no pressed state.
+  Why: a row that lights up and then does nothing feels broken, and touch has no tooltip to read a cut error. Reference: `PhoneRow` in `src/components/email/scheduled email/ScheduledEmailsCard.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/scheduled-sent) -->
+
+- **In demo mode, an action that would change real data (save, cancel, delete, send) shows an info toast instead of calling the backend, worded like the rest of the app: "Demo mode — scheduled emails can't be changed."** This applies at every width.
+  Why: the demo has no real account behind it, and a silent failure or an error toast looks like a bug. Reference: Save in `EditScheduledEmailModal` and Cancel email in `src/components/email/scheduled email/ScheduledEmailsCard.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/scheduled-sent) -->
 
 ## Copy
 
