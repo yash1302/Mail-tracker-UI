@@ -34,6 +34,10 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: a finger needs 44px, but growing the button itself would make headers and rows taller than the design. Reference: Back, × and attachment remove in `src/components/modals/EmailDetailModal.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/email-popup) -->
 
+- **Below `md`, a control that must keep its look at under 44px (the 36px ••• trigger) gets a larger touch area from an invisible pseudo-element instead: `relative before:absolute before:-inset-[5px] before:content-[''] md:before:hidden`.** Pass it through `Menu`'s `triggerClassName`; it adds to the trigger, never replaces its look.
+  Why: the ••• stays the same size on every screen (Dashboard, Send, Follow-ups), and growing it or adding negative margins would shift a row's text. Reference: `FollowUpPhoneRow` in `src/components/followups/FollowUpPhoneRow.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/followups) -->
+
 - **Below `md`, a table becomes a list of stacked rows: the table is `max-md:hidden`, a `<ul className="md:hidden">` shows one row per item, and the whole row is one button that opens the item.** A row shows the title, then the detail in up to 2 lines (`line-clamp-2 [overflow-wrap:anywhere]`); a row action (delete) is a separate 44px button at the right edge, and the row lights up (`active:bg-paper`) only when the row itself is pressed, not its action. Reference: `PhoneRow` in `src/pages/Drafts.jsx`.
   Why: native lists are stacked rows you tap anywhere on; a table's columns don't fit at 320px and tiny per-cell links are hard to hit.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/drafts) -->
@@ -61,6 +65,10 @@ Taste the user has corrected or approved, written down so the next session doesn
 - **Below `md`, a row of number tiles is one sideways strip, not a grid: `-mx-4 px-4 scroll-px-4 overflow-x-auto overscroll-x-contain [scrollbar-width:none]` with both ends faded (`mask-image`), and the tiles `snap-start` in a `snap-x snap-mandatory` list, `min-w-[132px] shrink-0` and wider when the label needs it.**
   Why: a 5-column grid can't fit 320px, and stacking 5 tiles pushes the page's main job below the fold; the strip runs to the screen edge like native carousels, `scroll-px-4` lands a snapped tile at the page margin instead of under the fade, and the cut-off tile shows there is more. Reference: `src/components/dashboard/AnalyticsCards.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/dashboard) -->
+
+- **Below `md`, a list page with up to 4 status filters shows them as a segmented control with each count under its label (44px, `role="tablist"`), sticky at the top with the search field and an icon-only Refresh under it (`sticky -top-5 -mx-4 bg-paper`); the stats card that desktop shows above the list is `max-md:hidden`.** Phones open on the filter that needs action (Pending), not All, and keep the chosen filter while the user visits other tabs (module-level state, phones only, reset on reload). Desktop keeps its tabs and default. More than 4 filters use the chip row instead.
+  Why: native mail and task apps filter a list with a segmented control that stays in reach while scrolling; the counts in the segments replace a stats card that pushed the list below the fold, and opening on what needs doing makes the page's main job one tap. Reference: `src/components/followups/FollowUpQueue.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/followups) -->
 
 ## Typography
 
@@ -121,6 +129,10 @@ Taste the user has corrected or approved, written down so the next session doesn
 - **Below `md`, a loading state has the shape of the phone layout: skeleton rows like the phone rows, skeleton blocks in number tiles; never the desktop skeleton and never a 0 that looks like a real value.** Desktop keeps its loading state.
   Why: a desktop skeleton with button pills, or a tile showing 0 before the number arrives, jumps when the data lands and briefly tells the user something false. Reference: `FollowupQueue` and `AnalyticsCards` (`kpiLoading` in `src/pages/Dashboard.jsx`).
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/dashboard) -->
+
+- **A search field that filters as you type is 44px on phones and turns off the keyboard's helpers: `enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false}`, and Enter only closes the keyboard (`e.currentTarget.blur()`).**
+  Why: names, companies and addresses get capitalised or "corrected" into words that match nothing, and the keyboard's Search key should reveal the results it is covering. Reference: the phone search in `src/components/followups/FollowUpQueue.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/followups) -->
 
 ## Copy
 
