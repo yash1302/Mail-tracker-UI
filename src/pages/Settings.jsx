@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiAlertCircle, FiCheckCircle, FiMail, FiShield, FiTrash2 } from "react-icons/fi";
+import { FiAlertCircle, FiCheckCircle, FiLogOut, FiMail, FiShield, FiTrash2 } from "react-icons/fi";
 import { deleteGmailAccount } from "../utils/api.utils.js";
 import { userContext } from "../context/userContext.js";
 import { isTokenExpired } from "../utils/fileUtils.js";
@@ -14,6 +14,7 @@ import Badge from "../components/common/Badge.jsx";
 import Avatar from "../components/common/Avatar.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
 import Modal, { ModalFooter, ModalHeader } from "../components/common/Modal.jsx";
+import useLogout from "../hooks/useLogout.js";
 
 const GoogleIcon = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
@@ -256,7 +257,37 @@ const Settings = () => {
           .
         </p>
       </Panel>
+
+      <PhoneAccount />
     </div>
+  );
+};
+
+// Below md the sidebar (and its account row) is hidden, so the account and
+// "Log out" live here, as in native apps' settings. Desktop keeps the sidebar's.
+const PhoneAccount = () => {
+  const { userName, demoMode } = useContext(userContext);
+  const logout = useLogout();
+
+  return (
+    <Panel title="Account" className="md:hidden">
+      <div className="flex items-center gap-3 px-4 py-3.5">
+        <Avatar name={userName} size="lg" className="rounded-full!" />
+        {/* The Gmail address is already in the panel above. */}
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <p className="truncate text-[15px] font-medium text-ink">{userName || "You"}</p>
+          {demoMode && <Badge tone="accent">Demo</Badge>}
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={logout}
+        className="flex h-12 w-full items-center gap-3 border-t border-line px-4 text-[15px] text-bad active:bg-bad-tint"
+      >
+        <FiLogOut size={17} aria-hidden="true" />
+        {demoMode ? "Exit demo" : "Log out"}
+      </button>
+    </Panel>
   );
 };
 

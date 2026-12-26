@@ -34,7 +34,7 @@ const DemoWalkthrough = ({ steps, children }) => {
       {!dismissed && current && (
         <div
           key={current.key}
-          className="fixed bottom-5 right-5 z-50 w-[min(92vw,340px)] animate-rise rounded-lg bg-ink p-4 text-white shadow-[0_18px_48px_rgb(23_23_26/0.3)]"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-5 z-50 w-[min(92vw,340px)] md:bottom-5 animate-rise rounded-lg bg-ink p-4 text-white shadow-[0_18px_48px_rgb(23_23_26/0.3)]"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
             <span className="font-mono text-[11px] text-white/50">
