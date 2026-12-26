@@ -29,15 +29,20 @@ const toForm = (contact) => ({
   lastName: contact?.lastName || "",
   company: contact?.company || "",
 });
+// A sheet import or the API can leave a value null or a number; the inputs
+// and Save's trim() need text.
 const toRows = (contact) =>
-  Object.entries(contact?.variables || {}).map(([key, value]) => ({ key, value }));
+  Object.entries(contact?.variables || {}).map(([key, value]) => ({ key, value: value == null ? "" : String(value) }));
 
-const contactName = (c) => [c?.firstName, c?.lastName].filter(Boolean).join(" ");
+// Name cells that hold only spaces (from a sheet) count as no name.
+const contactName = (c) => [c?.firstName?.trim(), c?.lastName?.trim()].filter(Boolean).join(" ");
 
 const lastContacted = (value) => {
   const date = toDate(value);
   if (!date) return "Never";
   const days = Math.floor((Date.now() - date.getTime()) / DAY);
+  // A date ahead of this device's clock: the date alone, not "today".
+  if (days < 0) return fullDate(date);
   const age = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
   return `${fullDate(date)} · ${age}`;
 };
@@ -51,8 +56,8 @@ const FadeIn = ({ children }) => (
 // One line of the phone contact card.
 const CardField = ({ label, children }) => (
   <div className="border-b border-line px-4 py-3 last:border-b-0">
-    <p className="text-[12px] text-ink-3">{label}</p>
-    <div className="mt-0.5 text-[15px] text-ink [overflow-wrap:anywhere]">{children}</div>
+    <p className="text-[12px] text-ink-3 [overflow-wrap:anywhere]">{label}</p>
+    <div className="mt-0.5 whitespace-pre-line text-[15px] text-ink [overflow-wrap:anywhere]">{children}</div>
   </div>
 );
 
@@ -221,13 +226,13 @@ const ContactModal = ({ contact, openInView = false, onClose, onSaved, onDelete 
                 />
                 <h3
                   dir="auto"
-                  className={`mt-3 line-clamp-2 text-[20px] font-semibold leading-tight [overflow-wrap:anywhere] ${
+                  className={`mt-3 text-[20px] font-semibold leading-tight [overflow-wrap:anywhere] ${
                     name ? "text-ink" : "text-ink-3"
                   }`}
                 >
                   {name || "No name saved"}
                 </h3>
-                {current.company && (
+                {current.company?.trim() && (
                   <p dir="auto" className="mt-1 text-[14px] text-ink-2 [overflow-wrap:anywhere]">
                     {current.company}
                   </p>
@@ -248,7 +253,7 @@ const ContactModal = ({ contact, openInView = false, onClose, onSaved, onDelete 
                 {custom.length ? (
                   custom.map(([key, value]) => (
                     <CardField key={key} label={<span className="font-mono">{`{{${key}}}`}</span>}>
-                      {value ? <span dir="auto">{value}</span> : <span className="text-ink-3">Empty</span>}
+                      {value != null && String(value).trim() ? <span dir="auto">{String(value)}</span> : <span className="text-ink-3">Empty</span>}
                     </CardField>
                   ))
                 ) : (

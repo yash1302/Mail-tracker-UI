@@ -7,7 +7,8 @@ import { useSearchParams } from "react-router-dom";
 // data is built inside functions and the hook returns null in production.
 
 const DAY = 86_400_000;
-const ago = (n) => (n === null ? null : new Date(Date.now() - n * DAY).toISOString());
+const ago = (n) =>
+  n === null || typeof n === "string" ? n : new Date(Date.now() - n * DAY).toISOString();
 
 const SAMPLE = [
   ["priya.sharma@stripe.com", "Priya", "Sharma", "Stripe", { role: "Frontend engineer", referral: "Ankit" }, 2],
@@ -53,8 +54,70 @@ const contact = ([email, firstName, lastName, company, variables, days], i) => (
   lastContactedAt: ago(days),
 });
 
+// /break-ui: the realistic worst case for every value the list and the card
+// show, one failure per row near the top (what's on screen first), then the
+// sample so the list has more than one page.
+const WORST = [
+  [
+    "maria.fernandez-de-cordoba@northwind-industries-holdings.example.com",
+    "María del Carmen Inmaculada Concepción",
+    "Fernández de Córdoba y Figueroa-Rodríguez",
+    "Northwind Industries Holdings International Logistics & Supply Chain Solutions (EMEA) GmbH & Co. KG",
+    {
+      role: "Senior Staff Frontend Engineer, Design Systems & Accessibility (Remote, EMEA)",
+      referralSourceFromLinkedInRecruiterOutreachCampaign: "LinkedIn",
+      notes:
+        "Met at JSConf EU after her talk on design tokens. Interested in the platform team, not product. Prefers email over calls; out until the 14th. Mention the accessibility audit we shipped last quarter and the open-source token pipeline.",
+      address: "Calle de Alcalá 123, 4º izq.\n28009 Madrid\nSpain",
+      portfolio: "https://maria-fernandez.example.com/work/design-systems/case-studies/northwind-token-pipeline",
+      team: "",
+      years: "12",
+      timezone: "Europe/Madrid",
+      language: "es",
+      salary: "Open",
+      start: "Q2",
+      visa: "No",
+    },
+    1,
+  ],
+  ["bartholomew.fitzgerald@northwind-industries-holdings.example.com", "", "", "", {}, 3],
+  ["jo@example.org", "J", "", "", { role: "Intern" }, 0],
+  ["fox@rocketship.example", "🦊", "", "🚀 Rocketship", {}, 2],
+  // Imported from a sheet whose name cells hold only spaces.
+  ["first.last+billing-notifications@sub.department.region.example.test", " ", "  ", " ", {}, null],
+  ["han.dang@example.test", "Đặng Thị Ngọc", "Hân", "Công ty Cổ phần Thương mại Dịch vụ", { role: "Kỹ sư" }, 8],
+  ["c.montgomery@example.com", "Christopher Alexander", "Montgomery III", "Montgomery & Sons", {}, 400],
+  ["wang.xiaoming@example.cn", "王", "小明", "阿里巴巴", { role: "前端工程师" }, 15],
+  ["somchai@example.co.th", "สมชาย", "ใจดี", "บริษัท ตัวอย่าง จำกัด", {}, 22],
+  // Clock skew (last contacted "tomorrow") and an unparsable date.
+  ["clock.skew@example.com", "Future", "Date", "Skew Ltd", {}, -1],
+  ["bad.date@example.com", "Broken", "Date", "", {}, "not-a-date"],
+  // Values a sheet import or the API can leave: empty, a number, null.
+  ["odd.values@example.com", "Odd", "Values", "", { empty: "", count: 42, zero: 0, missing: null }, 5],
+  ["Benachrichtigungseinstellungen@verwaltungsoberflaeche.example.de", "Benachrichtigungseinstellungsverwaltung", "", "", {}, 9],
+];
+
+const FIRST = ["Aarav", "Olivia", "Mateo", "Yuki", "Fatima", "Liam", "Chloé", "Kwame", "Ingrid", "Ravi", "Zoe", "Diego"];
+const LAST = ["Sharma", "Nguyen", "García", "Tanaka", "Okafor", "Müller", "Rossi", "Kowalski", "Haddad", "Silva", "Brown"];
+const COMPANIES = ["Stripe", "Linear", "Vercel", "Canva", "Razorpay", "Shopify", "", "Northwind Industries"];
+
+// 1,284 contacts, the workspace size /break-ui tests against.
+const huge = () =>
+  Array.from({ length: 1284 }, (_, i) => {
+    const first = FIRST[i % FIRST.length];
+    const last = LAST[(i * 7) % LAST.length];
+    const company = COMPANIES[i % COMPANIES.length];
+    const domain = company ? `${company.toLowerCase().replace(/\s+/g, "-")}.example.com` : "example.org";
+    return contact(
+      [`${first}.${last}.${i}@${domain}`.toLowerCase(), i % 9 ? first : "", i % 9 ? last : "", company, i % 3 ? { role: "Engineer" } : {}, i % 5 ? i % 90 : null],
+      i,
+    );
+  });
+
 const FIXTURES = {
   sample: () => SAMPLE.map(contact),
+  worst: () => [...WORST, ...SAMPLE].map(contact),
+  huge,
   one: () => [contact(SAMPLE[0], 0)],
   empty: () => [],
 };
@@ -63,6 +126,8 @@ const cache = {};
 export const CONTACT_STATES = [
   ["demo", "Demo data"],
   ["sample", "Sample"],
+  ["worst", "Worst case"],
+  ["huge", "1,284"],
   ["one", "One"],
   ["empty", "Empty"],
   ["loading", "Loading"],

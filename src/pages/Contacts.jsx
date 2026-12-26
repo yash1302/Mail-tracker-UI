@@ -36,7 +36,8 @@ import { devContactsPage, useDevContactsState } from "../dev/contactFixtures.js"
 import { ContactDataToggle } from "../dev/ScheduledDataToggle.jsx";
 
 const PHONE = "(max-width: 767.98px)";
-const contactName = (c) => [c.firstName, c.lastName].filter(Boolean).join(" ");
+// Name cells that hold only spaces (from a sheet) count as no name.
+const contactName = (c) => [c.firstName?.trim(), c.lastName?.trim()].filter(Boolean).join(" ");
 
 const PAGE_SIZE = 20;
 // Phones: the search and how far the list was loaded live for the session, so
@@ -114,7 +115,7 @@ const PhoneRow = ({ contact, onOpen }) => {
             </span>
           )}
           <span dir="auto" className="truncate text-[13px] leading-5 text-ink-3">
-            {contact.company || (name ? "" : "No name saved")}
+            {contact.company?.trim() || (name ? "" : "No name saved")}
           </span>
         </span>
         <FiChevronRight size={16} className="shrink-0 text-ink-3" aria-hidden="true" />
@@ -304,7 +305,7 @@ const Contacts = () => {
       return (
         <EmptyState
           icon={FiSearch}
-          title={`No contacts match “${query}”`}
+          title={<span className="[overflow-wrap:anywhere]">{`No contacts match “${query}”`}</span>}
           description="Try a different email, name or company."
           action={<Button onClick={() => setSearch("")}>Clear search</Button>}
         />
