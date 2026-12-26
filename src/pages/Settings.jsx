@@ -184,15 +184,17 @@ const Settings = () => {
           isLoading={isDisconnecting}
         />
       )}
+      {/* Real demo mode, not the ?acct= fixtures: useLogout and the row label
+          (PhoneSettings) go by the real one, so the confirm must too. */}
       {leaving && (
         <ConfirmDialog
-          title={demoMode ? "Exit the demo?" : "Log out?"}
+          title={realDemo ? "Exit the demo?" : "Log out?"}
           message={
-            demoMode
+            realDemo
               ? "You'll go back to the start page. Nothing you did in the demo is kept."
               : "You'll need to sign in again to send emails."
           }
-          confirmLabel={demoMode ? "Exit demo" : "Log out"}
+          confirmLabel={realDemo ? "Exit demo" : "Log out"}
           danger
           onConfirm={confirmLogout}
           onClose={() => setLeaving(false)}
