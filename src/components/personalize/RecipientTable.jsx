@@ -4,9 +4,14 @@ import isEmail from "validator/lib/isEmail";
 import { toast } from "react-toastify";
 import { matchKey } from "../../utils/personalization.js";
 import Button from "../common/Button.jsx";
+import EmailText from "../common/EmailText.jsx";
 import { Input } from "../common/Field.jsx";
 
 const PAGE_SIZE = 25;
+// Phones show fewer rows per page: the table has no inner scroll there, so the
+// column names stay close to the rows being filled in.
+const PHONE_PAGE_SIZE = 10;
+const PHONE = "(max-width: 767.98px)";
 
 const RecipientTable = ({
   targets,
@@ -24,10 +29,12 @@ const RecipientTable = ({
 }) => {
   const [page, setPage] = useState(0);
   const [newEmail, setNewEmail] = useState("");
+  const [isPhone] = useState(() => window.matchMedia(PHONE).matches);
+  const pageSize = isPhone ? PHONE_PAGE_SIZE : PAGE_SIZE;
 
-  const pageCount = Math.max(1, Math.ceil(targets.length / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(targets.length / pageSize));
   const currentPage = Math.min(page, pageCount - 1);
-  const rows = targets.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const rows = targets.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
 
   const addRecipient = () => {
     const email = newEmail.trim();
@@ -44,17 +51,21 @@ const RecipientTable = ({
   };
 
   const cellInput =
-    "h-8 w-full rounded border px-2 text-[12.5px] outline-none transition-colors focus:border-ink";
+    "h-10 md:h-8 w-full rounded border px-2 text-[12.5px] outline-none transition-colors focus:border-ink";
 
   return (
-    <div className="overflow-hidden rounded-md border border-line">
-      <div className="max-h-90 overflow-auto">
+    <div className="overflow-hidden border-y border-line max-md:-mx-3.5 md:rounded-md md:border">
+      {/* Below md: no inner vertical scroll (the page scrolls); the table scrolls
+          sideways with the Email column pinned to the left edge. */}
+      <div className="overflow-x-auto overscroll-x-contain md:max-h-90 md:overflow-auto md:overscroll-auto">
         <table className="w-full border-collapse text-[12.5px]">
           <thead className="sticky top-0 z-10 bg-paper">
             <tr className="border-b border-line">
-              <th className="label-caps min-w-52 px-3 py-2 text-left font-medium">Email</th>
+              <th className="label-caps sticky left-0 z-[1] px-2.5 py-2 text-left font-medium max-md:bg-paper md:px-3 shadow-[inset_-1px_0_0_var(--color-line)] md:static md:min-w-52 md:shadow-none">
+                Email
+              </th>
               {columns.map((key) => (
-                <th key={key} className="min-w-36 whitespace-nowrap px-3 py-2 text-left font-medium">
+                <th key={key} className="min-w-32 whitespace-nowrap md:min-w-36 px-3 py-2 text-left font-medium">
                   <span className="inline-flex items-center gap-1">
                     <code className="font-mono text-[11.5px] text-ink-2">{`{{${key}}}`}</code>
                     {removableColumns.includes(key) && (
@@ -62,7 +73,7 @@ const RecipientTable = ({
                         type="button"
                         onClick={() => onRemoveColumn(key)}
                         aria-label={`Remove column ${key}`}
-                        className="flex h-5 w-5 items-center justify-center rounded text-ink-3 hover:bg-bad-tint hover:text-bad"
+                        className="flex h-5 w-5 items-center justify-center rounded text-ink-3 hover:bg-bad-tint hover:text-bad max-md:-my-3 max-md:h-11 max-md:w-11"
                       >
                         <FiX size={11} />
                       </button>
@@ -85,8 +96,11 @@ const RecipientTable = ({
               const missing = missingByEmail[email] || [];
               return (
                 <tr key={email} className="border-b border-line last:border-b-0">
-                  <td className="max-w-60 truncate px-3 py-1.5 font-mono text-[12px] text-ink">
-                    {email}
+                  <td className="sticky left-0 z-[1] bg-paper px-2.5 py-1.5 md:px-3 font-mono text-[12px] text-ink shadow-[inset_-1px_0_0_var(--color-line)] md:static md:max-w-60 md:truncate md:bg-transparent md:shadow-none">
+                    <span className="flex w-30 md:hidden">
+                      <EmailText email={email} />
+                    </span>
+                    <span className="max-md:hidden">{email}</span>
                   </td>
                   {columns.map((key) => {
                     const typed = values[email]?.[key] ?? "";
@@ -120,7 +134,7 @@ const RecipientTable = ({
                       </td>
                     );
                   })}
-                  <td className="px-1.5 py-1 text-center">
+                  <td className="px-1.5 py-1 text-center max-md:px-0 max-md:py-0">
                     <Button
                       variant="danger-ghost"
                       size="icon"
@@ -128,7 +142,7 @@ const RecipientTable = ({
                       onClick={() => onRemoveRecipient(email)}
                       disabled={disabled}
                       aria-label={`Remove ${email}`}
-                      className="h-7 w-7"
+                      className="h-7 w-7 max-md:h-11 max-md:w-11"
                     />
                   </td>
                 </tr>
@@ -138,8 +152,8 @@ const RecipientTable = ({
         </table>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-line bg-paper px-3 py-2">
-        <div className="flex flex-1 items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line bg-paper px-3 py-2 md:flex-nowrap">
+        <div className="flex flex-1 items-center gap-1.5 max-md:min-w-0 max-md:basis-full">
           <Input
             value={newEmail}
             onChange={(e) => setNewEmail(e.target.value)}
@@ -150,17 +164,24 @@ const RecipientTable = ({
               }
             }}
             disabled={disabled}
-            placeholder="Add recipient email"
+            placeholder={isPhone ? "Add email" : "Add recipient email"}
             aria-label="Add recipient email"
-            className="h-8 max-w-64 flex-1 font-mono text-[12px]"
+            className="h-8 flex-1 font-mono text-[12px] max-md:h-10 max-md:w-0 max-md:min-w-0 md:max-w-64"
           />
-          <Button size="sm" variant="ghost" icon={FiPlus} onClick={addRecipient} disabled={disabled}>
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={FiPlus}
+            onClick={addRecipient}
+            disabled={disabled}
+            className="max-md:h-10"
+          >
             Add
           </Button>
         </div>
 
         {pageCount > 1 && (
-          <div className="flex items-center gap-1.5 font-mono text-[11.5px] text-ink-2">
+          <div className="flex items-center gap-1.5 font-mono text-[11.5px] text-ink-2 max-md:basis-full max-md:justify-between">
             <Button
               size="icon"
               variant="ghost"
@@ -168,7 +189,7 @@ const RecipientTable = ({
               onClick={() => setPage(currentPage - 1)}
               disabled={currentPage === 0}
               aria-label="Previous page"
-              className="h-7 w-7"
+              className="h-7 w-7 max-md:h-11 max-md:w-11"
             />
             {currentPage + 1} / {pageCount}
             <Button
@@ -178,7 +199,7 @@ const RecipientTable = ({
               onClick={() => setPage(currentPage + 1)}
               disabled={currentPage >= pageCount - 1}
               aria-label="Next page"
-              className="h-7 w-7"
+              className="h-7 w-7 max-md:h-11 max-md:w-11"
             />
           </div>
         )}

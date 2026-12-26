@@ -26,6 +26,8 @@ import {
   toCamelKey,
 } from "../../utils/personalization.js";
 
+const PHONE = "(max-width: 767.98px)";
+
 const OPTION_LABELS = [
   ["useContacts", "Use saved contact details", null],
   ["saveContacts", "Save details for next time", null],
@@ -48,6 +50,8 @@ const PersonalizationPanel = ({
   onRemoveTarget,
 }) => {
   const [newColumn, setNewColumn] = useState("");
+  // Phones get a shorter placeholder, so it isn't cut at 320px with the 16px touch font.
+  const [isPhone] = useState(() => window.matchMedia(PHONE).matches);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [sheetSummary, setSheetSummary] = useState(null);
   const [pendingImport, setPendingImport] = useState(null);
@@ -114,8 +118,8 @@ const PersonalizationPanel = ({
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-line bg-paper p-3.5">
-      <div className="flex items-center justify-between gap-3">
-        <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-ink">
+      <div className="flex items-center justify-between gap-3 max-md:flex-wrap max-md:gap-y-0">
+        <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-ink max-md:min-h-11">
           <input
             type="checkbox"
             checked={p.active}
@@ -127,8 +131,8 @@ const PersonalizationPanel = ({
           Personalize per recipient
         </label>
         {p.usesPlaceholders && (
-          <span className="text-[12px] text-ink-3">
-            On because the email uses <code className="font-mono">{"{{ }}"}</code>
+          <span className="text-[12px] text-ink-3 max-md:-mt-2 max-md:basis-full max-md:pl-5.5">
+            On because the email uses <code className="whitespace-nowrap font-mono">{"{{ }}"}</code>
           </span>
         )}
       </div>
@@ -167,10 +171,18 @@ const PersonalizationPanel = ({
             </p>
           )}
 
+          {/* Below md: the new-column field and its button take the first line,
+              Upload sheet and Preview share the second (or stack when they don't fit). */}
           <div className="flex flex-wrap items-center gap-2">
-            <SheetUpload subject={subject} body={body} disabled={disabled} onParsed={handleParsed} />
+            <SheetUpload
+              subject={subject}
+              body={body}
+              disabled={disabled}
+              onParsed={handleParsed}
+              className="max-md:h-10 max-md:flex-1 max-md:justify-center"
+            />
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 max-md:order-first max-md:min-w-0 max-md:basis-full">
               <Input
                 value={newColumn}
                 onChange={(e) => setNewColumn(e.target.value)}
@@ -181,9 +193,9 @@ const PersonalizationPanel = ({
                   }
                 }}
                 disabled={disabled}
-                placeholder="New column, e.g. role"
+                placeholder={isPhone ? "New column" : "New column, e.g. role"}
                 aria-label="New column name"
-                className="h-7 w-44 text-[12.5px]"
+                className="h-7 w-44 text-[12.5px] max-md:h-10 max-md:w-0 max-md:min-w-0 max-md:flex-1"
               />
               <Button
                 size="sm"
@@ -191,8 +203,12 @@ const PersonalizationPanel = ({
                 icon={FiPlus}
                 onClick={addColumn}
                 disabled={disabled || !newColumn.trim()}
+                aria-label="Add column"
+                className="max-md:h-10"
               >
-                Add column
+                {/* The field beside it already says "New column" on phones. */}
+                <span className="md:hidden">Add</span>
+                <span className="max-md:hidden">Add column</span>
               </Button>
             </div>
 
@@ -201,7 +217,7 @@ const PersonalizationPanel = ({
               icon={FiEye}
               onClick={openPreview}
               disabled={!targets.length || !p.usesPlaceholders}
-              className="ml-auto"
+              className="max-md:h-10 max-md:flex-1 max-md:justify-center md:ml-auto"
             >
               Preview as…
             </Button>
@@ -224,12 +240,12 @@ const PersonalizationPanel = ({
             disabled={disabled}
           />
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 max-md:flex-wrap max-md:gap-y-0">
             <button
               type="button"
               onClick={() => setShowAdvanced((s) => !s)}
               aria-expanded={showAdvanced}
-              className="flex items-center gap-1 text-[12.5px] font-medium text-ink-2 hover:text-ink"
+              className="flex items-center gap-1 text-[12.5px] font-medium text-ink-2 hover:text-ink max-md:-my-1.5 max-md:min-h-11"
             >
               Advanced
               {showAdvanced ? <FiChevronUp size={13} /> : <FiChevronDown size={13} />}

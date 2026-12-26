@@ -25,7 +25,7 @@ export const SheetSummary = ({ summary }) => {
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="flex shrink-0 items-center gap-1 font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+            className="flex shrink-0 items-center gap-1 font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline max-md:-my-3 max-md:py-3"
           >
             {open ? "Hide" : "Show"} row issues
             {open ? <FiChevronUp size={13} /> : <FiChevronDown size={13} />}
@@ -33,7 +33,7 @@ export const SheetSummary = ({ summary }) => {
         )}
       </div>
       {open && (
-        <ul className="mt-2 flex max-h-36 flex-col gap-0.5 overflow-y-auto">
+        <ul className="mt-2 flex flex-col gap-0.5 md:max-h-36 md:overflow-y-auto">
           {summary.rowErrors.map((e, i) => (
             <li key={i} className="text-[12px] text-ink-3">
               Row {e.row}
@@ -50,7 +50,7 @@ export const SheetSummary = ({ summary }) => {
   );
 };
 
-const SheetUpload = ({ subject, body, disabled, onParsed }) => {
+const SheetUpload = ({ subject, body, disabled, onParsed, className = "" }) => {
   const fileRef = useRef(null);
   const { parsing, columnChoice, setColumnChoice, parse } = useSheetParser();
 
@@ -78,6 +78,7 @@ const SheetUpload = ({ subject, body, disabled, onParsed }) => {
         onClick={() => fileRef.current?.click()}
         loading={parsing}
         disabled={disabled}
+        className={className}
       >
         Upload sheet (CSV)
       </Button>
@@ -99,7 +100,7 @@ const SheetUpload = ({ subject, body, disabled, onParsed }) => {
             aria-label="Email column"
             value={columnChoice.selected}
             onChange={(e) => setColumnChoice({ ...columnChoice, selected: e.target.value })}
-            className="w-44"
+            className="w-44 max-md:min-w-0 max-md:flex-1"
           >
             <option value="">Select column</option>
             {columnChoice.columns.map((c) => {
