@@ -132,7 +132,15 @@ const PhoneRow = ({ row, onOpen }) => {
   );
 };
 
-const OutreachTable = ({ recentOutreachPreview, setViewMail, isLoading = false, footer = null }) => {
+// phoneLimit caps the phone rows (below md) for previews like the Dashboard's;
+// the desktop table always shows every row.
+const OutreachTable = ({
+  recentOutreachPreview,
+  setViewMail,
+  isLoading = false,
+  footer = null,
+  phoneLimit,
+}) => {
   if (!isLoading && recentOutreachPreview.length === 0) {
     return (
       <EmptyState
@@ -147,8 +155,8 @@ const OutreachTable = ({ recentOutreachPreview, setViewMail, isLoading = false, 
     <div className="@container h-full overflow-y-auto">
       <ul className="md:hidden">
         {isLoading
-          ? Array.from({ length: 6 }).map((_, i) => <PhoneSkeletonRow key={i} />)
-          : recentOutreachPreview.map((row, i) => (
+          ? Array.from({ length: phoneLimit ?? 6 }).map((_, i) => <PhoneSkeletonRow key={i} />)
+          : recentOutreachPreview.slice(0, phoneLimit).map((row, i) => (
               <PhoneRow key={row.threadId || i} row={row} onOpen={setViewMail} />
             ))}
       </ul>

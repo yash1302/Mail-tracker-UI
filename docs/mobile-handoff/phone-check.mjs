@@ -19,7 +19,8 @@ const clickRow = (text) => click("main tbody tr, main li > button", text);
 // [name, path, clicks before the screenshot, signed out?]
 const SCREENS = [
   ["dashboard", "/dashboard"],
-  ["email-popup", "/dashboard", [clickRow()]],
+  // "Replied" picks the first Recent outreach row; on phones the follow-up rows come first.
+  ["email-popup", "/dashboard", [clickRow("Replied")]],
   ["email-reply", "/dashboard", [clickRow("Sent"), click("[role=dialog] button", "Write follow-up")]],
   ["compose", "/send_mail"],
   ["scheduled", "/send_mail", [click("[role=tab]", "Scheduled")]],
