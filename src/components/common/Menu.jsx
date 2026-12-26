@@ -75,7 +75,7 @@ const Menu = ({ label = "More actions", items, disabled = false }) => {
             setOpen(true);
           }
         }}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-ink-3 transition-colors hover:border-line-strong hover:text-ink disabled:pointer-events-none disabled:opacity-45"
+        className="flex h-9 w-9 shrink-0 items-center md:h-7 md:w-7 justify-center rounded-md border border-line bg-surface text-ink-3 transition-colors hover:border-line-strong hover:text-ink disabled:pointer-events-none disabled:opacity-45"
       >
         <FiMoreHorizontal size={14} />
       </button>
@@ -99,7 +99,7 @@ const Menu = ({ label = "More actions", items, disabled = false }) => {
                 close();
                 onSelect();
               }}
-              className={`flex h-8 w-full items-center gap-2 rounded px-2 text-left text-[13px] outline-none hover:bg-paper-2 focus-visible:bg-paper-2 ${
+              className={`flex h-11 w-full items-center md:h-8 gap-2 rounded px-2 text-left text-[13px] outline-none hover:bg-paper-2 focus-visible:bg-paper-2 ${
                 tone === "bad" ? "text-bad" : "text-ink"
               }`}
             >

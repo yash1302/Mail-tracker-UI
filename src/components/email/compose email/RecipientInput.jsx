@@ -88,7 +88,7 @@ const RecipientInput = ({
               e.stopPropagation();
               setShowAll(true);
             }}
-            className="h-6 rounded border border-line bg-surface px-2 text-[12px] font-medium text-ink-2 hover:text-ink md:hidden"
+            className="h-8 rounded border border-line bg-surface px-2.5 text-[12px] font-medium text-ink-2 hover:text-ink md:hidden"
           >
             +{hiddenOnPhone.toLocaleString()} more
           </button>

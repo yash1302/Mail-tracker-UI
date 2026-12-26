@@ -63,7 +63,7 @@ const DraftPicker = ({ setSubject, setShowDraftPicker, addFiles, setDraftId, edi
       {drafts.length === 0 ? (
         <p className="text-[13px] text-ink-3">No saved drafts yet.</p>
       ) : (
-        <div className="flex max-h-64 flex-col gap-1.5 overflow-y-auto">
+        <div className="flex flex-col gap-1.5 md:max-h-64 md:overflow-y-auto">
           {drafts.map((d, i) => (
             <button
               key={d.id || i}
