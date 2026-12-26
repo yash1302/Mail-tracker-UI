@@ -100,6 +100,10 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: with 1,284 rows on one long domain, the middle cut left "mem…@northwind-…" on every row, identical; on its own line the part before the @ tells rows apart and the domain stays visible. Reference: the pinned Email column in `RecipientTable.jsx`, `SheetUpload.jsx` and `MissingValuesDialog.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/personalization) -->
 
+- **Below `md`, where an address is the thing the user is checking (which Gmail account is connected, the account a confirm will disconnect), it is shown in full and wraps (`[overflow-wrap:anywhere]`) instead of the `EmailText` middle cut.** Every address shown on its own gets `dir="ltr"`, so an address with Arabic or Hebrew letters keeps its `@domain` on the right. Lists of many addresses keep `EmailText` or `SplitEmail`.
+  Why: a 68-character address kept only "bar…" of its name, which is exactly the part the user needed to read; there is one such address per screen, so wrapping costs a line or two, not a list's height. Reference: `AccountEmail` in `src/components/settings/PhoneSettings.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/settings) -->
+
 ## Interaction
 
 - **Below `md`, a long form or full-screen dialog keeps its main action in a header that sticks to the top, on the right, with a text label that includes the count when there is one ("Send to 12").** Its other actions (drafts, scheduling, AI) go in a ••• menu (`src/components/common/Menu.jsx`), and the bottom action footer is hidden below `md` (`hidden md:flex`). Never show the main action twice. The header is `sticky top-0 md:static` and the scroll container gets `scroll-pt-16 md:scroll-pt-0`, so desktop is unchanged and a focused field never sits under the header. Reference: the compose form, `src/components/email/compose email/EmailFormCard.jsx`.
@@ -118,9 +122,13 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: touch has no hover, so a hover-only button is invisible and can't be found. Reference: `src/components/drafts/AttachmentZone.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/drafts) -->
 
-- **Below `md`, an action that loses work asks first with `ConfirmDialog`: deleting an item ("Delete draft?"), and leaving a form with typed or changed text ("Discard this draft?" / "Discard changes?", buttons Keep editing / Discard).** The phone's Back closes the question (`useBackClose`). A form with nothing typed closes at once. Desktop keeps its one-click behaviour.
-  Why: on phones the delete icon sits at the row edge where the thumb scrolls, and Back or × is easy to hit by accident; there is no undo. Reference: `src/pages/Drafts.jsx` and `src/components/drafts/DraftModal.jsx`.
-  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/drafts) -->
+- **Below `md`, an action that loses work asks first with `ConfirmDialog`: deleting an item ("Delete draft?"), and leaving a form with typed or changed text ("Discard this draft?" / "Discard changes?", buttons Keep editing / Discard).** The phone's Back closes the question (`useBackClose`). A form with nothing typed closes at once. Desktop keeps its one-click behaviour. Disconnecting an account and Log out / Exit demo ask first too, naming the account in full.
+  Why: on phones the delete icon sits at the row edge where the thumb scrolls, and Back or × is easy to hit by accident; there is no undo. Reference: `src/pages/Drafts.jsx` and `src/components/drafts/DraftModal.jsx`; for account actions `src/pages/Settings.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/drafts); account sentence added by the autopilot (mobile/settings) -->
+
+- **Below `md`, a settings or account page is one inset-grouped list: a small title over a `rounded-xl` card, and each action is a full-width 48px row with an icon and a text label (`active:bg-paper`), not a button floating in the card.** Red text is only for actions that remove something (Disconnect, Log out, Exit demo); a fix-it action (Reconnect, Install, Try again) is ink text with the accent on its icon. When there can be several of the same thing (accounts), each gets its own card and the title turns plural.
+  Why: it is iOS and Android Settings' own pattern and makes the fix one tap under the thing it fixes; the accent and the destructive red were nearly the same colour two rows apart, so a red Reconnect read as dangerous, and one card for two accounts read as one. Reference: `Section` and `ActionRow` in `src/components/settings/PhoneSettings.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/settings) -->
 
 - **A phone row is a button only when tapping it does something: it opens the item, or, when the row has detail cut to 2 lines (an error) and nothing to open, it unfolds that detail (`aria-expanded`).** A row with neither is plain text with no pressed state.
   Why: a row that lights up and then does nothing feels broken, and touch has no tooltip to read a cut error. Reference: `PhoneRow` in `src/components/email/scheduled email/ScheduledEmailsCard.jsx`.
@@ -130,9 +138,9 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: the demo has no real account behind it, and a silent failure or an error toast looks like a bug. Reference: Save in `EditScheduledEmailModal` and Cancel email in `src/components/email/scheduled email/ScheduledEmailsCard.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/scheduled-sent) -->
 
-- **Below `md`, a loading state has the shape of the phone layout: skeleton rows like the phone rows, skeleton blocks in number tiles; never the desktop skeleton and never a 0 that looks like a real value.** Desktop keeps its loading state.
-  Why: a desktop skeleton with button pills, or a tile showing 0 before the number arrives, jumps when the data lands and briefly tells the user something false. Reference: `FollowupQueue` and `AnalyticsCards` (`kpiLoading` in `src/pages/Dashboard.jsx`).
-  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/dashboard) -->
+- **Below `md`, a loading state has the shape of the phone layout: skeleton rows like the phone rows, skeleton blocks in number tiles; never the desktop skeleton and never a 0 that looks like a real value.** Desktop keeps its loading state. While loading, and when loading fails, phones never show the empty state ("No Gmail account connected" with Connect): a failed load says what couldn't load and offers a Try again row.
+  Why: a desktop skeleton with button pills, or a tile showing 0 before the number arrives, jumps when the data lands and briefly tells the user something false; an empty state during a load or after an error tells a connected user to connect again. Reference: `FollowupQueue` and `AnalyticsCards` (`kpiLoading` in `src/pages/Dashboard.jsx`); `accountsStatus` and `AccountSkeleton` in `src/components/settings/PhoneSettings.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/dashboard); empty/error sentence added by the autopilot (mobile/settings) -->
 
 - **A search field that filters as you type is 44px on phones and turns off the keyboard's helpers: `enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false}`, and Enter only closes the keyboard (`e.currentTarget.blur()`).** On phones, a `type="search"` field hides the browser's own small × and shows an app-styled 44px "Clear search" button (`aria-label`) that clears the text and keeps the keyboard open.
   Why: names, companies and addresses get capitalised or "corrected" into words that match nothing, and the keyboard's Search key should reveal the results it is covering; the browser's × is tiny, blue on some phones, and looks like a website. Reference: the phone search in `src/components/followups/FollowUpQueue.jsx`; the Clear search button in `src/pages/Contacts.jsx`.
