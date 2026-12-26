@@ -59,11 +59,21 @@ const AnalyticsCards = ({
     },
   ];
 
+  // Phones: one sideways strip of small tiles, shorter labels, and the
+  // numbers people check most (sent, replies) first.
+  const phoneTiles = [
+    { label: "Sent", value: totalSent, note: plural(totalDrafts, "draft template") },
+    { label: "Replies", value: totalReplied, note: `${replyRate}% reply rate` },
+    { label: "Link clicks", value: totalClicked, note: `${clickRate}% click rate` },
+    { label: "Need follow-up", value: followupNeeded, note: `${formatCount(uniqueFollowedUp)} followed up` },
+    { label: "Clicked, no reply", value: interestedLeads, note: `${formatCount(Math.max(noResponse, 0))} no reply` },
+  ];
+
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 max-md:gap-2 max-md:px-1">
         <h2 className="text-[13.5px] font-semibold text-ink">Overview</h2>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-md:gap-1">
           <Select
             aria-label="Period"
             value={analyticsFilter}
@@ -76,17 +86,47 @@ const AnalyticsCards = ({
               </option>
             ))}
           </Select>
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            aria-label={isRefreshing ? "Refreshing" : "Refresh"}
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-md text-ink-2 transition-colors duration-100 active:bg-paper-2 md:hidden"
+          >
+            <FiRefreshCw size={16} className={isRefreshing ? "animate-spin" : ""} />
+          </button>
           <Button
             icon={FiRefreshCw}
             onClick={onRefresh}
             loading={isRefreshing}
+            className="max-md:hidden"
           >
             {isRefreshing ? "Refreshing" : "Refresh"}
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-5">
+      {/* Phones: runs to the page edges (cancels <main>'s px-4) and fades at both
+          ends, like the Scheduled filter chips; the cut-off third tile shows
+          the strip scrolls sideways. */}
+      <div className="-mx-4 overflow-x-auto overscroll-x-contain px-4 [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-16px),transparent)] [scrollbar-width:none] md:hidden">
+        <ul className="flex snap-x snap-mandatory gap-2 pb-1">
+          {phoneTiles.map(({ label, value, note }) => (
+            <li
+              key={label}
+              className="flex min-w-[132px] shrink-0 snap-start flex-col gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-3"
+            >
+              <p className="label-caps whitespace-nowrap">{label}</p>
+              <p className="text-[26px] font-semibold leading-none tracking-[-0.02em] text-ink tabular-nums">
+                {formatCount(value)}
+              </p>
+              <p className="text-[12px] leading-snug text-ink-3">{note}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line max-md:hidden lg:grid-cols-5">
         {stats.map((stat) => (
           <Stat key={stat.label} {...stat} />
         ))}

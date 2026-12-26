@@ -1,12 +1,18 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiArrowRight, FiCheck } from "react-icons/fi";
+import { FiCheck, FiChevronRight } from "react-icons/fi";
 import { getFollowUpsApi } from "../../utils/api.utils.js";
 import { userContext } from "../../context/userContext.js";
 import { DEMO_FOLLOWUPS } from "../../data/demoData.js";
-import { recipientEmail, recipientLabel } from "../../utils/recipient.js";
-import Panel from "../common/Panel.jsx";
-import Button from "../common/Button.jsx";
+import {
+  daysSince,
+  recipientEmail,
+  recipientIdentity,
+  recipientLabel,
+} from "../../utils/recipient.js";
+import Avatar from "../common/Avatar.jsx";
+import EmailText from "../common/EmailText.jsx";
+import DashboardPanel from "./DashboardPanel.jsx";
 import Skeleton from "../common/Skeleton.jsx";
 import EmptyState from "../common/EmptyState.jsx";
 import FollowUpRow from "../followups/FollowUpRow.jsx";
@@ -21,6 +27,42 @@ const SkeletonRow = () => (
     </div>
   </div>
 );
+
+// Rows shown on phones; the Follow-ups page has the full list.
+const PHONE_LIMIT = 3;
+
+const ageTone = (days) => (days >= 14 ? "text-bad" : days >= 10 ? "text-warn" : "text-ink-3");
+
+// Phone row: one tap opens the follow-up form. They replied / Stop / Mark
+// complete stay on the Follow-ups page, so the row has a single action.
+const PhoneLeadRow = ({ lead, onOpen }) => {
+  const { title, subtitle } = recipientIdentity(lead);
+  const days = daysSince(lead);
+  return (
+    <li className="border-b border-line last:border-b-0">
+      <button
+        type="button"
+        onClick={() => onOpen(lead)}
+        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-100 active:bg-paper"
+      >
+        <Avatar name={title} size="sm" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex items-baseline justify-between gap-2">
+            <span dir="auto" className="truncate text-[14px] font-medium text-ink">{title}</span>
+            {days !== null && (
+              <span className={`shrink-0 font-mono text-[12px] tabular-nums ${ageTone(days)}`}>{days}d</span>
+            )}
+          </span>
+          {subtitle && <span dir="auto" className="truncate text-[13px] text-ink-2">{subtitle}</span>}
+          <span className="flex min-w-0 font-mono text-[11px] text-ink-3">
+            <EmailText email={recipientEmail(lead)} />
+          </span>
+        </span>
+        <FiChevronRight size={16} className="shrink-0 text-ink-3" aria-hidden="true" />
+      </button>
+    </li>
+  );
+};
 
 const FollowupQueue = ({ openFollowupModal, refreshKey, onReplied }) => {
   const navigate = useNavigate();
@@ -80,17 +122,22 @@ const FollowupQueue = ({ openFollowupModal, refreshKey, onReplied }) => {
   }, [fetchFollowUps, refreshKey]);
 
   return (
-    <Panel
+    <DashboardPanel
       title="Needs a follow-up"
       meta={!isLoading && leads.length ? leads.length : null}
-      action={
-        <Button variant="ghost" size="sm" onClick={() => navigate("/followups")}>
-          View all <FiArrowRight size={13} />
-        </Button>
-      }
-      bodyClassName="overflow-y-auto"
+      onSeeAll={() => navigate("/followups")}
+      bodyClassName="md:overflow-y-auto"
     >
-      {isLoading && Array.from({ length: 4 }).map((_, i) => <SkeletonRow key={i} />)}
+      {isLoading && (
+        <>
+          <div className="md:hidden [&>*:last-child]:border-b-0">
+            {Array.from({ length: PHONE_LIMIT }).map((_, i) => <SkeletonRow key={i} />)}
+          </div>
+          <div className="max-md:hidden">
+            {Array.from({ length: 4 }).map((_, i) => <SkeletonRow key={i} />)}
+          </div>
+        </>
+      )}
 
       {!isLoading && leads.length === 0 && (
         <EmptyState
@@ -100,17 +147,27 @@ const FollowupQueue = ({ openFollowupModal, refreshKey, onReplied }) => {
         />
       )}
 
-      {!isLoading &&
-        leads.map((lead, i) => (
-          <FollowUpRow
-            key={lead.followUpId || lead.id || i}
-            row={lead}
-            compact
-            openCompose={openCompose}
-            handlegetFollowUpsApi={refresh}
-          />
-        ))}
-    </Panel>
+      {!isLoading && leads.length > 0 && (
+        <>
+          <ul className="md:hidden">
+            {leads.slice(0, PHONE_LIMIT).map((lead, i) => (
+              <PhoneLeadRow key={lead.followUpId || lead.id || i} lead={lead} onOpen={openCompose} />
+            ))}
+          </ul>
+          <div className="max-md:hidden">
+            {leads.map((lead, i) => (
+              <FollowUpRow
+                key={lead.followUpId || lead.id || i}
+                row={lead}
+                compact
+                openCompose={openCompose}
+                handlegetFollowUpsApi={refresh}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </DashboardPanel>
   );
 };
 

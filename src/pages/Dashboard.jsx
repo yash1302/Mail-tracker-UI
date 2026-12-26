@@ -10,9 +10,7 @@ import { userContext } from "../context/userContext.js";
 import { hasRecordedReply } from "../utils/replies.js";
 import { recipientLabel, shortDate } from "../utils/recipient.js";
 import { toast } from "react-toastify";
-import { FiArrowRight } from "react-icons/fi";
-import Panel from "../components/common/Panel.jsx";
-import Button from "../components/common/Button.jsx";
+import DashboardPanel from "../components/dashboard/DashboardPanel.jsx";
 import { DASHBOARD_DEMO_EMAILS, DEMO_KPI } from "../data/demoData.js";
 import DemoConversionToast from "../components/Democonversiontoast.jsx";
 import DemoWalkthrough from "../components/Demowalkthrough.jsx";
@@ -185,7 +183,8 @@ const Dashboard = () => {
   return (
     <DemoWalkthrough steps={demoMode ? WALKTHROUGH_STEPS : []}>
       {(activeKey, isStepActive) => (
-        <div className="flex h-full min-h-0 flex-col gap-6">
+        // Phones: natural height so <main> is the one scrolling area.
+        <div className="flex min-h-0 flex-col gap-5 pb-5 md:h-full md:gap-6 md:pb-0">
           <AddonOnboarding />
 
           <div className={`transition-shadow ${highlight(isStepActive("analytics"))}`}>
@@ -198,7 +197,7 @@ const Dashboard = () => {
             />
           </div>
 
-          <div className="grid min-h-[420px] flex-1 grid-cols-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-5 md:min-h-[420px] md:flex-1 md:gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
             <div className={`flex min-h-0 flex-col ${highlight(isStepActive("followups"))}`}>
               <FollowupQueue
                 refreshKey={followupRefreshKey}
@@ -211,14 +210,11 @@ const Dashboard = () => {
               />
             </div>
 
-            <Panel
+            <DashboardPanel
               title="Recent outreach"
               meta={!isLoading && formattedEmails.length ? `last ${formattedEmails.length}` : null}
-              action={
-                <Button variant="ghost" size="sm" onClick={() => navigate("/send_mail")}>
-                  View all <FiArrowRight size={13} />
-                </Button>
-              }
+              phoneMeta={false}
+              onSeeAll={() => navigate("/send_mail")}
               className={highlight(isStepActive("outreach"))}
             >
               <OutreachTable
@@ -228,8 +224,9 @@ const Dashboard = () => {
                   setViewMail(row);
                 }}
                 isLoading={isLoading}
+                phoneLimit={3}
               />
-            </Panel>
+            </DashboardPanel>
           </div>
 
           {viewMail && (
