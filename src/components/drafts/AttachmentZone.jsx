@@ -75,7 +75,7 @@ const AttachmentZone = ({ attachments, onChange }) => {
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <FileName name={f.filename || f.name} className="text-[13px] text-ink" />
+                <FileName name={f.filename || f.name} className="text-[13px] text-ink" wrapOnPhone />
                 <p className="font-mono text-[11px] text-ink-3">{formatBytes(f.size)}</p>
               </div>
               <div className="-my-1.5 -mr-2 flex items-center gap-0.5 transition-opacity md:m-0 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">

@@ -19,6 +19,8 @@ import ConfirmDialog from "../components/common/ConfirmDialog.jsx";
 import useBackClose from "../hooks/useBackClose.js";
 import ShowMore, { PAGE_SIZE } from "../components/common/ShowMore.jsx";
 import { formatCount } from "../utils/recipient.js";
+import { useDevDrafts } from "../dev/draftFixtures.js";
+import DraftDataToggle from "../dev/DraftDataToggle.jsx";
 
 // Fixed layout: widths come from the header so a long title or subject
 // truncates instead of pushing Delete off the row.
@@ -98,7 +100,9 @@ const PhoneRow = ({ row, onOpen, onDelete, deleting }) => {
 };
 
 const Drafts = () => {
-  const [drafts, setDrafts] = useState([]);
+  const [realDrafts, setDrafts] = useState([]);
+  // Dev-only: ?drafts=worst|empty|one|huge swaps the list (/break-ui).
+  const drafts = useDevDrafts(realDrafts);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -398,6 +402,8 @@ const Drafts = () => {
           onClose={() => setConfirmRow(null)}
         />
       )}
+
+      {import.meta.env.DEV && <DraftDataToggle />}
 
       {modal && (
         <DraftModal
