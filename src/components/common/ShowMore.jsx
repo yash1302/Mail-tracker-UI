@@ -9,7 +9,7 @@ const ShowMore = ({ shown, total, onMore }) => {
   if (total <= shown) return null;
   return (
     <div className="flex items-center justify-center gap-3 px-5 py-3">
-      <Button size="sm" onClick={onMore}>
+      <Button size="sm" onClick={onMore} className="max-md:h-9 max-md:px-3.5">
         Show {formatCount(Math.min(PAGE_SIZE, total - shown))} more
       </Button>
       <span className="font-mono text-[11px] text-ink-3">

@@ -15,6 +15,8 @@ import Button from "../components/common/Button.jsx";
 import Badge from "../components/common/Badge.jsx";
 import Skeleton from "../components/common/Skeleton.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
+import ConfirmDialog from "../components/common/ConfirmDialog.jsx";
+import useBackClose from "../hooks/useBackClose.js";
 import ShowMore, { PAGE_SIZE } from "../components/common/ShowMore.jsx";
 import { formatCount } from "../utils/recipient.js";
 
@@ -55,7 +57,9 @@ const PhoneSkeletonRow = () => (
 const PhoneRow = ({ row, onOpen, onDelete, deleting }) => {
   const files = row.attachments?.length || 0;
   return (
-    <li className="flex items-center gap-1 border-b border-line last:border-b-0">
+    // The whole row lights up while the row (not Delete) is pressed, as native
+    // list rows do.
+    <li className="flex items-center gap-1 border-b border-line transition-colors duration-100 last:border-b-0 has-[>button:first-child:active]:bg-paper">
       <button
         type="button"
         onClick={() => onOpen(row)}
@@ -85,7 +89,7 @@ const PhoneRow = ({ row, onOpen, onDelete, deleting }) => {
         variant="ghost"
         icon={FiTrash2}
         loading={deleting}
-        onClick={(e) => onDelete(e, row.id)}
+        onClick={() => onDelete(row)}
         aria-label={`Delete ${row.title || row.subject || "draft"}`}
         className="mr-2 h-11 w-11"
       />
@@ -99,6 +103,9 @@ const Drafts = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  // Phones ask before deleting: the trash icon sits where a thumb scrolls the list.
+  const [confirmRow, setConfirmRow] = useState(null);
+  useBackClose(confirmRow ? 1 : 0, () => setConfirmRow(null));
 
   const [modal, setModal] = useState(false);
   const [modalMode, setModalMode] = useState("create");
@@ -222,8 +229,7 @@ const Drafts = () => {
     }
   };
 
-  const handleDelete = async (e, id) => {
-    e.stopPropagation();
+  const deleteDraft = async (id) => {
     if (demoMode) {
       toast.info("Demo mode — drafts cannot be deleted.");
       return;
@@ -241,6 +247,16 @@ const Drafts = () => {
     }
   };
 
+  const handleDelete = (e, id) => {
+    e.stopPropagation();
+    deleteDraft(id);
+  };
+
+  const confirmDelete = async () => {
+    await deleteDraft(confirmRow.id);
+    setConfirmRow(null);
+  };
+
   useEffect(() => {
     if (accounts?.length) fetchDrafts();
   }, [accounts, fetchDrafts]);
@@ -256,7 +272,13 @@ const Drafts = () => {
         title="Templates"
         meta={!isLoading && drafts.length ? formatCount(drafts.length) : null}
         action={
-          <Button variant="primary" size="sm" icon={FiPlus} onClick={openCreate}>
+          <Button
+            variant="primary"
+            size="sm"
+            icon={FiPlus}
+            onClick={openCreate}
+            className="max-md:h-9 max-md:px-3"
+          >
             New draft
           </Button>
         }
@@ -284,7 +306,7 @@ const Drafts = () => {
                     key={row.id}
                     row={row}
                     onOpen={openRow}
-                    onDelete={handleDelete}
+                    onDelete={setConfirmRow}
                     deleting={deletingId === row.id}
                   />
                 ))}
@@ -364,6 +386,18 @@ const Drafts = () => {
           </>
         )}
       </Panel>
+
+      {confirmRow && (
+        <ConfirmDialog
+          title="Delete draft?"
+          message={`"${confirmRow.title || confirmRow.subject || "This draft"}" and its attachments will be removed.`}
+          confirmLabel="Delete"
+          danger
+          loading={deletingId === confirmRow.id}
+          onConfirm={confirmDelete}
+          onClose={() => setConfirmRow(null)}
+        />
+      )}
 
       {modal && (
         <DraftModal

@@ -59,7 +59,13 @@ const AttachmentPreviewModal = ({ file, onClose }) => {
           <h3 className="truncate font-mono text-[13px] text-ink">{name}</h3>
           <div className="flex items-center gap-1">
             {file.url && (
-              <Button size="sm" variant="ghost" icon={FiDownload} onClick={download}>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={FiDownload}
+                onClick={download}
+                className="max-md:h-11"
+              >
                 Download
               </Button>
             )}

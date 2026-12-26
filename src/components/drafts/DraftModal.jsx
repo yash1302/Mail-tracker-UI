@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FiArrowLeft, FiBold, FiEdit3, FiItalic, FiX } from "react-icons/fi";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -50,11 +50,28 @@ const DraftModal = ({
   // Phones get placeholders short enough for 320px with the 16px touch font.
   const [isPhone] = useState(() => window.matchMedia(PHONE).matches);
 
+  // Leaving edit without saving puts the saved draft back, so the read-only view
+  // never shows changes that were not saved.
+  const saved = useRef(null);
+  const startEdit = () => {
+    saved.current = { title, subject, body, attachments };
+    setModalMode("edit");
+  };
+  const cancelEdit = () => {
+    if (saved.current) {
+      setTitle(saved.current.title);
+      setSubject(saved.current.subject);
+      setBody(saved.current.body);
+      setAttachments(saved.current.attachments);
+    }
+    setModalMode("view");
+  };
+
   // Phone Back closes one level at a time: file preview, then edit (back to the
   // read-only view), then the dialog. Edit is only ever opened from the view.
   useBackClose(1 + (isEdit ? 1 : 0) + (previewFile ? 1 : 0), () => {
     if (previewFile) setPreviewFile(null);
-    else if (isEdit) setModalMode("view");
+    else if (isEdit) cancelEdit();
     else close();
   });
 
@@ -113,7 +130,7 @@ const DraftModal = ({
             variant="ghost"
             size="icon"
             icon={FiArrowLeft}
-            onClick={() => setModalMode("view")}
+            onClick={cancelEdit}
             disabled={isSaving}
             aria-label="Cancel"
             className="-my-1.5 -ml-2 h-11 w-11"
@@ -134,7 +151,7 @@ const DraftModal = ({
           {isView && <Badge>Read only</Badge>}
         </div>
         {isView ? (
-          <Button variant="primary" icon={FiEdit3} onClick={() => setModalMode("edit")}>
+          <Button variant="primary" icon={FiEdit3} onClick={startEdit}>
             Edit
           </Button>
         ) : (
@@ -237,13 +254,13 @@ const DraftModal = ({
             {isView ? (
               <>
                 <Button onClick={close}>Close</Button>
-                <Button variant="primary" icon={FiEdit3} onClick={() => setModalMode("edit")}>
+                <Button variant="primary" icon={FiEdit3} onClick={startEdit}>
                   Edit
                 </Button>
               </>
             ) : (
               <>
-                <Button onClick={isEdit ? () => setModalMode("view") : close} disabled={isSaving}>
+                <Button onClick={isEdit ? cancelEdit : close} disabled={isSaving}>
                   Cancel
                 </Button>
                 <Button
