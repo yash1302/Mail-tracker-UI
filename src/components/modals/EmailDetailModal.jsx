@@ -16,6 +16,7 @@ import {
   FiItalic,
   FiLoader,
   FiUpload,
+  FiUser,
 } from "react-icons/fi";
 import {
   generateAIReplyApi,
@@ -24,7 +25,7 @@ import {
   sendFollowupApi,
 } from "../../utils/api.utils.js";
 import { getThreadGmailUrl, hasRecordedReply } from "../../utils/replies.js";
-import { useContext, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useContext, useLayoutEffect, useRef, useState } from "react";
 import { userContext } from "../../context/userContext.js";
 import { toast } from "react-toastify";
 import ReplyCheckDialog from "../followups/ReplyCheckDialog.jsx";
@@ -45,6 +46,8 @@ import { sanitizeHtml } from "../../utils/sanitizeHtml.js";
 import { formatCount, toDate } from "../../utils/recipient.js";
 import { LIMITS } from "../../utils/limits.js";
 import useBackClose from "../../hooks/useBackClose.js";
+import { useDevMail } from "../../dev/mailFixtures.js";
+import MailDataToggle from "../../dev/MailDataToggle.jsx";
 
 const ALLOWED_EXTENSIONS = [
   "pdf",
@@ -75,7 +78,7 @@ const formatFileSize = (bytes) => {
 const getFileExtension = (filename) => filename.split(".").pop().toLowerCase();
 
 const BODY_CLASSES =
-  "text-[13.5px] leading-relaxed text-ink-2 [&_p]:mb-3 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_strong]:font-semibold [&_strong]:text-ink [&_a]:text-info [&_a]:underline";
+  "text-[13.5px] leading-relaxed text-ink-2 max-md:[overflow-wrap:anywhere] [&_p]:mb-3 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_strong]:font-semibold [&_strong]:text-ink [&_a]:text-info [&_a]:underline";
 
 // Keeps inline-styled bold text (Outlook, Gmail) bold, then sanitizes. The
 // parsed document is inert, so nothing in it runs before sanitizeHtml.
@@ -112,7 +115,36 @@ const messageKind = (item) => {
   return "Sent";
 };
 
-const ThreadItem = ({ item, gmailUrl }) => {
+// Phones: "Sep 14, 1:33 PM" (year only when it isn't this year), so the date and
+// "You · Follow-up" share one line at 320px. Desktop keeps the full date.
+const shortDate = (date) =>
+  date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    ...(date.getFullYear() !== new Date().getFullYear() && { year: "numeric" }),
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+// '"Name" <a@b.com>' -> { name, address }; a bare address has no name.
+const parseFrom = (from = "") => {
+  const m = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  return m ? { name: m[1].trim(), address: m[2].trim() } : { name: "", address: from.trim() };
+};
+
+// Phones: long threads show the first message and the last 3, with the rest
+// behind one tap (as native mail apps do). Desktop shows them all.
+const PHONE_THREAD_EDGE = 3;
+
+// "Re: X" once, never "Re: Re: X"; nothing for an empty subject.
+const replySubject = (subject = "") =>
+  !subject.trim() ? "" : /^re:/i.test(subject.trim()) ? subject.trim() : `Re: ${subject}`;
+
+// Phones: a folded body fades out at the bottom, so the last half-visible line
+// doesn't sit cut off against "Show full message".
+const FADE = "max-md:[mask-image:linear-gradient(to_bottom,black_55%,transparent)]";
+
+const ThreadItem = ({ item, gmailUrl, className = "" }) => {
   const [expandedAttachments, setExpandedAttachments] = useState(false);
   const [expandedBody, setExpandedBody] = useState(false);
   const { demoMode } = useContext(userContext);
@@ -122,6 +154,7 @@ const ThreadItem = ({ item, gmailUrl }) => {
   const sentAt = toDate(item.sentAt || item.timestamp);
   const opens = item.opensCount || 0;
   const clicks = item.clicksCount || 0;
+  const sender = parseFrom(item.from);
 
   // "Show full message" only when the collapsed body actually hides something,
   // whatever its length in characters.
@@ -142,10 +175,10 @@ const ThreadItem = ({ item, gmailUrl }) => {
     <article
       className={`rounded-lg border border-line border-l-[3px] bg-surface px-4 py-3.5 ${
         isIncoming ? "border-l-ok" : "border-l-ink"
-      }`}
+      } ${className}`}
     >
       <div className="flex items-baseline justify-between gap-3">
-        <p className="label-caps">
+        <p className="label-caps max-md:min-w-0 max-md:truncate">
           <span className={isIncoming ? "text-ok" : "text-ink"}>
             {isIncoming ? "Reply" : "You"}
           </span>
@@ -153,13 +186,25 @@ const ThreadItem = ({ item, gmailUrl }) => {
         </p>
         {sentAt && (
           <span className="shrink-0 font-mono text-[11px] text-ink-3">
-            {sentAt.toLocaleString()}
+            <span className="md:hidden">{shortDate(sentAt)}</span>
+            <span className="max-md:hidden">{sentAt.toLocaleString()}</span>
           </span>
         )}
       </div>
 
       {isIncoming && item.from && (
-        <p className="mt-1 truncate font-mono text-[11.5px] text-ink-3" title={item.from}>{item.from}</p>
+        <>
+          <p className="mt-1 truncate font-mono text-[11.5px] text-ink-3 max-md:hidden" title={item.from}>{item.from}</p>
+          {/* Phones: the sender's name, then the address cut in the middle. */}
+          <div className="mt-1 font-mono text-[11.5px] text-ink-3 md:hidden">
+            {sender.name && <p className="truncate">{sender.name}</p>}
+            {sender.address && (
+              <p className="flex">
+                <EmailText email={sender.address} />
+              </p>
+            )}
+          </div>
+        </>
       )}
 
       {item.subject && (
@@ -170,7 +215,7 @@ const ThreadItem = ({ item, gmailUrl }) => {
         <div
           ref={bodyRef}
           dir="auto"
-          className={`mt-1.5 ${BODY_CLASSES} ${expandedBody ? "" : "max-h-20 overflow-hidden"}`}
+          className={`mt-1.5 ${BODY_CLASSES} ${expandedBody ? "" : "max-h-20 overflow-hidden"} ${clipped && !expandedBody ? FADE : ""}`}
           dangerouslySetInnerHTML={{ __html: cleanHtml(item.htmlBody) }}
         />
       ) : (
@@ -178,7 +223,7 @@ const ThreadItem = ({ item, gmailUrl }) => {
         <div
           ref={bodyRef}
           dir="auto"
-          className={`mt-1.5 whitespace-pre-line ${BODY_CLASSES} ${expandedBody ? "" : "max-h-20 overflow-hidden"}`}
+          className={`mt-1.5 whitespace-pre-line ${BODY_CLASSES} ${expandedBody ? "" : "max-h-20 overflow-hidden"} ${clipped && !expandedBody ? FADE : ""}`}
         >
           {item.message || ""}
         </div>
@@ -251,12 +296,14 @@ const ThreadItem = ({ item, gmailUrl }) => {
 };
 
 const EmailDetailModal = ({
-  viewMail,
+  viewMail: viewMailProp,
   setViewMail,
   handleGetSentEmails,
   forceCompose = false,
   onFollowupSent,
 }) => {
+  // Dev only: ?mail=<state> swaps in a /break-ui fixture (src/dev/mailFixtures.js).
+  const viewMail = useDevMail(viewMailProp);
   const replyRecorded = hasRecordedReply(viewMail);
   const [mode, setMode] = useState(
     forceCompose && !replyRecorded ? "compose" : "thread",
@@ -276,6 +323,7 @@ const EmailDetailModal = ({
   const composeBodyRef = useRef(null);
   const { accounts, demoMode } = useContext(userContext);
   const [generatingAiReply, setGeneratingAiReply] = useState(false);
+  const [showEarlier, setShowEarlier] = useState(false);
 
   const editor = useEditor({
     extensions: [StarterKit],
@@ -324,6 +372,12 @@ const EmailDetailModal = ({
       timestamp: m.sentAt,
     }))
     .sort((a, b) => new Date(a.sentAt) - new Date(b.sentAt));
+  // Phones: messages between the first and the last 3 stay folded until asked
+  // (only when that hides at least 2).
+  const hidden = threadItems.length - 1 - PHONE_THREAD_EDGE;
+  const foldedCount = showEarlier || hidden < 2 ? 0 : hidden;
+  const isFolded = (idx) => idx > 0 && idx <= foldedCount;
+  const recipientTitle = viewMail.name || viewMail.email || "Unknown recipient";
 
   const addDraftFiles = (files) => {
     const nf = files.map((f) => ({
@@ -523,17 +577,32 @@ const EmailDetailModal = ({
                 className="max-md:-my-1.5 max-md:-ml-2 max-md:h-11 max-md:w-11"
               />
             )}
-            <Avatar name={viewMail.name} className={mode === "compose" ? "max-md:hidden" : ""} />
+            <Avatar
+              name={viewMail.name || viewMail.email}
+              fallback={<FiUser size={15} aria-hidden="true" />}
+              className={mode === "compose" ? "max-md:hidden" : ""}
+            />
             <div className="min-w-0 flex-1">
               <p className="label-caps">
                 {mode === "thread" ? "Thread" : "New follow-up"}
               </p>
-              <h3 className="truncate text-[15px] font-semibold text-ink" title={viewMail.name}>{viewMail.name}</h3>
+              {/* Phones, thread view: the name wraps to 2 lines (no hover tooltip);
+                  the compose bar keeps it to one line beside Send. */}
+              <h3
+                className={`truncate text-[15px] font-semibold text-ink ${
+                  mode === "thread" ? "max-md:line-clamp-2 max-md:whitespace-normal max-md:[overflow-wrap:anywhere]" : ""
+                }`}
+                title={recipientTitle}
+              >
+                {recipientTitle}
+              </h3>
               <p className="truncate font-mono text-[11.5px] text-ink-3 max-md:hidden" title={viewMail.email}>{viewMail.email}</p>
               {/* Phones: cut in the middle so the domain stays visible (no hover tooltip). */}
-              <p className="flex font-mono text-[11.5px] text-ink-3 md:hidden">
-                <EmailText email={viewMail.email || ""} />
-              </p>
+              {viewMail.email && viewMail.name && (
+                <p className="flex font-mono text-[11.5px] text-ink-3 md:hidden">
+                  <EmailText email={viewMail.email} />
+                </p>
+              )}
             </div>
             {viewMail.status && (
               <Badge status={viewMail.status} className={mode === "compose" ? "max-md:hidden" : ""} />
@@ -594,11 +663,23 @@ const EmailDetailModal = ({
             <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-paper px-5 py-4">
               {threadItems.length > 0 ? (
                 threadItems.map((item, idx) => (
-                  <ThreadItem
-                    key={item.id || idx}
-                    item={item}
-                    gmailUrl={item.gmailUrl || getThreadGmailUrl(viewMail)}
-                  />
+                  <Fragment key={item.id || idx}>
+                    {idx === 1 && foldedCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowEarlier(true)}
+                        className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong text-[12.5px] font-medium text-ink-2 md:hidden"
+                      >
+                        <FiChevronDown size={13} />
+                        Show {formatCount(foldedCount)} earlier messages
+                      </button>
+                    )}
+                    <ThreadItem
+                      item={item}
+                      gmailUrl={item.gmailUrl || getThreadGmailUrl(viewMail)}
+                      className={isFolded(idx) ? "max-md:hidden" : ""}
+                    />
+                  </Fragment>
                 ))
               ) : (
                 <EmptyState
@@ -624,7 +705,15 @@ const EmailDetailModal = ({
 
               <div className="rounded-md border border-line bg-paper px-3 py-2">
                 <p className="label-caps">Following up on</p>
-                <p dir="auto" className="truncate text-[13px] text-ink-2" title={viewMail.subject}>{viewMail.subject}</p>
+                <p
+                  dir="auto"
+                  className={`truncate text-[13px] max-md:line-clamp-2 max-md:whitespace-normal max-md:[overflow-wrap:anywhere] ${
+                    viewMail.subject ? "text-ink-2" : "text-ink-3"
+                  }`}
+                  title={viewMail.subject}
+                >
+                  {viewMail.subject || "(no subject)"}
+                </p>
               </div>
 
               <div>
@@ -787,13 +876,14 @@ const EmailDetailModal = ({
                   {threadItems.length} message{threadItems.length !== 1 ? "s" : ""}
                 </span>
                 <Button onClick={() => setViewMail(null)} className="max-md:hidden">Close</Button>
-                {!replyRecorded && (
+                {/* No address, nothing to send a follow-up to. */}
+                {!replyRecorded && viewMail.email && (
                   <Button
                     variant="primary"
                     icon={FiSend}
                     onClick={() => {
                       setMode("compose");
-                      setSubject(`Re: ${viewMail.subject}`);
+                      setSubject(replySubject(viewMail.subject));
                     }}
                   >
                     Write follow-up
@@ -845,6 +935,7 @@ const EmailDetailModal = ({
           </footer>
         </div>
       </div>
+      {import.meta.env.DEV && <MailDataToggle />}
       {showReplyCheck && (
         <ReplyCheckDialog
           gmailUrl={getThreadGmailUrl(viewMail)}
