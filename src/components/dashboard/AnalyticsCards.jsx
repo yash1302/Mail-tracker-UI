@@ -78,7 +78,8 @@ const AnalyticsCards = ({
             aria-label="Period"
             value={analyticsFilter}
             onChange={(e) => setAnalyticsFilter(e.target.value)}
-            className="w-36"
+            // Phones: a borderless 44px pull-down, like a native menu button.
+            className="w-36 max-md:w-auto max-md:[&>select]:h-11 max-md:[&>select]:border-transparent max-md:[&>select]:bg-transparent max-md:[&>select]:font-medium max-md:[&>select]:text-ink-2"
           >
             {PERIODS.map(([value, label]) => (
               <option key={value} value={value}>
@@ -108,8 +109,9 @@ const AnalyticsCards = ({
 
       {/* Phones: runs to the page edges (cancels <main>'s px-4) and fades at both
           ends, like the Scheduled filter chips; the cut-off third tile shows
-          the strip scrolls sideways. */}
-      <div className="-mx-4 overflow-x-auto overscroll-x-contain px-4 [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-16px),transparent)] [scrollbar-width:none] md:hidden">
+          the strip scrolls sideways. scroll-px-4 snaps tiles to the page margin,
+          not under the faded edge. */}
+      <div className="-mx-4 scroll-px-4 overflow-x-auto overscroll-x-contain px-4 [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-16px),transparent)] [scrollbar-width:none] md:hidden">
         <ul className="flex snap-x snap-mandatory gap-2 pb-1">
           {phoneTiles.map(({ label, value, note }) => (
             <li

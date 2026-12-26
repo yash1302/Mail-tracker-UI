@@ -28,6 +28,18 @@ const SkeletonRow = () => (
   </div>
 );
 
+// Phone skeleton: the same shape as PhoneLeadRow, so nothing jumps when rows load.
+const PhoneSkeletonRow = () => (
+  <li className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0">
+    <Skeleton className="h-7 w-7 shrink-0 self-start rounded-md" />
+    <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
+      <Skeleton className="h-3.5 w-32 max-w-full" />
+      <Skeleton className="h-3 w-48 max-w-full" />
+      <Skeleton className="h-2.5 w-40 max-w-full" />
+    </div>
+  </li>
+);
+
 // Rows shown on phones; the Follow-ups page has the full list.
 const PHONE_LIMIT = 3;
 
@@ -45,7 +57,10 @@ const PhoneLeadRow = ({ lead, onOpen }) => {
         onClick={() => onOpen(lead)}
         className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-100 active:bg-paper"
       >
-        <Avatar name={title} size="sm" />
+        {/* Top-aligned beside the name, like the Recent outreach rows. */}
+        <span className="self-start">
+          <Avatar name={title} size="sm" />
+        </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-baseline justify-between gap-2">
             <span dir="auto" className="truncate text-[14px] font-medium text-ink">{title}</span>
@@ -130,9 +145,9 @@ const FollowupQueue = ({ openFollowupModal, refreshKey, onReplied }) => {
     >
       {isLoading && (
         <>
-          <div className="md:hidden [&>*:last-child]:border-b-0">
-            {Array.from({ length: PHONE_LIMIT }).map((_, i) => <SkeletonRow key={i} />)}
-          </div>
+          <ul className="md:hidden">
+            {Array.from({ length: PHONE_LIMIT }).map((_, i) => <PhoneSkeletonRow key={i} />)}
+          </ul>
           <div className="max-md:hidden">
             {Array.from({ length: 4 }).map((_, i) => <SkeletonRow key={i} />)}
           </div>
