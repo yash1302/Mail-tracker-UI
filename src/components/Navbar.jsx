@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import { FiUser } from "react-icons/fi";
 import { userContext } from "../context/userContext.js";
 import Avatar from "./common/Avatar.jsx";
 
@@ -37,7 +38,13 @@ const Navbar = () => {
           }`
         }
       >
-        <Avatar name={userName} size="md" className="rounded-full!" />
+        <Avatar
+          name={userName}
+          size="md"
+          className="rounded-full!"
+          // No name (a token without one): a person, as native apps show, not "?".
+          fallback={<FiUser size={15} aria-hidden="true" />}
+        />
       </NavLink>
     </header>
   );

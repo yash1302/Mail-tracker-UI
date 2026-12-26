@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiAlertCircle, FiCheckCircle, FiLogOut, FiMail, FiShield, FiTrash2 } from "react-icons/fi";
+import { FiAlertCircle, FiCheckCircle, FiLogOut, FiMail, FiShield, FiTrash2, FiUser } from "react-icons/fi";
 import { deleteGmailAccount } from "../utils/api.utils.js";
 import { userContext } from "../context/userContext.js";
 import { isTokenExpired } from "../utils/fileUtils.js";
@@ -12,6 +12,7 @@ import Panel from "../components/common/Panel.jsx";
 import Button from "../components/common/Button.jsx";
 import Badge from "../components/common/Badge.jsx";
 import Avatar from "../components/common/Avatar.jsx";
+import EmailText from "../components/common/EmailText.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
 import Modal, { ModalFooter, ModalHeader } from "../components/common/Modal.jsx";
 import useLogout from "../hooks/useLogout.js";
@@ -272,11 +273,32 @@ const PhoneAccount = () => {
   return (
     <Panel title="Account" className="md:hidden">
       <div className="flex items-center gap-3 px-4 py-3.5">
-        <Avatar name={userName} size="lg" className="rounded-full!" />
-        {/* The Gmail address is already in the panel above. */}
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <p className="truncate text-[15px] font-medium text-ink">{userName || "You"}</p>
-          {demoMode && <Badge tone="accent">Demo</Badge>}
+        <Avatar
+          name={userName}
+          size="lg"
+          className="rounded-full!"
+          fallback={<FiUser size={18} aria-hidden="true" />}
+        />
+        {/* The Gmail address is already in the panel above. A token without a
+            name gives an email here: cut in the middle so the domain stays.
+            A long name wraps (two lines at most): touch has no tooltip. The
+            badge sits below, as a native profile row's subtitle, so the name
+            gets the full width. */}
+        <div className="min-w-0 flex-1">
+          {userName?.includes("@") ? (
+            <p className="text-[15px] font-medium text-ink">
+              <EmailText email={userName} />
+            </p>
+          ) : (
+            <p className="line-clamp-2 text-[15px] font-medium leading-snug text-ink [overflow-wrap:anywhere]">
+              {userName || "You"}
+            </p>
+          )}
+          {demoMode && (
+            <Badge tone="accent" className="mt-1">
+              Demo
+            </Badge>
+          )}
         </div>
       </div>
       <button

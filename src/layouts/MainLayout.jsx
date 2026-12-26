@@ -6,6 +6,7 @@ import TabBar from "../components/sidebar/TabBar.jsx";
 import Navbar from "../components/Navbar.jsx";
 import RequireGmail from "../utils/RequireGmail.jsx";
 import useTabScroll from "../hooks/useTabScroll.js";
+import ShellDataToggle from "../dev/ShellDataToggle.jsx";
 
 const MainLayout = () => {
   const context = useContext(userContext);
@@ -30,6 +31,7 @@ const MainLayout = () => {
             </div>
           </main>
           <TabBar onReselect={scrollToTop} />
+          {import.meta.env.DEV && <ShellDataToggle />}
         </div>
     </div>
   );

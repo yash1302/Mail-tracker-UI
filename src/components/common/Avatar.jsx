@@ -21,13 +21,17 @@ const initials = (name = "") => {
   return picked.join("").toLocaleUpperCase();
 };
 
-const Avatar = ({ name = "", size = "md", className = "" }) => (
-  <span
-    aria-hidden="true"
-    className={`inline-flex shrink-0 items-center justify-center rounded-md border border-line bg-paper font-mono font-medium text-ink-2 ${SIZES[size]} ${className}`}
-  >
-    {initials(name)}
-  </span>
-);
+// `fallback` replaces the "?" shown when the name has no letters (or is empty).
+const Avatar = ({ name = "", size = "md", className = "", fallback }) => {
+  const text = initials(name);
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-flex shrink-0 items-center justify-center rounded-md border border-line bg-paper font-mono font-medium text-ink-2 ${SIZES[size]} ${className}`}
+    >
+      {text === "?" && fallback ? fallback : text}
+    </span>
+  );
+};
 
 export default Avatar;

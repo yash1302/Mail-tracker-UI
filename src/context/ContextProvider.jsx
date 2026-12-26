@@ -3,6 +3,7 @@ import { getGmailAccounts } from "../utils/api.utils.js";
 import { userContext } from "./userContext.js";
 import { jwtDecode } from "jwt-decode";
 import { demoAccount } from "../data/demoData.js";
+import { useShellFixture } from "../dev/shellFixtures.js";
 
 const ContextProvider = ({ children }) => {
   const [screen, setScreen] = useState("landing");
@@ -26,6 +27,9 @@ const ContextProvider = ({ children }) => {
     setDemoMode(false);
     setUserName("");
   };
+
+  // Dev-only /break-ui data for the app shell (?shell=<state>); null otherwise.
+  const devShell = useShellFixture();
 
   const fetchAccounts = async () => {
     try {
@@ -88,6 +92,7 @@ const ContextProvider = ({ children }) => {
         enterDemoMode,
         exitDemoMode,
         setAccounts,
+        ...devShell,
       }}
     >
       {children}
