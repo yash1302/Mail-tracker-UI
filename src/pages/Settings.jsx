@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiAlertCircle, FiCheckCircle, FiMail, FiPlus, FiShield, FiTrash2 } from "react-icons/fi";
+import { FiAlertCircle, FiCheckCircle, FiMail, FiShield, FiTrash2 } from "react-icons/fi";
 import { deleteGmailAccount } from "../utils/api.utils.js";
 import { userContext } from "../context/userContext.js";
 import { isTokenExpired } from "../utils/fileUtils.js";
@@ -159,17 +159,7 @@ const Settings = () => {
         isLoading={isDisconnecting}
       />
 
-      <Panel
-        title="Gmail accounts"
-        meta={accounts.length ? accounts.length : null}
-        action={
-          accounts.length > 0 && (
-            <Button size="sm" icon={FiPlus} onClick={handleConnectGmail}>
-              Connect another
-            </Button>
-          )
-        }
-      >
+      <Panel title="Gmail account">
         {accounts.length === 0 && (
           <EmptyState
             icon={FiMail}
@@ -235,7 +225,7 @@ const Settings = () => {
               })}
             </ul>
             <p className="border-t border-line px-4 py-2.5 text-[12px] text-ink-3">
-              Install the add-on in each Gmail account you connect.
+              Install the add-on in your connected Gmail account.
             </p>
           </>
         )}
