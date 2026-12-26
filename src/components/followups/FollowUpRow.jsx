@@ -110,11 +110,13 @@ const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi, compact = false 
   // Only the email truncates; the hiring tool and the open count never do.
   const meta = (
     <p className="mt-0.5 flex min-w-0 gap-1 font-mono text-[11px] text-ink-3">
-      <span className="truncate" title={email}>{email}</span>
+      {email && <span className="truncate" title={email}>{email}</span>}
       {via && <span className="shrink-0 whitespace-nowrap">· via {via}</span>}
       {!compact && opens !== null && (
         <span className="shrink-0 whitespace-nowrap">
-          · {formatCount(opens)} open{opens === 1 ? "" : "s"}
+          {/* No address (an import with gaps): no orphaned "·" at the start. */}
+          {email || via ? "· " : ""}
+          {formatCount(opens)} open{opens === 1 ? "" : "s"}
         </span>
       )}
     </p>

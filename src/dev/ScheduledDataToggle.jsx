@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { SCHEDULED_STATES } from "./scheduledFixtures.js";
 import { THREAD_STATES } from "./threadFixtures.js";
 import { DASHBOARD_STATES } from "./dashboardFixtures.js";
+import { FOLLOWUP_STATES } from "./followupFixtures.js";
 
 // Dev-only switch for the Send emails list fixtures: ?scheduled=<state> for the
 // Scheduled tab, ?threads=<state> for Conversations. Shown only when the URL has
@@ -42,5 +43,6 @@ const ParamToggle = ({ param, states }) => {
 const ScheduledDataToggle = () => <ParamToggle param="scheduled" states={SCHEDULED_STATES} />;
 export const ThreadDataToggle = () => <ParamToggle param="threads" states={THREAD_STATES} />;
 export const DashboardDataToggle = () => <ParamToggle param="dash" states={DASHBOARD_STATES} />;
+export const FollowupDataToggle = () => <ParamToggle param="queue" states={FOLLOWUP_STATES} />;
 
 export default ScheduledDataToggle;

@@ -10,7 +10,12 @@ import EmailText from "../common/EmailText.jsx";
 import Menu from "../common/Menu.jsx";
 import Skeleton from "../common/Skeleton.jsx";
 
-const ageTone = (days) => (days >= 14 ? "text-bad" : days >= 10 ? "text-warn" : "text-ink-3");
+// One item of the meta line, with its "·" in the 12px before it (as in the
+// Scheduled phone rows).
+const META_ITEM =
+  "relative min-w-0 pl-3 before:absolute before:left-0 before:w-3 before:text-center before:content-['·']";
+
+const ageTone =(days) => (days >= 14 ? "text-bad" : days >= 10 ? "text-warn" : "text-ink-3");
 
 // The same actions as the desktop FollowUpRow, by state; Follow up is the row tap.
 const actionsFor = (row) => {
@@ -94,9 +99,18 @@ const FollowUpPhoneRow = ({ row, onOpen, handlegetFollowUpsApi }) => {
           </span>
           {subtitle && <span dir="auto" className="truncate text-[13px] text-ink-2">{subtitle}</span>}
           {(email || via) && (
-            <span className="flex min-w-0 gap-1 font-mono text-[11px] text-ink-3">
-              {email && <EmailText email={email} />}
-              {via && <span className="shrink-0 whitespace-nowrap">· via {via}</span>}
+            // Wraps: an address that can't fit beside "via Greenhouse" gets the
+            // whole line ("no…@gree…" told nothing). The "·" sits in the 12px
+            // before each item, so the -ml-3 clips it at a line start.
+            <span className="min-w-0 overflow-hidden font-mono text-[11px] text-ink-3">
+              <span className="-ml-3 flex flex-wrap">
+                {email && (
+                  <span className={`flex min-w-0 ${META_ITEM}`}>
+                    <EmailText email={email} />
+                  </span>
+                )}
+                {via && <span className={`whitespace-nowrap ${META_ITEM}`}>via {via}</span>}
+              </span>
             </span>
           )}
           {state && (

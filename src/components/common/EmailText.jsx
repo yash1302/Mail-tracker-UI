@@ -37,7 +37,9 @@ const useCloseGap = (localRef, domainRef, email, enabled) => {
       let hi = text.length;
       while (lo < hi) {
         const mid = Math.ceil((lo + hi) / 2);
-        if (widthTo(mid) <= room + 0.01) lo = mid;
+        // Strictly less: at an exact fit (the 4ch minimum box) Chrome already
+        // drops a character, which left "ba… @northwind…".
+        if (widthTo(mid) < room - 0.05) lo = mid;
         else hi = mid - 1;
       }
       const gap = room - widthTo(lo);
@@ -63,9 +65,11 @@ const EmailText = ({ email }) => {
   // nothing, so the domain gives way instead.
   const short = at <= 4;
   useCloseGap(localRef, domainRef, email, at > 0 && !short);
-  if (at <= 0) return <span className="truncate">{email}</span>;
+  // An address always reads left to right, also when it holds Arabic or Hebrew
+  // ("نور.الهدى@شركة.example" was reordered around the @ and the dots).
+  if (at <= 0) return <span dir="ltr" className="truncate">{email}</span>;
   return (
-    <span className="flex min-w-0">
+    <span dir="ltr" className="flex min-w-0">
       <span ref={localRef} className={short ? "shrink-0" : "min-w-[4ch] truncate"}>
         {email.slice(0, at)}
       </span>
