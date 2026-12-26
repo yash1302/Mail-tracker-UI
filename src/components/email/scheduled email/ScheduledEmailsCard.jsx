@@ -68,9 +68,14 @@ const errorTextOf = (email) => {
   );
 };
 
-// Phones: "Dec 28, 9:00 AM" (the year only when it isn't this year).
+// An old record or a bad import may have no recipient list.
+const recipientsOf = (email) => email.to || [];
+
+// Phones: "Dec 28, 9:00 AM" (the year only when it isn't this year); "" when
+// the date is missing or broken.
 const shortWhen = (date) => {
   const d = new Date(date);
+  if (date == null || Number.isNaN(d.getTime())) return "";
   return d.toLocaleString(undefined, {
     month: "short",
     day: "numeric",
@@ -93,15 +98,30 @@ const PhoneSkeletonRow = () => (
   </li>
 );
 
+// One item of the phone row's meta line, with its "·" in the 12px before it.
+const META_ITEM =
+  "relative min-w-0 pl-3 before:absolute before:left-0 before:w-3 before:text-center before:content-['·']";
+
 const PhoneRow = ({ email, onEdit, onCancel }) => {
   const isEditable = email.status === "Scheduled";
   const errorText = errorTextOf(email);
   const files = email.attachments?.length || 0;
-  const Main = isEditable ? "button" : "div";
+  const to = recipientsOf(email);
+  const when = shortWhen(email.sentAt || email.scheduledAt);
+  // A sent or failed row has nothing to open, so tapping it shows the whole
+  // error (failed addresses, the Gmail message) instead of 2 lines.
+  const [expanded, setExpanded] = useState(false);
+  const canExpand = !isEditable && !!errorText;
+  const Main = isEditable || canExpand ? "button" : "div";
+  const mainProps = isEditable
+    ? { type: "button", onClick: () => onEdit(email) }
+    : canExpand
+      ? { type: "button", onClick: () => setExpanded((v) => !v), "aria-expanded": expanded }
+      : {};
   return (
     <li className="flex items-center gap-2 border-b border-line transition-colors duration-100 last:border-b-0 has-[>button:first-child:active]:bg-paper">
       <Main
-        {...(isEditable && { type: "button", onClick: () => onEdit(email) })}
+        {...mainProps}
         className={`grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 py-3 pl-4 text-left ${
           isEditable ? "" : "pr-4"
         }`}
@@ -115,30 +135,33 @@ const PhoneRow = ({ email, onEdit, onCancel }) => {
         <Badge tone={STATUS_TONE[email.status]} className="mt-px">
           {statusLabel(email.status)}
         </Badge>
-        <span className="col-span-2 flex min-w-0 items-center gap-1.5 text-[12.5px] text-ink-3">
-          {email.to.length === 1 ? (
-            <span className="flex min-w-0 font-mono text-[12px]">
-              <EmailText email={email.to[0]} />
-            </span>
-          ) : (
-            <span className="shrink-0">
-              {email.to.length ? `${formatCount(email.to.length)} recipients` : "No recipients"}
-            </span>
-          )}
-          <span aria-hidden="true" className="shrink-0">·</span>
-          <span className="shrink-0 whitespace-nowrap">{shortWhen(email.sentAt || email.scheduledAt)}</span>
-          {files > 0 && (
-            <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[11.5px]">
-              <FiPaperclip size={11} aria-hidden="true" />
-              <span className="sr-only">Attachments:</span>
-              {files}
-            </span>
-          )}
+        {/* Who, when, files. A long address gets its own line and the rest wraps
+            below it; the "·" before the first item of each line is clipped off. */}
+        <span className="col-span-2 min-w-0 overflow-hidden text-[12.5px] text-ink-3">
+          <span className="-ml-3 flex flex-wrap items-center gap-y-0.5">
+            {to.length === 1 ? (
+              <span className={`flex min-w-0 font-mono text-[12px] ${META_ITEM}`}>
+                <EmailText email={to[0]} />
+              </span>
+            ) : (
+              <span className={META_ITEM}>
+                {to.length ? `${formatCount(to.length)} recipients` : "No recipients"}
+              </span>
+            )}
+            <span className={`whitespace-nowrap ${META_ITEM}`}>{when || "No send time"}</span>
+            {files > 0 && (
+              <span className={`inline-flex items-center gap-0.5 font-mono text-[11.5px] ${META_ITEM}`}>
+                <FiPaperclip size={11} aria-hidden="true" />
+                <span className="sr-only">Attachments:</span>
+                {files}
+              </span>
+            )}
+          </span>
         </span>
         {errorText && (
           <span className="col-span-2 flex items-start gap-1 text-[12px] text-bad">
             <FiAlertCircle size={11} className="mt-[3px] shrink-0" />
-            <span className="line-clamp-2 [overflow-wrap:anywhere]">{errorText}</span>
+            <span className={`[overflow-wrap:anywhere] ${expanded ? "" : "line-clamp-2"}`}>{errorText}</span>
           </span>
         )}
       </Main>
@@ -278,18 +301,19 @@ const ScheduledEmailsCard = () => {
     return filtered.slice(0, limit).map((email) => {
       const isEditable = email.status === "Scheduled";
       const errorText = errorTextOf(email);
+      const to = recipientsOf(email);
 
       return (
         <tr key={email.id} className="border-b border-line transition-colors hover:bg-paper">
           <td className="px-4 py-3">
             <p
               className="truncate font-mono text-[12px] text-ink"
-              title={email.to.length > 1 ? email.to.join("\n") : email.to[0]}
+              title={to.length > 1 ? to.join("\n") : to[0]}
             >
-              {email.to.join(", ")}
+              {to.join(", ")}
             </p>
-            {email.to.length > 1 && (
-              <p className="text-[12px] text-ink-3">{formatCount(email.to.length)} recipients</p>
+            {to.length > 1 && (
+              <p className="text-[12px] text-ink-3">{formatCount(to.length)} recipients</p>
             )}
           </td>
           <td className="px-4 py-3">
@@ -309,7 +333,7 @@ const ScheduledEmailsCard = () => {
             </p>
           </td>
           <td className={`whitespace-nowrap px-4 py-3 font-mono text-[12px] text-ink-2 ${SEND_AT}`}>
-            {formatScheduledAt(email.sentAt || email.scheduledAt)}
+            {formatScheduledAt(email.sentAt || email.scheduledAt) || "—"}
           </td>
           <td className="px-4 py-3">
             <Badge tone={STATUS_TONE[email.status]}>{statusLabel(email.status)}</Badge>

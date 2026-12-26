@@ -19,12 +19,19 @@ import {
   validateScheduleTime,
 } from "../../../utils/scheduleUtils.js";
 import { LIMITS } from "../../../utils/limits.js";
+import { formatCount } from "../../../utils/recipient.js";
 
 const PHONE = "(max-width: 767.98px)";
 
+// "1,284 recipients" for a field with more than one address, else nothing.
+const countHint = (value) => {
+  const n = parseEmailList(value).length;
+  return n > 1 ? `${formatCount(n)} recipients` : null;
+};
+
 const EditScheduledEmailModal = ({ email, onClose, onSaved, demoMode = false }) => {
   const initialTime = toLocalInputValue(email.scheduledAt);
-  const [to, setTo] = useState(email.to.join(", "));
+  const [to, setTo] = useState((email.to || []).join(", "));
   const [cc, setCc] = useState((email.cc || []).join(", "));
   const [bcc, setBcc] = useState((email.bcc || []).join(", "));
   const [subject, setSubject] = useState(email.subject || "");
@@ -111,7 +118,7 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved, demoMode = false }) 
   const close = () => !saving && onClose();
 
   const hasChanges = () =>
-    to !== email.to.join(", ") ||
+    to !== (email.to || []).join(", ") ||
     cc !== (email.cc || []).join(", ") ||
     bcc !== (email.bcc || []).join(", ") ||
     subject !== (email.subject || "") ||
@@ -185,7 +192,10 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved, demoMode = false }) 
             ["BCC", bcc, setBcc],
           ].map(([label, value, setValue]) => (
             <div key={label}>
-              <Label htmlFor={`schedule-${label}`}>{label}</Label>
+              {/* Phones: a one-line field hides how many addresses it holds. */}
+              <Label htmlFor={`schedule-${label}`} hint={isPhone && countHint(value)}>
+                {label}
+              </Label>
               <Input
                 id={`schedule-${label}`}
                 value={value}

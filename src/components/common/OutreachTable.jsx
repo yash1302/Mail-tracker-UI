@@ -83,7 +83,10 @@ const PhoneRow = ({ row, onOpen }) => {
               {row.name?.includes("@") ? (
                 <EmailText email={row.name} />
               ) : (
-                <span className="truncate">{row.name || "Unknown recipient"}</span>
+                // Up to 2 lines: the company name is what tells rows apart.
+                <span className="line-clamp-2 [overflow-wrap:anywhere]">
+                  {row.name || "Unknown recipient"}
+                </span>
               )}
             </span>
             <span className="flex shrink-0 items-center gap-1">

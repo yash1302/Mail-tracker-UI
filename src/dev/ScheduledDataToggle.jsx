@@ -1,17 +1,19 @@
 import { useSearchParams } from "react-router-dom";
 import { SCHEDULED_STATES } from "./scheduledFixtures.js";
+import { THREAD_STATES } from "./threadFixtures.js";
 
-// Dev-only switch for the Scheduled tab's sample data. Shown only when the URL
-// has ?scheduled=<state>, so normal dev use and the phone-check pictures never
-// see it. Plain chrome, not part of the design.
-const ScheduledDataToggle = () => {
+// Dev-only switch for the Send emails list fixtures: ?scheduled=<state> for the
+// Scheduled tab, ?threads=<state> for Conversations. Shown only when the URL has
+// that param, so normal dev use and the phone-check pictures never see it.
+// Plain chrome, not part of the design.
+const ParamToggle = ({ param, states }) => {
   const [params, setParams] = useSearchParams();
-  const current = params.get("scheduled");
+  const current = params.get(param);
   if (!import.meta.env.DEV || !current) return null;
 
   const select = (key) => {
     const next = new URLSearchParams(params);
-    next.set("scheduled", key);
+    next.set(param, key);
     setParams(next, { replace: true });
   };
 
@@ -20,7 +22,7 @@ const ScheduledDataToggle = () => {
       style={{ fontFamily: "system-ui, sans-serif" }}
       className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-1/2 z-[9999] flex max-w-[calc(100vw-16px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-full bg-neutral-200 p-0.5 text-[11px] shadow md:bottom-3"
     >
-      {SCHEDULED_STATES.map(([key, label]) => (
+      {states.map(([key, label]) => (
         <button
           key={key}
           type="button"
@@ -35,5 +37,8 @@ const ScheduledDataToggle = () => {
     </div>
   );
 };
+
+const ScheduledDataToggle = () => <ParamToggle param="scheduled" states={SCHEDULED_STATES} />;
+export const ThreadDataToggle = () => <ParamToggle param="threads" states={THREAD_STATES} />;
 
 export default ScheduledDataToggle;

@@ -9,13 +9,17 @@ import { hasRecordedReply } from "../../../utils/replies.js";
 import { recipientLabel, shortDate } from "../../../utils/recipient.js";
 import { userContext } from "../../../context/userContext.js";
 import { DEMO_EMAILS } from "../../../data/demoData.js";
+import { useDevThreads } from "../../../dev/threadFixtures.js";
+import { ThreadDataToggle } from "../../../dev/ScheduledDataToggle.jsx";
 
 const SentEmailsCard = ({ setTab }) => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [viewEmail, setViewEmail] = useState(null);
-  const [emails, setEmails] = useState([]);
+  const [realEmails, setEmails] = useState([]);
+  // Dev-only: ?threads=worst|one|empty|huge swaps the list (/break-ui).
+  const emails = useDevThreads(realEmails);
   const [isLoading, setIsLoading] = useState(false);
 
   const { accounts, demoMode } = useContext(userContext);
@@ -154,6 +158,8 @@ const SentEmailsCard = ({ setTab }) => {
           handleGetSentEmails={handleGetSentEmails}
         />
       )}
+
+      {import.meta.env.DEV && <ThreadDataToggle />}
     </div>
   );
 };
