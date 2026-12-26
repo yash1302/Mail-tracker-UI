@@ -15,6 +15,10 @@ import { formatCount, recipientLabel } from "../../utils/recipient.js";
 
 const PHONE = "(max-width: 767.98px)";
 
+// Phones keep the chosen segment while the user visits other tabs, as a native
+// tab bar keeps each section's state (useTabScroll keeps the scroll). Resets on reload.
+let phoneFilter = "Pending";
+
 // Phone filter: a segmented control with the counts inside replaces the stats
 // card. Keys are FilterTabs' keys; phones also get Completed.
 const SEGMENTS = [
@@ -49,7 +53,7 @@ const FollowUpQueue = ({
   isLoadingQueue = false,
 }) => {
   // Phones open on what needs doing; desktop keeps All.
-  const [filter, setFilter] = useState(() => (window.matchMedia(PHONE).matches ? "Pending" : "All"));
+  const [filter, setFilter] = useState(() => (window.matchMedia(PHONE).matches ? phoneFilter : "All"));
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -92,6 +96,7 @@ const FollowUpQueue = ({
   };
 
   const changeFilter = (value) => {
+    if (window.matchMedia(PHONE).matches) phoneFilter = value;
     setFilter(value);
     setLimit(PAGE_SIZE);
   };
@@ -181,6 +186,11 @@ const FollowUpQueue = ({
                 placeholder="Search"
                 aria-label="Search follow-ups"
                 enterKeyHint="search"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                // Results filter as you type, so Search only closes the keyboard.
+                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                 disabled={isLoadingQueue}
                 className="h-11! pl-8"
               />

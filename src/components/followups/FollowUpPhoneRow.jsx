@@ -108,11 +108,12 @@ const FollowUpPhoneRow = ({ row, onOpen, handlegetFollowUpsApi }) => {
         {!actions.length && <FiChevronRight size={16} className="shrink-0 text-ink-3" aria-hidden="true" />}
       </button>
       {actions.length > 0 && (
-        // 48px column around the 36px ••• trigger.
+        // 48px column; the 36px ••• gets a 44px hit area (phones only).
         <span className="flex w-12 shrink-0 items-start justify-center pt-2.5">
           <Menu
             label={`More actions for ${label}`}
             disabled={isActing}
+            triggerClassName="relative before:absolute before:-inset-[5px] before:content-[''] md:before:hidden"
             items={actions.map(([key, text, icon]) => ({ label: text, icon, onSelect: () => handleAction(key) }))}
           />
         </span>

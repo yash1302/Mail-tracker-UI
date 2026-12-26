@@ -3,7 +3,8 @@ import { FiMoreHorizontal } from "react-icons/fi";
 
 // Overflow menu (WAI-ARIA menu button). Fixed-positioned so a scrolling
 // parent never clips it.
-const Menu = ({ label = "More actions", items, disabled = false }) => {
+// triggerClassName adds to the trigger (e.g. a larger phone hit area); it never replaces its look.
+const Menu = ({ label = "More actions", items, disabled = false, triggerClassName = "" }) => {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null);
   const triggerRef = useRef(null);
@@ -75,7 +76,7 @@ const Menu = ({ label = "More actions", items, disabled = false }) => {
             setOpen(true);
           }
         }}
-        className="flex h-9 w-9 shrink-0 items-center md:h-7 md:w-7 justify-center rounded-md border border-line bg-surface text-ink-3 transition-colors hover:border-line-strong hover:text-ink disabled:pointer-events-none disabled:opacity-45"
+        className={`flex h-9 w-9 shrink-0 items-center md:h-7 md:w-7 justify-center rounded-md border border-line bg-surface text-ink-3 transition-colors hover:border-line-strong hover:text-ink disabled:pointer-events-none disabled:opacity-45 ${triggerClassName}`}
       >
         <FiMoreHorizontal size={14} />
       </button>
