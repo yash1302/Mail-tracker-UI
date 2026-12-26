@@ -596,7 +596,10 @@ const EmailDetailModal = ({
               >
                 {recipientTitle}
               </h3>
-              <p className="truncate font-mono text-[11.5px] text-ink-3 max-md:hidden" title={viewMail.email}>{viewMail.email}</p>
+              {/* With no name the title already shows the address; don't repeat it. */}
+              {viewMail.name && (
+                <p className="truncate font-mono text-[11.5px] text-ink-3 max-md:hidden" title={viewMail.email}>{viewMail.email}</p>
+              )}
               {/* Phones: cut in the middle so the domain stays visible (no hover tooltip). */}
               {viewMail.email && viewMail.name && (
                 <p className="flex font-mono text-[11.5px] text-ink-3 md:hidden">
