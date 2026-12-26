@@ -13,11 +13,14 @@ import Skeleton from "../common/Skeleton.jsx";
 import GoogleIcon from "./GoogleIcon.jsx";
 import { PERMISSIONS_URL, SCOPES, statusParts } from "./settingsShared.js";
 
-// Small title above a rounded card, optional note below.
-const Section = ({ title, note, children }) => (
+const CARD = "overflow-hidden rounded-xl border border-line bg-surface";
+
+// Small title above a rounded card, optional note below. `split`: the children
+// are their own cards (one per Gmail account), stacked with a gap.
+const Section = ({ title, note, split, children }) => (
   <section className="flex flex-col gap-1.5">
     {title && <h2 className="px-1 text-[13.5px] font-semibold text-ink">{title}</h2>}
-    <div className="overflow-hidden rounded-xl border border-line bg-surface">{children}</div>
+    <div className={split ? "flex flex-col gap-3" : CARD}>{children}</div>
     {note && <p className="px-1 text-[12.5px] leading-relaxed text-ink-3">{note}</p>}
   </section>
 );
@@ -67,6 +70,26 @@ const UserName = ({ name }) =>
     </p>
   );
 
+// The connected address in full: this is where you check which account it is,
+// and a cut one ("bar…@northwind-industri…") can't tell two apart. It wraps,
+// preferring the @ and the dots, and always reads left to right.
+const AccountEmail = ({ email }) => {
+  const at = email.lastIndexOf("@");
+  return (
+    <p dir="ltr" className="font-mono text-[14px] leading-5 text-ink [overflow-wrap:anywhere]">
+      {at > 0 ? (
+        <>
+          {email.slice(0, at)}
+          <wbr />
+          {email.slice(at)}
+        </>
+      ) : (
+        email
+      )}
+    </p>
+  );
+};
+
 // One item of the account's status line, with its "·" in the 12px before it;
 // the line wraps between items, never inside one (pattern from Scheduled rows).
 const META_ITEM =
@@ -113,7 +136,8 @@ const PhoneSettings = ({ accounts, status = "ready", onRetry, onConnect, onDisco
       </div>
 
       <Section
-        title="Gmail account"
+        title={accounts.length > 1 ? "Gmail accounts" : "Gmail account"}
+        split
         // Only while there is an add-on to install, as the note explains that row.
         note={
           accounts.some((acc) => acc.addonLastSeenAt === null)
@@ -121,9 +145,13 @@ const PhoneSettings = ({ accounts, status = "ready", onRetry, onConnect, onDisco
             : null
         }
       >
-        {loading && <AccountSkeleton />}
+        {loading && (
+          <div className={CARD}>
+            <AccountSkeleton />
+          </div>
+        )}
         {failed && (
-          <>
+          <div className={CARD}>
             <div className="flex items-start gap-3 px-4 py-3.5">
               <FiAlertCircle size={17} className="mt-0.5 shrink-0 text-bad" aria-hidden="true" />
               <div>
@@ -134,10 +162,10 @@ const PhoneSettings = ({ accounts, status = "ready", onRetry, onConnect, onDisco
             <div className="border-t border-line">
               <ActionRow icon={FiRefreshCw} tone="action" label="Try again" onClick={onRetry} />
             </div>
-          </>
+          </div>
         )}
         {empty && (
-          <>
+          <div className={CARD}>
             <div className="px-4 py-3.5">
               <p className="text-[15px] font-medium text-ink">No Gmail account connected</p>
               <p className="mt-0.5 text-[13px] leading-5 text-ink-3">
@@ -151,19 +179,17 @@ const PhoneSettings = ({ accounts, status = "ready", onRetry, onConnect, onDisco
             >
               <GoogleIcon size={17} /> Connect with Google
             </button>
-          </>
+          </div>
         )}
         {accounts.map((acc) => {
           const parts = statusParts(acc);
           const reconnect = acc.needsReconnect === true;
           return (
-            <div key={acc.gmailAccountId} className="border-b border-line last:border-b-0">
+            <div key={acc.gmailAccountId} className={CARD}>
               <div className="flex items-start gap-3 border-b border-line px-4 py-3.5">
                 <Avatar name={acc.email} size="lg" />
                 <div className="min-w-0 flex-1">
-                  <p className="flex min-w-0 font-mono text-[14px] leading-5 text-ink">
-                    <EmailText email={acc.email} />
-                  </p>
+                  <AccountEmail email={acc.email} />
                   <div className="mt-1">
                     {reconnect ? <Badge tone="warn">Reconnect needed</Badge> : <Badge tone="ok">Active</Badge>}
                   </div>

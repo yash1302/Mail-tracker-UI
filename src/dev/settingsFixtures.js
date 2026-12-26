@@ -6,6 +6,10 @@ import { useSearchParams } from "react-router-dom";
 //   setup      connected 3 days ago, add-on not used yet (Install add-on)
 //   reconnect  Google asks to reconnect (needsReconnect)
 //   long       a 68-character address
+//   worst      3 accounts: the 68-char address needing Reconnect and the
+//              add-on, a 2-letter local part with no dates, an Arabic
+//              address with a broken connect date and an add-on date ahead
+//              of the clock
 //   none       no account connected
 //   loading    the accounts haven't loaded yet
 //   error      loading the accounts failed
@@ -31,10 +35,37 @@ const STATES = {
       addonLastSeenAt: ago(0.2),
     },
   ],
+  worst: () => [
+    {
+      gmailAccountId: "dev1",
+      email: "bartholomew.fitzgerald.recruiting@northwind-industries-holdings.com",
+      connectedAt: ago(400),
+      addonLastSeenAt: null,
+      needsReconnect: true,
+    },
+    { gmailAccountId: "dev2", email: "hr@x.io" },
+    {
+      gmailAccountId: "dev3",
+      email: "نور.الهدى@شركة-التوظيف.example",
+      connectedAt: "not a date",
+      addonLastSeenAt: ago(-2),
+    },
+  ],
   none: () => [],
   loading: () => [],
   error: () => [],
 };
+
+// For the dev toggle (src/dev/ScheduledDataToggle.jsx): [key, label].
+export const ACCOUNT_STATES = [
+  ["setup", "Setup"],
+  ["reconnect", "Reconnect"],
+  ["long", "Long"],
+  ["worst", "Worst"],
+  ["none", "None"],
+  ["loading", "Loading"],
+  ["error", "Error"],
+];
 
 // The chosen state's { accounts, status }, or null for the real ones.
 export const useDevAccounts = () => {

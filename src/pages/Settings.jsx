@@ -19,6 +19,7 @@ import PhoneSettings from "../components/settings/PhoneSettings.jsx";
 import GoogleIcon from "../components/settings/GoogleIcon.jsx";
 import { DISCONNECT_EFFECTS, PERMISSIONS_URL, SCOPES, addonNote, fmtDate } from "../components/settings/settingsShared.js";
 import { useDevAccounts } from "../dev/settingsFixtures.js";
+import { AccountDataToggle } from "../dev/ScheduledDataToggle.jsx";
 
 const DisconnectModal = ({ account, onConfirm, onCancel, isLoading }) => {
   if (!account) return null;
@@ -147,6 +148,7 @@ const Settings = () => {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      {import.meta.env.DEV && <AccountDataToggle />}
       {isPhone ? (
         pendingDisconnect && (
           <ConfirmDialog
@@ -160,7 +162,7 @@ const Settings = () => {
             message={
               <>
                 {/* The full address, wrapped: touch has no tooltip. */}
-                <p className="font-mono text-[12px] text-ink-3 [overflow-wrap:anywhere]">{pendingDisconnect.email}</p>
+                <p dir="ltr" className="font-mono text-[12px] text-ink-3 [overflow-wrap:anywhere]">{pendingDisconnect.email}</p>
                 <ul className="mt-3 flex flex-col gap-2">
                   {DISCONNECT_EFFECTS.map((text) => (
                     <li key={text} className="flex items-start gap-2.5">

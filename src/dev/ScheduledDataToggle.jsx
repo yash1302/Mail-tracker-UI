@@ -4,6 +4,7 @@ import { THREAD_STATES } from "./threadFixtures.js";
 import { DASHBOARD_STATES } from "./dashboardFixtures.js";
 import { FOLLOWUP_STATES } from "./followupFixtures.js";
 import { CONTACT_STATES } from "./contactFixtures.js";
+import { ACCOUNT_STATES } from "./settingsFixtures.js";
 
 // Dev-only switch for the Send emails list fixtures: ?scheduled=<state> for the
 // Scheduled tab, ?threads=<state> for Conversations. Shown only when the URL has
@@ -46,5 +47,6 @@ export const ThreadDataToggle = () => <ParamToggle param="threads" states={THREA
 export const DashboardDataToggle = () => <ParamToggle param="dash" states={DASHBOARD_STATES} />;
 export const FollowupDataToggle = () => <ParamToggle param="queue" states={FOLLOWUP_STATES} />;
 export const ContactDataToggle = () => <ParamToggle param="contacts" states={CONTACT_STATES} />;
+export const AccountDataToggle = () => <ParamToggle param="acct" states={ACCOUNT_STATES} />;
 
 export default ScheduledDataToggle;

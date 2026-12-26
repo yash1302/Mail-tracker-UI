@@ -70,10 +70,13 @@ const EmailText = ({ email }) => {
   if (at <= 0) return <span dir="ltr" className="truncate">{email}</span>;
   return (
     <span dir="ltr" className="flex min-w-0">
-      <span ref={localRef} className={short ? "shrink-0" : "min-w-[4ch] truncate"}>
+      {/* Phones keep 4.5ch, not 4: in an exact 4ch box Chrome sometimes keeps
+          3 characters before the "…" and sometimes 2, so the gap measure above
+          guessed wrong and the domain slid over the "…" ("bar@northwind…"). */}
+      <span ref={localRef} className={short ? "shrink-0" : "min-w-[4ch] truncate max-md:min-w-[4.5ch]"}>
         {email.slice(0, at)}
       </span>
-      <span ref={domainRef} className={short ? "min-w-0 truncate" : "max-w-[calc(100%-4ch)] shrink-0 truncate"}>
+      <span ref={domainRef} className={short ? "min-w-0 truncate" : "max-w-[calc(100%-4ch)] shrink-0 truncate max-md:max-w-[calc(100%-4.5ch)]"}>
         {email.slice(at)}
       </span>
     </span>
