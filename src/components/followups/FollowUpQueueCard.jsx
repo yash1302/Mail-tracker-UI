@@ -1,49 +1,30 @@
-import { FiClock } from "react-icons/fi";
-
 const FollowUpQueueCard = ({ counts, FOLLOWUP_THRESHOLD_DAYS }) => {
   const stats = [
-    { label: "Pending", val: counts?.Pending, color: "text-yellow-200" },
-    { label: "Snoozed", val: counts?.Snoozed, color: "text-sky-200" },
+    ["Pending", counts?.Pending],
+    ["Stopped", counts?.Snoozed],
+    ["Completed", counts?.Completed],
   ];
 
   return (
-    <div className="fade-up d0 bg-gradient-to-br from-indigo-500 to-indigo-400 rounded-[14px] px-[22px] py-[18px] flex items-center justify-between shadow-[0_4px_16px_rgba(99,102,241,0.25)]">
-      
-      {/* Left Section */}
-      <div className="flex items-center gap-[14px]">
-        
-        {/* Icon */}
-        <div className="w-[44px] h-[44px] rounded-[13px] bg-white/20 flex items-center justify-center">
-          <FiClock size={20} className="text-white" />
-        </div>
-
-        {/* Text */}
-        <div>
-          <h2 className="text-[15px] font-bold text-white mb-[3px]">
-            Follow-up Queue
-          </h2>
-          <p className="text-[12.5px] text-white/75">
-            Emails sent {FOLLOWUP_THRESHOLD_DAYS}+ days ago with no reply recorded
-            — time to nudge
-          </p>
-        </div>
+    <section className="grid grid-cols-1 rounded-lg border border-line bg-surface md:grid-cols-[1fr_auto]">
+      <div className="flex flex-col justify-center gap-1 px-5 py-4">
+        <p className="label-caps">Rule</p>
+        <p className="text-[14px] text-ink">
+          Sent {FOLLOWUP_THRESHOLD_DAYS}+ days ago with no reply recorded
+          <span className="text-ink-3"> — these are ready for a nudge.</span>
+        </p>
       </div>
-
-      {/* Right Section */}
-      <div className="flex gap-[16px] text-center">
-        {stats.map((s, i) => (
-          <div key={i}>
-            <div className={`mono text-[22px] font-bold leading-none ${s.color}`}>
-              {s.val}
-            </div>
-            <div className="text-[11px] text-white/70 mt-[2px]">
-              {s.label}
-            </div>
+      <div className="grid grid-cols-3 divide-x divide-line border-t border-line md:border-t-0 md:border-l">
+        {stats.map(([label, value]) => (
+          <div key={label} className="flex min-w-28 flex-col gap-2 px-5 py-4">
+            <p className="label-caps">{label}</p>
+            <p className="text-[26px] font-semibold leading-none tracking-[-0.02em] text-ink tabular-nums">
+              {value ?? 0}
+            </p>
           </div>
         ))}
       </div>
-
-    </div>
+    </section>
   );
 };
 

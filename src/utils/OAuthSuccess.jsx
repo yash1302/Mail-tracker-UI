@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { Postmark } from "../components/common/Logo.jsx";
 
 const OAuthSuccess = () => {
   const navigate = useNavigate();
@@ -18,7 +19,12 @@ const OAuthSuccess = () => {
     }
   }, [navigate]);
 
-  return <div>Logging you in...</div>;
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-paper">
+      <Postmark size={36} className="animate-pulse text-stamp" />
+      <p className="text-[13px] text-ink-3">Signing you in…</p>
+    </div>
+  );
 };
 
 export default OAuthSuccess;

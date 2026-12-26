@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { FiPaperclip, FiFile, FiX, FiDownload } from "react-icons/fi";
+import { FiDownload, FiFile, FiPaperclip, FiX } from "react-icons/fi";
 import { formatBytes, isImg } from "../../utils/fileUtils.js";
 
 const AttachmentZone = ({ attachments, onChange }) => {
@@ -28,8 +28,10 @@ const AttachmentZone = ({ attachments, onChange }) => {
 
   return (
     <div className="flex flex-col gap-2">
-      {/* Drop zone */}
       <div
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && ref.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
           setDrag(true);
@@ -41,83 +43,59 @@ const AttachmentZone = ({ attachments, onChange }) => {
           add(e.dataTransfer.files);
         }}
         onClick={() => ref.current?.click()}
-        className={`flex flex-col items-center justify-center gap-1.5 rounded-[10px] px-3 py-4 text-center cursor-pointer transition-all duration-150 border-2 border-dashed ${
-          drag
-            ? "border-indigo-500 bg-indigo-50"
-            : "border-slate-200 bg-slate-50"
+        className={`flex items-center justify-center gap-2 rounded-md border border-dashed px-3 py-4 text-center transition-colors ${
+          drag ? "border-ink bg-paper-2" : "border-line-strong bg-paper hover:bg-paper-2"
         }`}
       >
-        <FiPaperclip
-          size={18}
-          className={drag ? "text-indigo-500" : "text-slate-400"}
-        />
-
-        <p className="text-[12.5px] text-slate-500">
-          Drop files or{" "}
-          <span className="text-indigo-500 font-semibold">browse</span>
+        <FiPaperclip size={14} className="text-ink-3" />
+        <p className="text-[12.5px] text-ink-2">
+          Drop files or <span className="font-medium text-ink underline underline-offset-2">browse</span>
         </p>
-
-        <p className="text-[11px] text-slate-300">Any file type · up to 10MB</p>
-
-        <input
-          ref={ref}
-          type="file"
-          multiple
-          hidden
-          onChange={(e) => add(e.target.files)}
-        />
+        <span className="font-mono text-[11px] text-ink-3">up to 10 MB</span>
+        <input ref={ref} type="file" multiple hidden onChange={(e) => add(e.target.files)} />
       </div>
 
-      {/* Attachment list */}
       {attachments.length > 0 && (
-        <ul className="flex flex-col gap-1.5">
+        <ul className="flex flex-col divide-y divide-line rounded-md border border-line">
           {attachments.map((f, i) => (
-            <li
-              key={i}
-              className="group flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5"
-            >
+            <li key={i} className="group flex items-center gap-2.5 px-2.5 py-2">
               {isImg(f) ? (
                 <img
-                  src={URL.createObjectURL(f)}
-                  alt={f.filename}
-                  className="w-[30px] h-[30px] object-cover rounded-md border border-slate-200 flex-shrink-0"
+                  src={f instanceof File ? URL.createObjectURL(f) : f.url}
+                  alt={f.filename || f.name}
+                  className="h-8 w-8 shrink-0 rounded border border-line object-cover"
                 />
               ) : (
-                <div className="w-[30px] h-[30px] rounded-md bg-indigo-100 text-indigo-500 flex items-center justify-center flex-shrink-0">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-line bg-paper text-ink-3">
                   <FiFile size={14} />
                 </div>
               )}
-
-              <div className="flex-1 min-w-0">
-                <p className="text-[12.5px] font-semibold text-slate-900 truncate">
-                  {f.filename || f.name}
-                </p>
-
-                <p className="text-[10.5px] text-slate-400">
-                  {formatBytes(f.size)}
-                </p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] text-ink">{f.filename || f.name}</p>
+                <p className="font-mono text-[11px] text-ink-3">{formatBytes(f.size)}</p>
               </div>
-
-              <div className="flex items-center gap-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                {/* Download */}
+              <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+                {f.url && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      downloadFile(f);
+                    }}
+                    aria-label={`Download ${f.filename || f.name}`}
+                    className="flex h-7 w-7 items-center justify-center rounded text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
+                  >
+                    <FiDownload size={13} />
+                  </button>
+                )}
                 <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    downloadFile(f);
-                  }}
-                  className="p-1.5 rounded-md text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 transition"
-                >
-                  <FiDownload size={13} />
-                </button>
-
-                {/* Remove */}
-                <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onChange(attachments.filter((_, j) => j !== i));
                   }}
-                  className="p-1.5 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 transition"
-                  title="Remove"
+                  aria-label={`Remove ${f.filename || f.name}`}
+                  className="flex h-7 w-7 items-center justify-center rounded text-ink-3 transition-colors hover:bg-bad-tint hover:text-bad"
                 >
                   <FiX size={13} />
                 </button>

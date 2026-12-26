@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
-import { FiChevronDown, FiChevronUp, FiRefreshCw, FiUpload } from "react-icons/fi";
+import { FiChevronDown, FiChevronUp, FiUpload } from "react-icons/fi";
 import useSheetParser from "../../hooks/useSheetParser.js";
+import Button from "../common/Button.jsx";
+import { Select } from "../common/Field.jsx";
 
 export const SheetSummary = ({ summary }) => {
   const [open, setOpen] = useState(false);
@@ -9,10 +11,10 @@ export const SheetSummary = ({ summary }) => {
   const missingKeys = [...new Set(missing.flatMap((e) => e.missing))];
 
   return (
-    <div className="text-[12px] bg-slate-50 border border-slate-200 rounded-[9px] px-[12px] py-[8px]">
-      <div className="flex items-center justify-between gap-[10px]">
-        <p className="text-slate-600">
-          <span className="font-semibold text-slate-800">
+    <div className="rounded-md border border-line bg-paper px-3 py-2 text-[12.5px]">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-ink-2">
+          <span className="font-medium text-ink">
             {summary.imported} recipient{summary.imported === 1 ? "" : "s"} imported
           </span>
           {invalid.length > 0 && `, ${invalid.length} row${invalid.length === 1 ? "" : "s"} skipped`}
@@ -23,20 +25,20 @@ export const SheetSummary = ({ summary }) => {
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="flex items-center gap-[3px] text-indigo-500 font-semibold cursor-pointer shrink-0"
+            className="flex shrink-0 items-center gap-1 font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline"
           >
             {open ? "Hide" : "Show"} row issues
-            {open ? <FiChevronUp size={11} /> : <FiChevronDown size={11} />}
+            {open ? <FiChevronUp size={13} /> : <FiChevronDown size={13} />}
           </button>
         )}
       </div>
       {open && (
-        <ul className="mt-[6px] max-h-[140px] overflow-y-auto flex flex-col gap-[2px]">
+        <ul className="mt-2 flex max-h-36 flex-col gap-0.5 overflow-y-auto">
           {summary.rowErrors.map((e, i) => (
-            <li key={i} className="text-[11.5px] text-slate-500">
+            <li key={i} className="text-[12px] text-ink-3">
               Row {e.row}
-              {e.email && <span className="text-slate-700"> · {e.email}</span>}:{" "}
-              <span className={e.missing ? "text-amber-600" : "text-red-500"}>
+              {e.email && <span className="font-mono text-ink-2"> · {e.email}</span>}:{" "}
+              <span className={e.missing ? "text-warn" : "text-bad"}>
                 {e.error}
                 {e.missing && ` (${e.missing.join(", ")})`}
               </span>
@@ -70,15 +72,15 @@ const SheetUpload = ({ subject, body, disabled, onParsed }) => {
 
   return (
     <>
-      <button
-        type="button"
+      <Button
+        size="sm"
+        icon={FiUpload}
         onClick={() => fileRef.current?.click()}
-        disabled={disabled || parsing}
-        className="flex items-center gap-[5px] px-[10px] py-[5px] rounded-[8px] text-[12px] font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+        loading={parsing}
+        disabled={disabled}
       >
-        {parsing ? <FiRefreshCw size={12} className="animate-spin" /> : <FiUpload size={12} />}
         Upload sheet (CSV)
-      </button>
+      </Button>
       <input
         ref={fileRef}
         type="file"
@@ -91,12 +93,13 @@ const SheetUpload = ({ subject, body, disabled, onParsed }) => {
       />
 
       {columnChoice && (
-        <div className="basis-full flex flex-wrap items-center gap-[8px] text-[12px] bg-amber-50 border border-amber-200 rounded-[9px] px-[12px] py-[8px]">
-          <span className="text-amber-700">Which column has the email addresses?</span>
-          <select
+        <div className="animate-rise flex basis-full flex-wrap items-center gap-2 rounded-md border border-warn/25 bg-warn-tint px-3 py-2 text-[12.5px]">
+          <span className="text-warn">Which column has the email addresses?</span>
+          <Select
+            aria-label="Email column"
             value={columnChoice.selected}
             onChange={(e) => setColumnChoice({ ...columnChoice, selected: e.target.value })}
-            className="border border-amber-200 rounded-[7px] px-[6px] py-[4px] bg-white text-slate-700"
+            className="w-44"
           >
             <option value="">Select column</option>
             {columnChoice.columns.map((c) => {
@@ -107,22 +110,18 @@ const SheetUpload = ({ subject, body, disabled, onParsed }) => {
                 </option>
               );
             })}
-          </select>
-          <button
-            type="button"
+          </Select>
+          <Button
+            size="sm"
+            variant="primary"
             onClick={retryWithColumn}
             disabled={!columnChoice.selected || parsing}
-            className="px-[10px] py-[4px] rounded-[7px] font-semibold bg-indigo-500 text-white cursor-pointer disabled:opacity-50"
           >
             Upload again
-          </button>
-          <button
-            type="button"
-            onClick={() => setColumnChoice(null)}
-            className="text-slate-500 cursor-pointer"
-          >
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setColumnChoice(null)}>
             Cancel
-          </button>
+          </Button>
         </div>
       )}
     </>

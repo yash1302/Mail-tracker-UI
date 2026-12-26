@@ -1,4 +1,5 @@
-import Modal from "../common/Modal.jsx";
+import Modal, { ModalFooter } from "../common/Modal.jsx";
+import Button from "../common/Button.jsx";
 
 const MAX_LISTED = 8;
 
@@ -8,50 +9,41 @@ const MissingValuesDialog = ({ missing, total, onFix, onSkip, onBlank }) => {
 
   return (
     <Modal onClose={onFix} width="460px">
-      <div className="px-[22px] py-[20px]">
-        <h3 className="text-[15px] font-bold text-slate-900 mb-[6px]">
+      <div className="px-5 py-5">
+        <h3 className="text-[15px] font-semibold text-ink">
           {skipCount} recipient{skipCount === 1 ? " is" : "s are"} missing values
         </h3>
-        <p className="text-[13px] text-slate-500 mb-[12px]">
+        <p className="mt-1.5 text-[13px] leading-relaxed text-ink-2">
           Nothing has been sent. Fill in the missing values, or choose how to handle these
           recipients.
         </p>
-        <ul className="flex flex-col gap-[4px] max-h-[180px] overflow-y-auto">
+        <ul className="mt-3 flex max-h-44 flex-col gap-1 overflow-y-auto rounded-md border border-line bg-paper p-2.5">
           {missing.slice(0, MAX_LISTED).map((m) => (
-            <li key={m.email} className="text-[12.5px] text-slate-600">
-              <span className="font-medium text-slate-800">{m.email}</span>:{" "}
-              <span className="text-red-500">
+            <li key={m.email} className="text-[12.5px] text-ink-2">
+              <span className="font-mono text-ink">{m.email}</span>{" "}
+              <span className="font-mono text-[12px] text-bad">
                 {m.missing.map((k) => `{{${k}}}`).join(", ")}
               </span>
             </li>
           ))}
           {skipCount > MAX_LISTED && (
-            <li className="text-[12px] text-slate-400">and {skipCount - MAX_LISTED} more</li>
+            <li className="text-[12px] text-ink-3">and {skipCount - MAX_LISTED} more</li>
           )}
         </ul>
       </div>
-      <div className="flex flex-wrap justify-end gap-[8px] px-[22px] py-[14px] border-t border-slate-100 bg-slate-50">
-        <button
-          onClick={onFix}
-          className="px-[14px] py-[8px] text-[13px] font-semibold rounded-[10px] bg-indigo-500 text-white hover:bg-indigo-600 cursor-pointer"
-        >
-          Fix values
-        </button>
-        <button
+      <ModalFooter>
+        <Button onClick={onBlank}>Send with blanks</Button>
+        <Button
           onClick={onSkip}
           disabled={allMissing}
           title={allMissing ? "Every recipient is missing values" : undefined}
-          className="px-[14px] py-[8px] text-[13px] font-medium border border-slate-200 rounded-[10px] text-slate-600 hover:bg-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Skip {skipCount === 1 ? "this recipient" : `those ${skipCount}`}
-        </button>
-        <button
-          onClick={onBlank}
-          className="px-[14px] py-[8px] text-[13px] font-medium border border-slate-200 rounded-[10px] text-slate-600 hover:bg-white cursor-pointer"
-        >
-          Send with blanks
-        </button>
-      </div>
+        </Button>
+        <Button variant="primary" onClick={onFix}>
+          Fix values
+        </Button>
+      </ModalFooter>
     </Modal>
   );
 };

@@ -13,7 +13,7 @@ const SentEmailsCard = ({ setTab }) => {
   const [statusFilter, setStatusFilter] = useState("All");
   const [viewEmail, setViewEmail] = useState(null);
   const [emails, setEmails] = useState([]);
-  const [isLoading, setIsLoading] = useState(false); // ← added
+  const [isLoading, setIsLoading] = useState(false);
 
   const { accounts, demoMode } = useContext(userContext);
 
@@ -22,7 +22,7 @@ const SentEmailsCard = ({ setTab }) => {
       setEmails(DEMO_EMAILS);
       return;
     }
-    setIsLoading(true); // ← start
+    setIsLoading(true);
     try {
       const result = await getSentEmails(
         accounts[0].gmailAccountId,
@@ -33,7 +33,7 @@ const SentEmailsCard = ({ setTab }) => {
       console.error(_error);
       toast.error("Failed to fetch sent emails. Please try again.");
     } finally {
-      setIsLoading(false); // ← always stop
+      setIsLoading(false);
     }
   }, [accounts, demoMode]);
 
@@ -114,7 +114,7 @@ const SentEmailsCard = ({ setTab }) => {
   });
 
   return (
-    <div className="animate-fadeUp bg-white rounded-[14px] border border-slate-100 overflow-hidden flex flex-col h-full shadow-sm">
+    <div className="flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface">
       <SentEmailsHeader
         filtered={filtered}
         search={search}
@@ -122,14 +122,14 @@ const SentEmailsCard = ({ setTab }) => {
         statusFilter={statusFilter}
         setStatusFilter={setStatusFilter}
         setTab={setTab}
-        isLoading={isLoading} // ← passed down
+        isLoading={isLoading}
       />
 
       <div className="flex-1 overflow-y-hidden">
         <OutreachTable
           recentOutreachPreview={formattedEmails}
           setViewMail={setViewEmail}
-          isLoading={isLoading} // ← passed down
+          isLoading={isLoading}
         />
       </div>
 

@@ -1,12 +1,24 @@
-import {
-  FiSend,
-  FiRefreshCw,
-  FiMessageSquare,
-  FiTrendingUp,
-  FiEye,
-  FiChevronDown,
-} from "react-icons/fi";
-import AnalyticsCard from "./AnalyticsCard.jsx";
+import { FiRefreshCw } from "react-icons/fi";
+import Button from "../common/Button.jsx";
+import { Select } from "../common/Field.jsx";
+
+const PERIODS = [
+  ["today", "Today"],
+  ["7d", "Last 7 days"],
+  ["30d", "Last 30 days"],
+  ["quarter", "This quarter"],
+  ["year", "This year"],
+];
+
+const Stat = ({ label, value, note }) => (
+  <div className="flex min-w-0 flex-col gap-2 px-5 py-4">
+    <p className="label-caps truncate">{label}</p>
+    <p className="text-[30px] font-semibold leading-none tracking-[-0.02em] text-ink tabular-nums">
+      {value}
+    </p>
+    <p className="truncate text-[12.5px] text-ink-3">{note}</p>
+  </div>
+);
 
 const AnalyticsCards = ({
   kpi,
@@ -28,111 +40,47 @@ const AnalyticsCards = ({
     totalDrafts = 0,
   } = kpi;
 
-  const cardData = [
-    {
-      title: "Outreach",
-      Icon: FiSend,
-      color: "#6366f1",
-      bg: "#eef2ff",
-      stats: [
-        { label: "Emails Sent", value: totalSent },
-        { label: "Draft Templates", value: totalDrafts },
-      ],
-    },
-    {
-      title: "Follow-ups",
-      Icon: FiRefreshCw,
-      color: "#f59e0b",
-      bg: "#fef3c7",
-      stats: [
-        { label: "Followed Up", value: uniqueFollowedUp },
-        { label: "Follow-up Needed", value: followupNeeded },
-      ],
-    },
-    {
-      title: "Replies",
-      Icon: FiMessageSquare,
-      color: "#0ea5e9",
-      bg: "#e0f2fe",
-      stats: [
-        { label: "Replies recorded", value: totalReplied },
-        { label: "Recorded reply rate", value: `${replyRate}%` },
-      ],
-    },
-    {
-      title: "Interest",
-      Icon: FiEye,
-      color: "#8b5cf6",
-      bg: "#ede9fe",
-      stats: [
-        { label: "Clicked Links", value: totalClicked },
-        { label: "Click Rate", value: `${clickRate}%` },
-      ],
-    },
-    {
-      title: "Warm Leads",
-      Icon: FiTrendingUp,
-      color: "#10b981",
-      bg: "#d1fae5",
-      stats: [
-        { label: "Interested, no reply recorded", value: interestedLeads },
-        { label: "No reply recorded", value: noResponse < 0 ? 0 : noResponse },
-      ],
-    },
+  const stats = [
+    { label: "Sent", value: totalSent, note: `${totalDrafts} draft templates` },
+    { label: "Need a follow-up", value: followupNeeded, note: `${uniqueFollowedUp} already followed up` },
+    { label: "Replies recorded", value: totalReplied, note: `${replyRate}% reply rate` },
+    { label: "Link clicks", value: totalClicked, note: `${clickRate}% click rate` },
+    { label: "Clicked, no reply", value: interestedLeads, note: `${Math.max(noResponse, 0)} with no reply recorded` },
   ];
 
   return (
-    <div className="flex flex-col gap-2 shrink-0">
-      {/* Filter Dropdown + Refresh Button Row */}
-      <div className="flex items-center justify-end gap-3">
-        {/* Filter Dropdown */}
-        <div className="relative">
-          <select
+    <section className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-[13.5px] font-semibold text-ink">Overview</h2>
+        <div className="flex items-center gap-2">
+          <Select
+            aria-label="Period"
             value={analyticsFilter}
             onChange={(e) => setAnalyticsFilter(e.target.value)}
-            className="appearance-none bg-white border border-slate-200 rounded-lg px-3 py-1.5 pr-8 text-xs font-medium text-slate-700 outline-none hover:border-indigo-300 focus:border-indigo-500 transition cursor-pointer"
+            className="w-36"
           >
-            <option value="today">Today</option>
-            <option value="7d">Last 7 Days</option>
-            <option value="30d">Last 30 Days</option>
-            <option value="quarter">Quarterly</option>
-            <option value="year">Yearly</option>
-          </select>
-          <FiChevronDown
-            size={14}
-            className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400"
-          />
+            {PERIODS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+          <Button
+            icon={FiRefreshCw}
+            onClick={onRefresh}
+            loading={isRefreshing}
+          >
+            {isRefreshing ? "Refreshing" : "Refresh"}
+          </Button>
         </div>
-
-        {/* Refresh Button */}
-        <button
-          onClick={onRefresh}
-          disabled={isRefreshing}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-indigo-200 text-indigo-600 bg-indigo-50 hover:bg-indigo-100 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition hover:cursor-pointer"
-        >
-          <FiRefreshCw
-            size={12}
-            className={isRefreshing ? "animate-spin" : ""}
-          />
-          {isRefreshing ? "Refreshing..." : "Refresh"}
-        </button>
       </div>
 
-      {/* Cards Grid */}
-      <div className="grid grid-cols-5 gap-3">
-        {cardData.map((card, index) => (
-          <AnalyticsCard
-            key={index}
-            index={index}
-            title={card.title}
-            Icon={card.Icon}
-            color={card.color}
-            bg={card.bg}
-            stats={card.stats}
-          />
+      <div className="grid grid-cols-2 divide-line rounded-lg border border-line bg-surface md:grid-cols-5 md:divide-x">
+        {stats.map((stat) => (
+          <Stat key={stat.label} {...stat} />
         ))}
       </div>
-    </div>
+    </section>
   );
 };
 

@@ -1,81 +1,56 @@
-import {
-  FiSend,
-  FiClock,
-  FiLayers,
-  FiLogOut,
-  FiGrid,
-  FiEdit3,
-  FiInbox,
-  FiSettings,
-  FiUsers,
-} from "react-icons/fi";
-
-import SidebarItem from "./SidebarItem.jsx";
-import SidebarSection from "./SidebarSection.jsx";
+import { NavLink } from "react-router-dom";
+import { FiSend, FiClock, FiGrid, FiFileText, FiSettings, FiUsers } from "react-icons/fi";
+import Logo from "../common/Logo.jsx";
 import UserProfile from "./UserProfile.jsx";
-import { useLocation, useNavigate } from "react-router-dom";
-import { useContext } from "react";
-import { userContext } from "../../context/userContext.js";
 
-const Sidebar = () => {
-  const location = useLocation();
-  const { setActive } = useContext(userContext);
-  const activeFromPath = location.pathname.split("/")[1];
-  const menu = [
-    { name: "Dashboard", key: "dashboard", Icon: FiGrid },
-    { name: "Send Emails", key: "send_mail", Icon: FiSend },
-    { name: "Drafts", key: "drafts", Icon: FiEdit3 },
-    { name: "Follow-ups", key: "followups", Icon: FiClock },
-    { name: "Contacts", key: "contacts", Icon: FiUsers },
-  ];
-  const navigate = useNavigate();
+const MENU = [
+  { label: "Dashboard", to: "/dashboard", Icon: FiGrid },
+  { label: "Send emails", to: "/send_mail", Icon: FiSend },
+  { label: "Drafts", to: "/drafts", Icon: FiFileText },
+  { label: "Follow-ups", to: "/followups", Icon: FiClock },
+  { label: "Contacts", to: "/contacts", Icon: FiUsers },
+];
 
-  const handleClick = (key) => {
-    navigate(`/${key}`);
-    setActive(key);
-  };
-  return (
-    <div className="w-55 h-screen flex flex-col bg-linear-to-b from-slate-900 to-slate-800 border-r border-white/5 sticky top-0">
-      {/* Logo */}
-      <div className="px-5 py-4 border-b border-white/5">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-linear-to-br from-indigo-500 to-indigo-400 flex items-center justify-center shadow-lg">
-            <FiLayers className="text-white text-sm" />
-          </div>
+const SidebarLink = ({ to, label, Icon }) => (
+  <NavLink
+    to={to}
+    className={({ isActive }) =>
+      `group flex h-8 items-center gap-2.5 rounded-md border px-2.5 text-[13px] transition-colors ${
+        isActive
+          ? "border-line bg-surface font-medium text-ink shadow-[0_1px_0_rgb(23_23_26/0.04)]"
+          : "border-transparent text-ink-2 hover:bg-paper-2 hover:text-ink"
+      }`
+    }
+  >
+    {({ isActive }) => (
+      <>
+        <Icon size={15} className={isActive ? "text-stamp" : "text-ink-3 group-hover:text-ink-2"} />
+        {label}
+      </>
+    )}
+  </NavLink>
+);
 
-          <div>
-            <p className="text-sm font-bold text-slate-100">Mail Tracker</p>
-           
-          </div>
-        </div>
-      </div>
-
-      {/* Menu */}
-      <SidebarSection title="Main Menu">
-        {menu.map((item) => (
-          <SidebarItem
-            key={item.key}
-            label={item.name}
-            Icon={item.Icon}
-            active={activeFromPath === item.key}
-            onClick={() => handleClick(item.key)}
-          />
-        ))}
-      </SidebarSection>
-
-      {/* Bottom */}
-      <div className="border-t border-white/5 p-3 space-y-2">
-        <SidebarItem
-          label="Settings"
-          Icon={FiSettings}
-          active={activeFromPath === "settings"}
-          onClick={() => handleClick("settings")}
-        />
-
-        <UserProfile />
-      </div>
+const Sidebar = () => (
+  <aside className="sticky top-0 flex h-screen w-[232px] shrink-0 flex-col border-r border-line bg-paper">
+    <div className="flex h-14 items-center px-4">
+      <Logo />
     </div>
-  );
-};
+
+    <nav className="flex-1 overflow-y-auto px-3 pt-3">
+      <p className="label-caps px-2.5 pb-2">Workspace</p>
+      <div className="flex flex-col gap-0.5">
+        {MENU.map((item) => (
+          <SidebarLink key={item.to} {...item} />
+        ))}
+      </div>
+    </nav>
+
+    <div className="flex flex-col gap-1 border-t border-line p-3">
+      <SidebarLink to="/settings" label="Settings" Icon={FiSettings} />
+      <UserProfile />
+    </div>
+  </aside>
+);
 
 export default Sidebar;

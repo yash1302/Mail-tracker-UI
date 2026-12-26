@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from "react";
-import { FiPaperclip, FiPlus, FiTrash2, FiRefreshCw } from "react-icons/fi";
+import { FiFileText, FiPaperclip, FiPlus, FiTrash2 } from "react-icons/fi";
 import DraftModal from "../components/drafts/DraftModal.jsx";
 import {
   createDraftApi,
@@ -10,24 +10,21 @@ import {
 import { userContext } from "../context/userContext.js";
 import { toast } from "react-toastify";
 import { DEMO_DRAFTS } from "../data/demoData.js";
+import Panel from "../components/common/Panel.jsx";
+import Button from "../components/common/Button.jsx";
+import Badge from "../components/common/Badge.jsx";
+import Skeleton from "../components/common/Skeleton.jsx";
+import EmptyState from "../components/common/EmptyState.jsx";
+
+const COLUMNS = ["Title", "Subject", "Preview", "Files", ""];
 
 const SkeletonRow = () => (
-  <tr className="border-b border-slate-50 animate-pulse">
-    <td className="px-[18px] py-[14px]">
-      <div className="h-[22px] w-[70px] bg-slate-200 rounded-full" />
-    </td>
-    <td className="px-[18px] py-[14px]">
-      <div className="h-[13px] w-[140px] bg-slate-200 rounded" />
-    </td>
-    <td className="px-[18px] py-[14px]">
-      <div className="h-[13px] w-[220px] bg-slate-100 rounded" />
-    </td>
-    <td className="px-[18px] py-[14px]">
-      <div className="h-[22px] w-[60px] bg-slate-100 rounded-full" />
-    </td>
-    <td className="px-[18px] py-[14px]">
-      <div className="h-[28px] w-[28px] bg-slate-100 rounded-md" />
-    </td>
+  <tr className="border-b border-line">
+    <td className="px-4 py-3.5"><Skeleton className="h-5 w-20" /></td>
+    <td className="px-4 py-3.5"><Skeleton className="h-3 w-40" /></td>
+    <td className="px-4 py-3.5"><Skeleton className="h-3 w-56" /></td>
+    <td className="px-4 py-3.5"><Skeleton className="h-3 w-8" /></td>
+    <td className="px-4 py-3.5"><Skeleton className="ml-auto h-7 w-7" /></td>
   </tr>
 );
 
@@ -178,116 +175,97 @@ const Drafts = () => {
     }
   };
 
-
   useEffect(() => {
     if (accounts?.length) fetchDrafts();
   }, [accounts, fetchDrafts]);
 
-  return (
-    <div className="flex flex-col gap-4 h-full">
-      {/* Header */}
-      <div className="flex justify-end">
-        <button
-          onClick={() => {
-            reset();
-            setModal(true);
-          }}
-          className="hover:cursor-pointer flex items-center gap-[7px] px-[16px] py-[8px] rounded-[10px] text-[13px] font-semibold bg-indigo-500 text-white hover:bg-indigo-600 transition hover:-translate-y-[1px] hover:shadow-[0_4px_12px_rgba(99,102,241,0.35)]"
-        >
-          <FiPlus size={14} />
-          Create Draft
-        </button>
-      </div>
+  const openCreate = () => {
+    reset();
+    setModal(true);
+  };
 
-      <div className="bg-white rounded-[14px] border border-slate-100 overflow-hidden shadow-sm flex flex-col flex-1 min-h-0">
-        <div className="overflow-y-auto flex-1">
-          <table className="w-full text-[13px] border-collapse">
-            <thead className="sticky top-0 z-[1]">
-              <tr className="bg-[#fafafa] border-b border-slate-100">
-                {["Title", "Subject", "Body Preview", "Attachments", ""].map(
-                  (h) => (
-                    <th
-                      key={h}
-                      className="text-left px-[18px] py-[10px] text-[10.5px] font-bold text-slate-400 uppercase tracking-[0.05em]"
-                    >
-                      {h}
-                    </th>
-                  ),
-                )}
+  return (
+    <div className="flex h-full flex-col">
+      <Panel
+        title="Templates"
+        meta={!isLoading && drafts.length ? drafts.length : null}
+        action={
+          <Button variant="primary" size="sm" icon={FiPlus} onClick={openCreate}>
+            New draft
+          </Button>
+        }
+        className="flex-1"
+        bodyClassName="overflow-y-auto"
+      >
+        {!isLoading && drafts.length === 0 ? (
+          <EmptyState
+            icon={FiFileText}
+            title="No drafts yet"
+            description="Save your best application email once and reuse it for every batch."
+            action={
+              <Button variant="primary" icon={FiPlus} onClick={openCreate}>
+                New draft
+              </Button>
+            }
+          />
+        ) : (
+          <table className="w-full border-collapse text-[13px]">
+            <thead className="sticky top-0 z-[1] bg-surface">
+              <tr className="border-b border-line">
+                {COLUMNS.map((h) => (
+                  <th key={h} className="label-caps px-4 py-2.5 text-left font-medium">
+                    {h}
+                  </th>
+                ))}
               </tr>
             </thead>
-
             <tbody>
               {isLoading &&
-                Array.from({ length: 5 }).map((_, i) => (
-                  <SkeletonRow key={i} />
-                ))}
-
-              {/* Empty */}
-              {!isLoading && drafts.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="py-[40px] text-center text-slate-300 text-[13px]"
-                  >
-                    No drafts yet. Create your first one.
-                  </td>
-                </tr>
-              )}
+                Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)}
 
               {!isLoading &&
                 drafts.map((row) => (
                   <tr
                     key={row.id}
                     onClick={() => openRow(row)}
-                    className="border-b border-slate-50 cursor-pointer hover:bg-[#f8f9ff] transition"
+                    className="cursor-pointer border-b border-line transition-colors last:border-b-0 hover:bg-paper"
                   >
-                    <td className="px-[18px] py-[14px]">
-                      <span className="bg-indigo-50 text-indigo-500 px-[10px] py-[3px] rounded-full text-[11px] font-semibold">
-                        {row.title || "General"}
-                      </span>
+                    <td className="px-4 py-3">
+                      <Badge>{row.title || "General"}</Badge>
                     </td>
-                    <td className="px-[18px] py-[14px] font-semibold text-slate-900">
-                      {row.subject}
+                    <td className="max-w-[260px] px-4 py-3">
+                      <p className="truncate font-medium text-ink">{row.subject}</p>
                     </td>
-                    <td className="px-[18px] py-[14px] text-slate-500 max-w-[280px]">
-                      <span className="block truncate max-w-[260px]">
-                        {row.body_preview}
-                      </span>
+                    <td className="max-w-[320px] px-4 py-3">
+                      <p className="truncate text-ink-3">{row.body_preview}</p>
                     </td>
-                    <td className="px-[18px] py-[14px]">
+                    <td className="px-4 py-3">
                       {row.attachments?.length > 0 ? (
-                        <span className="inline-flex items-center gap-[5px] bg-indigo-50 text-indigo-500 px-[9px] py-[3px] rounded-full text-[11px] font-semibold">
-                          <FiPaperclip size={11} />
-                          {row.attachments.length} file
-                          {row.attachments.length > 1 ? "s" : ""}
+                        <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-ink-2">
+                          <FiPaperclip size={12} className="text-ink-3" />
+                          {row.attachments.length}
                         </span>
                       ) : (
-                        <span className="text-slate-200 text-[12px]">—</span>
+                        <span className="text-ink-3">—</span>
                       )}
                     </td>
-                    <td className="px-[18px] py-[14px]">
-                      <button
+                    <td className="px-4 py-3 text-right">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        icon={FiTrash2}
+                        loading={deletingId === row.id}
                         onClick={(e) => handleDelete(e, row.id)}
-                        disabled={deletingId === row.id}
-                        className="hover:cursor-pointer flex items-center justify-center w-[28px] h-[28px] rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 transition disabled:opacity-50 disabled:pointer-events-none"
-                      >
-                        {deletingId === row.id ? (
-                          <FiRefreshCw
-                            size={13}
-                            className="animate-spin text-slate-400"
-                          />
-                        ) : (
-                          <FiTrash2 size={14} />
-                        )}
-                      </button>
+                        aria-label={`Delete ${row.title || row.subject}`}
+                        className="hover:text-bad!"
+                      />
                     </td>
                   </tr>
                 ))}
             </tbody>
           </table>
-        </div>
-      </div>
+        )}
+      </Panel>
 
       {modal && (
         <DraftModal

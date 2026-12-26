@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { FiClock, FiRefreshCw, FiX } from "react-icons/fi";
+import { FiBold, FiClock, FiItalic } from "react-icons/fi";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import isEmail from "validator/lib/isEmail";
 import { toast } from "react-toastify";
-import Modal from "../../common/Modal.jsx";
+import Modal, { ModalFooter, ModalHeader } from "../../common/Modal.jsx";
+import Button from "../../common/Button.jsx";
+import { Input, Label } from "../../common/Field.jsx";
 import AttachmentZone from "../../drafts/AttachmentZone.jsx";
 import { updateScheduledEmailApi } from "../../../utils/api.utils.js";
 import {
@@ -14,11 +16,6 @@ import {
   userTimezone,
   validateScheduleTime,
 } from "../../../utils/scheduleUtils.js";
-
-const labelClass =
-  "text-[10.5px] font-bold text-slate-400 uppercase tracking-[0.05em] block mb-[7px]";
-const inputClass =
-  "w-full border border-slate-200 rounded-[9px] px-[12px] py-[9px] text-[13px] text-slate-700 outline-none focus:border-indigo-500 disabled:opacity-50 disabled:bg-slate-50";
 
 const EditScheduledEmailModal = ({ email, onClose, onSaved }) => {
   const initialTime = toLocalInputValue(email.scheduledAt);
@@ -38,7 +35,7 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved }) => {
     editorProps: {
       attributes: {
         class:
-          "w-full px-[12px] py-[9px] text-[13px] min-h-[120px] outline-none",
+          "w-full px-3 py-2 text-[13px] leading-relaxed text-ink min-h-32 outline-none",
       },
     },
   });
@@ -98,37 +95,26 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved }) => {
 
   const close = () => !saving && onClose();
 
+  const toolButton =
+    "flex h-7 w-7 items-center justify-center rounded text-ink-2 hover:bg-paper-2 hover:text-ink";
+
   return (
     <Modal onClose={close} width="580px">
-      <div className="flex items-center justify-between px-[22px] py-[18px] border-b border-slate-100">
-        <h2 className="text-[15px] font-bold text-slate-900">
-          Edit Scheduled Email
-        </h2>
-        <button
-          onClick={close}
-          disabled={saving}
-          aria-label="Close"
-          className="p-[4px] rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer disabled:opacity-50"
-        >
-          <FiX size={16} />
-        </button>
-      </div>
+      <ModalHeader title="Edit scheduled email" onClose={close} />
 
-      <fieldset
-        disabled={saving}
-        className="px-[22px] py-[20px] flex flex-col gap-[14px] max-h-[65vh] overflow-y-auto"
-      >
+      <fieldset disabled={saving} className="flex flex-col gap-4 overflow-y-auto px-5 py-5">
         <div>
-          <label className={labelClass}>
-            <FiClock size={10} className="inline mr-[4px]" />
-            Send at ({userTimezone()})
-          </label>
-          <input
+          <Label htmlFor="schedule-at" hint={userTimezone()}>
+            <span className="inline-flex items-center gap-1.5">
+              <FiClock size={12} /> Send at
+            </span>
+          </Label>
+          <Input
+            id="schedule-at"
             type="datetime-local"
             value={scheduleAt}
             min={toLocalInputValue(new Date())}
             onChange={(e) => setScheduleAt(e.target.value)}
-            className={inputClass}
           />
         </div>
 
@@ -138,42 +124,41 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved }) => {
           ["BCC", bcc, setBcc],
         ].map(([label, value, setValue]) => (
           <div key={label}>
-            <label className={labelClass}>{label}</label>
-            <input
+            <Label htmlFor={`schedule-${label}`}>{label}</Label>
+            <Input
+              id={`schedule-${label}`}
               value={value}
               onChange={(e) => setValue(e.target.value)}
               placeholder="Comma-separated emails"
-              className={inputClass}
+              className="font-mono text-[12.5px]"
             />
           </div>
         ))}
 
         <div>
-          <label className={labelClass}>Subject</label>
-          <input
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            className={inputClass}
-          />
+          <Label htmlFor="schedule-subject">Subject</Label>
+          <Input id="schedule-subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
         </div>
 
         <div>
-          <label className={labelClass}>Message</label>
-          <div className="border border-slate-200 rounded-[9px] overflow-hidden">
-            <div className="flex gap-1 p-2 bg-slate-50 border-b border-slate-200">
+          <Label>Message</Label>
+          <div className="overflow-hidden rounded-md border border-line focus-within:border-ink">
+            <div className="flex gap-0.5 border-b border-line bg-paper p-1">
               <button
                 type="button"
+                aria-label="Bold"
                 onClick={() => editor?.chain().focus().toggleBold().run()}
-                className="px-2 py-1 bg-white rounded hover:bg-indigo-50"
+                className={toolButton}
               >
-                B
+                <FiBold size={13} />
               </button>
               <button
                 type="button"
+                aria-label="Italic"
                 onClick={() => editor?.chain().focus().toggleItalic().run()}
-                className="px-2 py-1 bg-white rounded hover:bg-indigo-50"
+                className={toolButton}
               >
-                I
+                <FiItalic size={13} />
               </button>
             </div>
             <EditorContent editor={editor} />
@@ -181,28 +166,19 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved }) => {
         </div>
 
         <div>
-          <label className={labelClass}>Attachments</label>
+          <Label>Attachments</Label>
           <AttachmentZone attachments={attachments} onChange={setAttachments} />
         </div>
       </fieldset>
 
-      <div className="flex justify-end gap-[8px] px-[22px] py-[14px] border-t border-slate-100 bg-slate-50">
-        <button
-          onClick={close}
-          disabled={saving}
-          className="px-[16px] py-[8px] text-[13px] font-medium border border-slate-200 rounded-[10px] text-slate-600 hover:bg-white cursor-pointer disabled:opacity-50"
-        >
+      <ModalFooter>
+        <Button onClick={close} disabled={saving}>
           Cancel
-        </button>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="flex items-center gap-[6px] px-[16px] py-[8px] text-[13px] font-semibold rounded-[10px] bg-indigo-500 text-white hover:bg-indigo-600 cursor-pointer disabled:opacity-60"
-        >
-          {saving && <FiRefreshCw size={13} className="animate-spin" />}
-          Save Changes
-        </button>
-      </div>
+        </Button>
+        <Button variant="primary" onClick={handleSave} loading={saving}>
+          Save changes
+        </Button>
+      </ModalFooter>
     </Modal>
   );
 };

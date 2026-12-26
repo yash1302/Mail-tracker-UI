@@ -1,35 +1,31 @@
-const FilterTabs = ({ filter, setFilter, counts }) => {
-  const tabs = ["Pending", "Snoozed", "All"];
+const TABS = [
+  ["Pending", "Pending"],
+  ["Snoozed", "Stopped"],
+  ["All", "All"],
+];
 
-  return (
-    <div className="flex gap-[2px] bg-slate-50 rounded-lg p-[3px]">
-      {tabs.map((f) => (
+const FilterTabs = ({ filter, setFilter, counts }) => (
+  <div role="tablist" className="flex gap-0.5 rounded-md border border-line bg-paper p-0.5">
+    {TABS.map(([key, label]) => {
+      const active = filter === key;
+      return (
         <button
-          key={f}
-          onClick={() => setFilter(f)}
-          className={`flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-md transition
-          ${
-            filter === f
-              ? "bg-white text-indigo-500 shadow"
-              : "text-slate-400"
+          key={key}
+          role="tab"
+          aria-selected={active}
+          onClick={() => setFilter(key)}
+          className={`flex h-7 items-center gap-1.5 rounded px-2.5 text-[12.5px] transition-colors ${
+            active
+              ? "bg-surface font-medium text-ink shadow-[0_0_0_1px_var(--color-line)]"
+              : "text-ink-3 hover:text-ink"
           }`}
         >
-          {f}
-
-          <span
-            className={`text-[10px] font-bold px-1.5 py-[1px] rounded-full
-            ${
-              filter === f
-                ? "bg-indigo-50 text-indigo-500"
-                : "bg-slate-200 text-slate-400"
-            }`}
-          >
-            {counts?.[f] ?? 0}
-          </span>
+          {label}
+          <span className="font-mono text-[11px] text-ink-3">{counts?.[key] ?? 0}</span>
         </button>
-      ))}
-    </div>
-  );
-};
+      );
+    })}
+  </div>
+);
 
 export default FilterTabs;

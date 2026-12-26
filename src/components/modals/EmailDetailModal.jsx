@@ -2,21 +2,20 @@ import {
   FiX,
   FiArrowLeft,
   FiSend,
-  FiRefreshCw,
   FiCheck,
-  FiAlignLeft,
-  FiType,
   FiPaperclip,
-  FiEdit3,
+  FiFileText,
   FiChevronDown,
   FiChevronUp,
   FiFile,
   FiTrash2,
-  // FiReply,
-  FiClock,
   FiDownload,
   FiExternalLink,
-  FiCpu,
+  FiZap,
+  FiBold,
+  FiItalic,
+  FiLoader,
+  FiUpload,
 } from "react-icons/fi";
 import {
   generateAIReplyApi,
@@ -34,13 +33,11 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import VariablePicker from "../personalize/VariablePicker.jsx";
 import { placeholderFor } from "../../utils/personalization.js";
-
-const statusColors = {
-  Replied: "bg-green-100 text-green-700",
-  Sent: "bg-indigo-100 text-indigo-700",
-  Opened: "bg-amber-100 text-amber-700",
-  Bounced: "bg-red-100 text-red-700",
-};
+import Avatar from "../common/Avatar.jsx";
+import Badge from "../common/Badge.jsx";
+import Button from "../common/Button.jsx";
+import EmptyState from "../common/EmptyState.jsx";
+import { Input } from "../common/Field.jsx";
 
 const ALLOWED_EXTENSIONS = [
   "pdf",
@@ -70,83 +67,67 @@ const formatFileSize = (bytes) => {
 
 const getFileExtension = (filename) => filename.split(".").pop().toLowerCase();
 
-const getFileIconColor = (filename) => {
-  const ext = getFileExtension(filename);
-  const map = {
-    pdf: "text-red-500",
-    doc: "text-blue-500",
-    docx: "text-blue-500",
-    xls: "text-green-500",
-    xlsx: "text-green-500",
-    ppt: "text-orange-500",
-    pptx: "text-orange-500",
-    txt: "text-gray-500",
-    csv: "text-green-600",
-    zip: "text-purple-500",
-    jpg: "text-indigo-500",
-    jpeg: "text-indigo-500",
-    png: "text-indigo-500",
-    gif: "text-indigo-500",
-  };
-  return map[ext] || "text-gray-400";
+const KEPT_TAGS = ["p", "span", "strong", "b", "br", "ul", "ol", "li", "a", "em", "u"];
+
+const BODY_CLASSES =
+  "text-[13.5px] leading-relaxed text-ink-2 [&_p]:mb-3 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_strong]:font-semibold [&_strong]:text-ink [&_a]:text-info [&_a]:underline";
+
+const cleanHtml = (html = "") => {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("img, style, script").forEach((el) => el.remove());
+
+  doc.body.querySelectorAll("*").forEach((el) => {
+    const tag = el.tagName.toLowerCase();
+    const style = el.getAttribute("style") || "";
+
+    if (/font-weight\s*:\s*(bold|bolder|[5-9]00)/i.test(style)) {
+      const strong = doc.createElement("strong");
+      strong.innerHTML = el.innerHTML;
+      el.replaceWith(strong);
+      return;
+    }
+
+    el.removeAttribute("style");
+    el.removeAttribute("class");
+
+    if (!KEPT_TAGS.includes(tag)) {
+      const parent = el.parentNode;
+      while (el.firstChild) parent.insertBefore(el.firstChild, el);
+      parent.removeChild(el);
+    }
+  });
+
+  return doc.body.innerHTML.trim();
+};
+
+const ToolbarButton = ({ icon: Icon, label, active, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={label}
+    aria-pressed={active}
+    className={`flex h-7 w-7 items-center justify-center rounded transition-colors ${
+      active ? "bg-paper-2 text-ink" : "text-ink-3 hover:bg-paper-2 hover:text-ink"
+    }`}
+  >
+    <Icon size={14} />
+  </button>
+);
+
+const messageKind = (item) => {
+  if (item.direction === "incoming") return "Reply";
+  if (item.type === "followup") return "Follow-up";
+  if (item.type === "initial") return "Original";
+  return "Sent";
 };
 
 const ThreadItem = ({ item, gmailUrl }) => {
   const [expandedAttachments, setExpandedAttachments] = useState(false);
   const [expandedBody, setExpandedBody] = useState(false);
+  const { demoMode } = useContext(userContext);
 
   const isIncoming = item.direction === "incoming";
-  const isOutgoing = item.direction === "outgoing";
-  const isFollowUp = item.type === "followup" && isOutgoing;
-
-  const { accounts, demoMode } = useContext(userContext);
-
-  const cleanHtml = (html = "") => {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, "text/html");
-
-    doc.querySelectorAll("img, style, script").forEach((el) => el.remove());
-
-    const allElements = doc.body.querySelectorAll("*");
-
-    allElements.forEach((el) => {
-      const tag = el.tagName.toLowerCase();
-
-      const style = el.getAttribute("style") || "";
-
-      if (/font-weight\s*:\s*(bold|bolder|[5-9]00)/i.test(style)) {
-        const strong = doc.createElement("strong");
-        strong.innerHTML = el.innerHTML;
-        el.replaceWith(strong);
-        return;
-      }
-
-      el.removeAttribute("style");
-      el.removeAttribute("class");
-
-      if (
-        tag !== "p" &&
-        tag !== "span" &&
-        tag !== "strong" &&
-        tag !== "b" &&
-        tag !== "br" &&
-        tag !== "ul" &&
-        tag !== "ol" &&
-        tag !== "li" &&
-        tag !== "a" &&
-        tag !== "em" &&
-        tag !== "u"
-      ) {
-        const parent = el.parentNode;
-        while (el.firstChild) {
-          parent.insertBefore(el.firstChild, el);
-        }
-        parent.removeChild(el);
-      }
-    });
-
-    return doc.body.innerHTML.trim();
-  };
+  const attachmentCount = item.attachmentsMeta?.length || 0;
 
   const handleAttachmentClick = (e) => {
     if (!demoMode) return;
@@ -154,173 +135,87 @@ const ThreadItem = ({ item, gmailUrl }) => {
     toast.info("Demo mode — file download is simulated.");
   };
 
-  const getAvatarContent = () => {
-    if (isIncoming) {
-      return item.from?.[0]?.toUpperCase() || "U";
-    }
-    return accounts?.[0]?.user?.name?.[0]?.toUpperCase() || "Y";
-  };
-
   return (
-    <div
-      className={`border rounded-[14px] px-[16px] py-[14px] max-w-[80%] ${
-        isIncoming
-          ? "border-green-100 bg-white mr-auto"
-          : isFollowUp
-            ? "border-indigo-100 bg-white ml-auto"
-            : "border-slate-200 bg-white ml-auto"
+    <article
+      className={`rounded-lg border border-line border-l-[3px] bg-surface px-4 py-3.5 ${
+        isIncoming ? "border-l-ok" : "border-l-ink"
       }`}
     >
-      {/* HEADER */}
-      <div className="flex items-start justify-between mb-[8px]">
-        <div className="flex items-center gap-[10px]">
-          {/* Avatar */}
-          <div
-            className={`w-[32px] h-[32px] rounded-full flex items-center justify-center text-[12px] font-bold ${
-              isIncoming
-                ? "bg-green-100 text-green-700"
-                : isFollowUp
-                  ? "bg-indigo-100 text-indigo-700"
-                  : "bg-slate-100 text-slate-700"
-            }`}
-          >
-            {getAvatarContent()}
-          </div>
-
-          {/* Name + Time */}
-          <div>
-            <p className="text-[12.5px] font-semibold text-slate-900">
-              {isOutgoing ? "You" : item.from}
-            </p>
-            <p className="text-[10.5px] text-slate-400">
-              {new Date(item.sentAt || item.timestamp).toLocaleString()}
-            </p>
-          </div>
-        </div>
-
-        {/* Badge */}
-        {/* Badge */}
-        {!isIncoming ? (
-          <span
-            className={`text-[10px] px-[8px] py-[2px] rounded-full font-semibold ${
-              isFollowUp
-                ? "bg-indigo-100 text-indigo-600"
-                : item.type === "initial"
-                  ? "bg-slate-100 text-slate-600"
-                  : "bg-gray-100 text-gray-600"
-            }`}
-          >
-            {isFollowUp
-              ? "Follow-up"
-              : item.type === "initial"
-                ? "Original"
-                : "Sent"}
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="label-caps">
+          <span className={isIncoming ? "text-ok" : "text-ink"}>
+            {isIncoming ? "Reply" : "You"}
           </span>
-        ) : (
-          <span className="text-[10px] px-[8px] py-[2px] rounded-full font-semibold bg-green-100 text-green-600">
-            Reply
-          </span>
-        )}
+          {!isIncoming && ` · ${messageKind(item)}`}
+        </p>
+        <span className="shrink-0 font-mono text-[11px] text-ink-3">
+          {new Date(item.sentAt || item.timestamp).toLocaleString()}
+        </span>
       </div>
 
-      {/* SUBJECT */}
-      {item.subject && (
-        <p className="text-[12px] font-semibold text-slate-800 mb-[6px]">
-          {item.subject}
-        </p>
+      {isIncoming && item.from && (
+        <p className="mt-1 truncate font-mono text-[11.5px] text-ink-3">{item.from}</p>
       )}
 
-      {/* BODY */}
-      <div className="text-[13px] text-slate-700 leading-[1.6]">
-        <div
-          className={`prose prose-sm max-w-none text-[13px] leading-[1.7]
-  [&_p]:mb-[14px]
-  [&_ul]:mb-[14px]
-  [&_ol]:mb-[14px]
-  [&_li]:mb-[6px]
-  [&_strong]:font-semibold
-  [&_a]:text-indigo-500
-  [&_a]:underline
-  ${!expandedBody ? "max-h-[80px] overflow-hidden" : ""}
-`}
-          dangerouslySetInnerHTML={{
-            __html: cleanHtml(item.htmlBody || item.message || ""),
-          }}
-        />
+      {item.subject && (
+        <p className="mt-2 text-[13.5px] font-semibold text-ink">{item.subject}</p>
+      )}
 
-        {(item.htmlBody || "").length > 200 && (
-          <button
-            onClick={() => setExpandedBody(!expandedBody)}
-            className="mt-[4px] text-[11px] text-indigo-500 font-semibold"
-          >
-            {expandedBody ? "Show less" : "Read more"}
-          </button>
-        )}
-      </div>
+      <div
+        className={`mt-1.5 ${BODY_CLASSES} ${expandedBody ? "" : "max-h-20 overflow-hidden"}`}
+        dangerouslySetInnerHTML={{
+          __html: cleanHtml(item.htmlBody || item.message || ""),
+        }}
+      />
 
-      {/* ATTACHMENTS */}
-      {item.attachmentsMeta?.length > 0 && (
-        <div className="mt-[10px]">
+      {(item.htmlBody || "").length > 200 && (
+        <button
+          onClick={() => setExpandedBody(!expandedBody)}
+          className="mt-1 text-[12px] font-medium text-ink underline decoration-line-strong underline-offset-2 hover:decoration-ink"
+        >
+          {expandedBody ? "Show less" : "Show full message"}
+        </button>
+      )}
+
+      {attachmentCount > 0 && (
+        <div className="mt-3">
           <button
             onClick={() => setExpandedAttachments(!expandedAttachments)}
-            className="flex items-center gap-[6px] text-[11.5px] text-slate-500 font-medium mb-[6px]  transition"
+            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-2 hover:text-ink"
           >
             <FiPaperclip size={12} />
-
-            <span>
-              {item.attachmentsMeta.length} attachment
-              {item.attachmentsMeta.length > 1 ? "s" : ""}
-            </span>
-
-            <span className="text-slate-300">•</span>
-
-            <div className="flex items-center justify-center gap-[6px] px-[8px] py-[2px] rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
-              <span>
-                {expandedAttachments ? "Hide files" : "Click to view"}
-              </span>
-
-              {expandedAttachments ? (
-                <FiChevronUp size={12} />
-              ) : (
-                <FiChevronDown size={12} />
-              )}
-            </div>
+            {attachmentCount} attachment{attachmentCount > 1 ? "s" : ""}
+            {expandedAttachments ? <FiChevronUp size={12} /> : <FiChevronDown size={12} />}
           </button>
 
           {expandedAttachments && (
-            <div className="flex flex-col gap-[6px]">
+            <div className="mt-2 flex flex-col gap-1.5">
               {item.attachmentsMeta.map((file, i) => (
                 <div
                   key={i}
-                  className="flex items-center justify-between border border-slate-200 rounded-[8px] px-[10px] py-[6px]"
+                  className="flex items-center justify-between gap-3 rounded-md border border-line bg-paper px-2.5 py-1.5"
                 >
-                  <p className="text-[11px] text-slate-700 truncate">
-                    {file.filename}
+                  <p className="flex min-w-0 items-center gap-2 text-[12px] text-ink-2">
+                    <FiFile size={12} className="shrink-0 text-ink-3" />
+                    <span className="truncate">{file.filename}</span>
                   </p>
-
                   {file.url ? (
                     <a
                       href={file.url}
                       target="_blank"
                       rel="noreferrer"
                       onClick={handleAttachmentClick}
-                      className="p-[5px] rounded-md text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 transition"
                       title="Download attachment"
                       aria-label={`Download ${file.filename}`}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
                     >
                       <FiDownload size={13} />
                     </a>
                   ) : (
                     gmailUrl && (
-                      <a
-                        href={gmailUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-[4px] shrink-0 px-[6px] py-[3px] rounded-md text-[11px] font-semibold text-indigo-500 hover:bg-indigo-50 transition"
-                      >
-                        <FiExternalLink size={12} />
+                      <Button size="sm" variant="ghost" icon={FiExternalLink} href={gmailUrl}>
                         Open in Gmail
-                      </a>
+                      </Button>
                     )
                   )}
                 </div>
@@ -330,15 +225,12 @@ const ThreadItem = ({ item, gmailUrl }) => {
         </div>
       )}
 
-      {/* STATS */}
       {!isIncoming && (
-        <div className="flex gap-[10px] text-[10.5px] text-slate-400 mt-[8px] pt-[6px] border-t border-slate-100">
-          <span>Opens: {item.opensCount || 0}</span>
-          <span>•</span>
-          <span>Clicks: {item.clicksCount || 0}</span>
-        </div>
+        <p className="mt-3 border-t border-line pt-2 font-mono text-[11px] text-ink-3">
+          {item.opensCount || 0} opens · {item.clicksCount || 0} clicks
+        </p>
       )}
-    </div>
+    </article>
   );
 };
 
@@ -365,20 +257,16 @@ const EmailDetailModal = ({
   const [showDraftPicker, setShowDraftPicker] = useState(false);
   const [draftId, setDraftId] = useState(null);
   const fileRef = useRef(null);
-  const { accounts } = useContext(userContext);
+  const { accounts, demoMode } = useContext(userContext);
   const [generatingAiReply, setGeneratingAiReply] = useState(false);
-  const { demoMode } = useContext(userContext);
 
   const editor = useEditor({
     extensions: [StarterKit],
     content: "",
-    // Keeps the character count and Send button in step with typing
     shouldRerenderOnTransaction: true,
-
     editorProps: {
       attributes: {
-        class:
-          "w-full px-[13px] py-[10px] text-[13px] min-h-[140px] outline-none leading-[1.5] [&_p]:mb-[14px] [&_ul]:mb-[14px] [&_ol]:mb-[14px] [&_li]:mb-[6px] [&_strong]:font-semibold [&_a]:text-indigo-500 [&_a]:underline",
+        class: `min-h-36 w-full px-3 py-2.5 outline-none ${BODY_CLASSES} text-ink`,
       },
     },
   });
@@ -396,7 +284,6 @@ const EmailDetailModal = ({
   };
 
   if (!viewMail) return null;
-  const hue = (viewMail.name.charCodeAt(0) * 17) % 360;
 
   const threadItems = (viewMail.messages || [])
     .map((m) => ({
@@ -465,7 +352,6 @@ const EmailDetailModal = ({
       formData.append("cc", JSON.stringify([]));
       formData.append("bcc", JSON.stringify([]));
 
-      // formData.append("threadId", viewMail.threadId);
       formData.append("messageId", initialMessage?.id);
 
       if (draftId) formData.append("draftId", draftId);
@@ -507,7 +393,6 @@ const EmailDetailModal = ({
     }
   };
 
-  // Threads opened from the sent list may not carry a follow-up ID, so look it up.
   const findFollowUpId = async () => {
     if (viewMail.followUpId) return viewMail.followUpId;
     const result = await getFollowUpsApi(
@@ -563,7 +448,6 @@ const EmailDetailModal = ({
         setSubject(result.data.subject);
       }
 
-      // Set body returned by AI
       editor?.commands.setContent(result.data.reply);
 
       toast.success("AI follow-up generated!");
@@ -576,501 +460,306 @@ const EmailDetailModal = ({
     }
   };
 
+  const busy = sending || generatingAiReply;
+  const canSend = subject.trim() && editor?.getText().trim() && !busy;
+  const closeCompose = () => {
+    if (forceCompose) return setViewMail(null);
+    setMode("thread");
+    setSubject("");
+    setAttachments([]);
+  };
+
   return (
     <>
-    <div
-      onClick={() => setViewMail(null)}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-[16px]"
-    >
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[640px] bg-white rounded-[20px] overflow-hidden shadow-[0_32px_80px_rgba(15,23,42,0.18)] border border-slate-100 animate-[modalIn_0.22s_cubic-bezier(0.34,1.56,0.64,1)] flex flex-col max-h-[90vh]"
+        onClick={() => setViewMail(null)}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4"
       >
-        {/* ── HEADER ── */}
-        <div className="flex items-center justify-between px-[22px] py-[16px] bg-gradient-to-r from-indigo-500 to-indigo-400 border-b border-indigo-400 flex-shrink-0">
-          <div className="flex items-center gap-[12px] flex-1 min-w-0">
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => e.stopPropagation()}
+          className="animate-rise flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[0_24px_64px_rgb(23_23_26/0.18)]"
+        >
+          <header className="flex shrink-0 items-center gap-3 border-b border-line px-5 py-4">
             {mode === "compose" && (
-              <button
-                onClick={() => {
-                  if (forceCompose) return setViewMail(null); // close instead
-                  setMode("thread");
-                  setSubject("");
-                  setAttachments([]);
-                }}
-                className="flex items-center justify-center w-[28px] h-[28px] rounded-md bg-white/20 border border-white/30 text-white hover:bg-white/30 flex-shrink-0"
-              >
-                <FiArrowLeft size={14} />
-              </button>
-            )}
-            <div className="min-w-0 flex-1">
-              <h3 className="text-[15px] font-extrabold text-white truncate">
-                {mode === "thread"
-                  ? "Email Thread"
-                  : `Follow-up to ${viewMail.name}`}
-              </h3>
-              <p className="text-[12px] text-white/70 truncate">
-                {viewMail.email}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => setViewMail(null)}
-            className="flex items-center justify-center w-[30px] h-[30px] rounded-md bg-white/20 border border-white/30 text-white hover:bg-white/30 flex-shrink-0"
-          >
-            <FiX size={14} />
-          </button>
-        </div>
-
-        {/* ── USER STRIP ── */}
-        <div className="flex items-center gap-[13px] px-[22px] py-[14px] border-b border-slate-100 bg-slate-50 flex-shrink-0">
-          <div
-            className="w-[38px] h-[38px] rounded-full flex items-center justify-center text-[14px] font-extrabold border shrink-0"
-            style={{
-              background: `hsl(${hue},55%,88%)`,
-              color: `hsl(${hue},45%,35%)`,
-              borderColor: `hsl(${hue},40%,78%)`,
-            }}
-          >
-            {viewMail.name[0]}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-bold text-slate-900 truncate">
-              {viewMail.name}
-            </p>
-            <p className="text-[11.5px] text-slate-400 truncate">
-              {viewMail.email}
-            </p>
-          </div>
-          <span
-            className={`px-[11px] py-[4px] rounded-full text-[11.5px] font-bold flex-shrink-0 ${
-              statusColors[viewMail.status] || "bg-slate-100 text-slate-700"
-            }`}
-          >
-            {viewMail.status}
-          </span>
-        </div>
-
-        {/* ── THREAD VIEW ── */}
-        {mode === "thread" && (
-          <div className="flex-1 overflow-y-auto px-[22px] py-[16px] space-y-[12px]">
-            {threadItems.length > 0 ? (
-              threadItems.map((item, idx) => (
-                <ThreadItem
-                  key={idx}
-                  item={item}
-                  gmailUrl={item.gmailUrl || getThreadGmailUrl(viewMail)}
-                />
-              ))
-            ) : (
-              <div className="text-center py-[32px] text-slate-400">
-                <p className="text-[13px]">No thread items</p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ── COMPOSE VIEW ── */}
-        {mode === "compose" && (
-          <div className="flex-1 overflow-y-auto px-[22px] py-[16px] space-y-[14px]">
-            {showDraftPicker && (
-              <DraftPicker
-                setSubject={setSubject}
-                setShowDraftPicker={setShowDraftPicker}
-                addFiles={addDraftFiles}
-                setDraftId={setDraftId}
-                editor={editor}
+              <Button
+                variant="ghost"
+                size="icon"
+                icon={FiArrowLeft}
+                onClick={closeCompose}
+                aria-label="Back to thread"
               />
             )}
-
-            {/* Original context */}
-            <div className="flex items-center gap-[8px] px-[12px] py-[8px] bg-amber-50 border border-amber-200 rounded-[10px] text-[11.5px] text-amber-800">
-              <span className="font-semibold">Re:</span>
-              <span className="truncate">{viewMail.subject}</span>
+            <Avatar name={viewMail.name} />
+            <div className="min-w-0 flex-1">
+              <p className="label-caps">
+                {mode === "thread" ? "Thread" : "New follow-up"}
+              </p>
+              <h3 className="truncate text-[15px] font-semibold text-ink">{viewMail.name}</h3>
+              <p className="truncate font-mono text-[11.5px] text-ink-3">{viewMail.email}</p>
             </div>
+            {viewMail.status && <Badge status={viewMail.status} />}
+            <Button
+              variant="ghost"
+              size="icon"
+              icon={FiX}
+              onClick={() => setViewMail(null)}
+              aria-label="Close"
+            />
+          </header>
 
-            {/* Subject */}
-            <div className="flex flex-col gap-[5px]">
-              <div className="flex items-center justify-between">
-                <label className="flex items-center gap-[5px] text-[11px] font-bold text-slate-400 uppercase tracking-[0.05em]">
-                  <FiType size={11} /> Subject
-                </label>
-                <VariablePicker
-                  compact
-                  onInsert={insertIntoSubject}
-                  disabled={sending || generatingAiReply}
+          {mode === "thread" && (
+            <div className="flex-1 space-y-3 overflow-y-auto bg-paper px-5 py-4">
+              {threadItems.length > 0 ? (
+                threadItems.map((item, idx) => (
+                  <ThreadItem
+                    key={item.id || idx}
+                    item={item}
+                    gmailUrl={item.gmailUrl || getThreadGmailUrl(viewMail)}
+                  />
+                ))
+              ) : (
+                <EmptyState
+                  icon={FiFileText}
+                  title="No messages"
+                  description="This thread has no messages to show yet."
                 />
+              )}
+            </div>
+          )}
+
+          {mode === "compose" && (
+            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+              {showDraftPicker && (
+                <DraftPicker
+                  setSubject={setSubject}
+                  setShowDraftPicker={setShowDraftPicker}
+                  addFiles={addDraftFiles}
+                  setDraftId={setDraftId}
+                  editor={editor}
+                />
+              )}
+
+              <div className="rounded-md border border-line bg-paper px-3 py-2">
+                <p className="label-caps">Following up on</p>
+                <p className="truncate text-[13px] text-ink-2">{viewMail.subject}</p>
               </div>
-              <div className="relative">
-                <input
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label htmlFor="followup-subject" className="text-[12.5px] font-medium text-ink-2">
+                    Subject
+                  </label>
+                  <VariablePicker compact onInsert={insertIntoSubject} disabled={busy} />
+                </div>
+                <Input
+                  id="followup-subject"
                   ref={subjectRef}
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  disabled={sending || generatingAiReply}
-                  placeholder={
-                    generatingAiReply
-                      ? "AI is generating subject..."
-                      : "Follow-up subject…"
-                  }
-                  className={`w-full border rounded-[10px] px-[13px] py-[10px] text-[13px] outline-none transition
-    ${
-      generatingAiReply
-        ? "border-violet-200 bg-violet-50 text-violet-400 animate-pulse"
-        : "border-slate-200 text-slate-700 focus:border-indigo-500"
-    }
-    disabled:opacity-70`}
+                  disabled={busy}
+                  placeholder={generatingAiReply ? "Writing a subject…" : "Follow-up subject"}
                 />
-
-                {/* {generatingAiReply && (
-                  <div className="absolute right-[12px] top-1/2 -translate-y-1/2 flex items-center gap-[5px] text-violet-500 text-[11px] font-medium">
-                    <FiCpu size={12} className="animate-pulse" />
-                    Writing...
-                  </div>
-                )} */}
               </div>
-            </div>
 
-            {/* Message */}
-            <div className="flex flex-col gap-[5px]">
-              <label className="flex items-center gap-[5px] text-[11px] font-bold text-slate-400 uppercase tracking-[0.05em]">
-                <FiAlignLeft size={11} /> Message
-              </label>
-
-              <div className="border border-slate-200 rounded-[10px] overflow-hidden">
-                {/* Toolbar */}
-                <div className="flex gap-1 p-2 bg-slate-50 border-b border-slate-200">
-                  <button
-                    onClick={() => editor?.chain().focus().toggleBold().run()}
-                    className="px-2 py-1 bg-white rounded hover:bg-indigo-50"
-                  >
-                    B
-                  </button>
-
-                  <button
-                    onClick={() => editor?.chain().focus().toggleItalic().run()}
-                    className="px-2 py-1 bg-white rounded hover:bg-indigo-50"
-                  >
-                    I
-                  </button>
-                  <div className="ml-auto">
-                    <VariablePicker
-                      onInsert={(key) =>
-                        editor?.chain().focus().insertContent(placeholderFor(key)).run()
-                      }
-                      disabled={sending || generatingAiReply}
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="text-[12.5px] font-medium text-ink-2">Message</span>
+                  <span className="font-mono text-[11px] text-ink-3">
+                    {editor?.getText().length || 0} chars
+                  </span>
+                </div>
+                <div className="overflow-hidden rounded-md border border-line focus-within:border-ink">
+                  <div className="flex items-center gap-0.5 border-b border-line bg-paper px-1.5 py-1">
+                    <ToolbarButton
+                      icon={FiBold}
+                      label="Bold"
+                      active={editor?.isActive("bold")}
+                      onClick={() => editor?.chain().focus().toggleBold().run()}
                     />
+                    <ToolbarButton
+                      icon={FiItalic}
+                      label="Italic"
+                      active={editor?.isActive("italic")}
+                      onClick={() => editor?.chain().focus().toggleItalic().run()}
+                    />
+                    <div className="ml-auto">
+                      <VariablePicker
+                        onInsert={(key) =>
+                          editor?.chain().focus().insertContent(placeholderFor(key)).run()
+                        }
+                        disabled={busy}
+                      />
+                    </div>
+                  </div>
+                  <div className="relative">
+                    <EditorContent editor={editor} />
+                    {generatingAiReply && (
+                      <div className="absolute inset-0 flex items-center justify-center gap-2 bg-surface/85 text-[13px] text-ink-2">
+                        <FiLoader size={14} className="animate-spin" />
+                        Writing a follow-up from this thread…
+                      </div>
+                    )}
                   </div>
                 </div>
+              </div>
 
-                {/* Editor */}
-                <div className="relative">
-                  <EditorContent editor={editor} />
-
-                  {generatingAiReply && (
-                    <div className="absolute inset-0 bg-white/70 backdrop-blur-[1px] flex items-center justify-center rounded-[10px]">
-                      <div className="flex flex-col items-center gap-[14px]">
-                        {/* AI Orb */}
-                        <div className="relative w-[52px] h-[52px]">
-                          <div className="absolute inset-0 rounded-full bg-violet-200 animate-ping opacity-30"></div>
-
-                          <div className="absolute inset-[8px] rounded-full bg-violet-500 flex items-center justify-center shadow-[0_0_20px_rgba(139,92,246,0.5)]">
-                            <FiCpu
-                              size={18}
-                              className="text-white animate-pulse"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Typing lines */}
-                        {/* <div className="flex flex-col gap-[8px] w-[220px]">
-                          <div className="h-[10px] rounded-full bg-gradient-to-r from-violet-100 via-violet-300 to-violet-100 animate-pulse"></div>
-
-                          <div className="h-[10px] w-[85%] rounded-full bg-gradient-to-r from-violet-100 via-violet-300 to-violet-100 animate-pulse"></div>
-
-                          <div className="h-[10px] w-[70%] rounded-full bg-gradient-to-r from-violet-100 via-violet-300 to-violet-100 animate-pulse"></div>
-                        </div> */}
-
-                        <p className="text-[12px] text-violet-600 font-medium">
-                          AI is drafting your email...
-                        </p>
-                      </div>
-                    </div>
+              <div>
+                <div className="mb-1.5 flex items-center gap-2">
+                  <span className="text-[12.5px] font-medium text-ink-2">Attachments</span>
+                  {attachments.length > 0 && (
+                    <span className="font-mono text-[11px] text-ink-3">{attachments.length}</span>
                   )}
                 </div>
-              </div>
 
-              {/* Char count */}
-              <p className="text-right text-[11px] text-slate-300">
-                {editor?.getText().length || 0} chars
-              </p>
-            </div>
-
-            {/* Attachments */}
-            <div className="flex flex-col gap-[8px]">
-              <label className="flex items-center gap-[5px] text-[11px] font-bold text-slate-400 uppercase tracking-[0.05em]">
-                <FiPaperclip size={11} /> Attachments
-                {attachments.length > 0 && (
-                  <span className="ml-[6px] px-[6px] py-[1px] rounded-full bg-indigo-50 text-indigo-500 text-[10px]">
-                    {attachments.length}
-                  </span>
-                )}
-              </label>
-
-              {/* Drop zone */}
-              <div
-                onClick={() => !sending && fileRef.current?.click()}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragActive(true);
-                }}
-                onDragLeave={() => setDragActive(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragActive(false);
-                  validateAndAddFiles(e.dataTransfer.files);
-                }}
-                className={`border-2 border-dashed rounded-[10px] py-[10px] text-center transition cursor-pointer ${
-                  dragActive
-                    ? "border-indigo-400 bg-indigo-50"
-                    : sending
-                      ? "border-slate-200 bg-slate-50 opacity-50 cursor-not-allowed"
-                      : "border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300"
-                }`}
-              >
-                <p className="text-[12px] text-slate-400">
-                  {dragActive
-                    ? "Drop files here"
-                    : "Click or drag to attach files"}
-                </p>
-                <p className="text-[10.5px] text-slate-300 mt-[2px]">
-                  PDF, DOC, XLS, PNG, ZIP… up to 25MB
-                </p>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  multiple
-                  disabled={sending || generatingAiReply}
-                  className="hidden"
-                  onChange={(e) => validateAndAddFiles(e.target.files)}
-                />
-              </div>
-
-              {/* Error */}
-              {attachmentError && (
-                <p className="text-[11px] text-red-500 bg-red-50 border border-red-200 rounded-[8px] px-[10px] py-[6px]">
-                  {attachmentError}
-                </p>
-              )}
-
-              {/* File list */}
-              {attachments.length > 0 && (
-                <div className="flex flex-col gap-[6px]">
-                  {attachments.map((file, i) => (
-                    <div
-                      key={i}
-                      className={`flex items-center justify-between border rounded-[9px] px-[10px] py-[7px] ${
-                        file.type === "stored"
-                          ? "bg-indigo-50 border-indigo-200"
-                          : "bg-slate-50 border-slate-200"
-                      }`}
-                    >
-                      <div className="flex items-center gap-[8px] min-w-0">
-                        <FiFile
-                          size={13}
-                          className={getFileIconColor(file.name)}
-                        />
-                        <div className="min-w-0">
-                          <p className="text-[12px] font-semibold text-slate-800 truncate">
-                            {file.name}
-                          </p>
-                          <p className="text-[10px] text-slate-400">
-                            {file.type === "stored"
-                              ? "From draft"
-                              : formatFileSize(file.size)}
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() =>
-                          setAttachments((a) => a.filter((_, j) => j !== i))
-                        }
-                        disabled={sending || generatingAiReply}
-                        className="text-slate-400 hover:text-red-500 transition disabled:pointer-events-none p-[4px] rounded hover:bg-red-50 flex-shrink-0"
-                      >
-                        <FiTrash2 size={13} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ── FOOTER ── */}
-        <div className="px-[22px] py-[14px] border-t border-slate-100 bg-slate-50 flex-shrink-0">
-          {mode === "thread" ? (
-            <div className="flex items-center justify-between">
-              <div className="text-[11.5px] text-slate-500">
-                {threadItems.length} message
-                {threadItems.length !== 1 ? "s" : ""} in thread
-              </div>
-              <div className="flex gap-[8px]">
-                <button
-                  onClick={() => setViewMail(null)}
-                  className="px-[16px] py-[8px] rounded-[10px] text-[13px] font-semibold border border-slate-200 text-slate-500 hover:bg-slate-100 transition"
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-disabled={sending}
+                  onClick={() => !sending && fileRef.current?.click()}
+                  onKeyDown={(e) => e.key === "Enter" && !sending && fileRef.current?.click()}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragActive(true);
+                  }}
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragActive(false);
+                    validateAndAddFiles(e.dataTransfer.files);
+                  }}
+                  className={`flex items-center justify-center gap-2 rounded-md border border-dashed px-3 py-3 text-[12.5px] transition-colors ${
+                    dragActive
+                      ? "border-ink bg-paper-2 text-ink"
+                      : sending
+                        ? "cursor-not-allowed border-line bg-paper text-ink-3 opacity-50"
+                        : "border-line-strong bg-paper text-ink-2 hover:border-ink-3"
+                  }`}
                 >
-                  Close
-                </button>
+                  <FiUpload size={14} />
+                  {dragActive ? "Drop files here" : "Click or drag files to attach"}
+                  <span className="text-ink-3">· up to 25 MB</span>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    multiple
+                    disabled={busy}
+                    className="hidden"
+                    onChange={(e) => validateAndAddFiles(e.target.files)}
+                  />
+                </div>
+
+                {attachmentError && (
+                  <p className="mt-2 rounded-md border border-bad/20 bg-bad-tint px-2.5 py-1.5 text-[12px] text-bad">
+                    {attachmentError}
+                  </p>
+                )}
+
+                {attachments.length > 0 && (
+                  <div className="mt-2 flex flex-col gap-1.5">
+                    {attachments.map((file, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center justify-between gap-3 rounded-md border border-line px-2.5 py-1.5"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <FiFile size={13} className="shrink-0 text-ink-3" />
+                          <p className="truncate text-[12.5px] font-medium text-ink">{file.name}</p>
+                          <span className="shrink-0 font-mono text-[11px] text-ink-3">
+                            {file.type === "stored" ? "from draft" : formatFileSize(file.size)}
+                          </span>
+                        </div>
+                        <Button
+                          variant="danger-ghost"
+                          size="icon"
+                          icon={FiTrash2}
+                          aria-label={`Remove ${file.name}`}
+                          disabled={busy}
+                          onClick={() => setAttachments((a) => a.filter((_, j) => j !== i))}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <footer className="flex shrink-0 items-center gap-2 border-t border-line bg-paper px-5 py-3">
+            {mode === "thread" ? (
+              <>
+                <span className="mr-auto font-mono text-[11.5px] text-ink-3">
+                  {threadItems.length} message{threadItems.length !== 1 ? "s" : ""}
+                </span>
+                <Button onClick={() => setViewMail(null)}>Close</Button>
                 {!replyRecorded && (
-                  <button
+                  <Button
+                    variant="primary"
+                    icon={FiSend}
                     onClick={() => {
                       setMode("compose");
                       setSubject(`Re: ${viewMail.subject}`);
                     }}
-                    className="px-[16px] py-[8px] rounded-[10px] text-[13px] font-bold bg-indigo-500 text-white hover:bg-indigo-600 shadow-md transition"
                   >
-                    Send Follow-up →
-                  </button>
+                    Write follow-up
+                  </Button>
                 )}
-              </div>
-            </div>
-          ) : (
-            <div className="flex gap-[8px]">
-              {/* AI Button - Small Secondary */}
-              <button
-                onClick={handleGenerateAiReply}
-                disabled={sending || generatingAiReply}
-                className="flex items-center gap-[5px] px-[10px] py-[6px] rounded-[9px] text-[11.5px] font-semibold border border-violet-200 text-violet-600 bg-violet-50 hover:bg-violet-100 disabled:opacity-50 transition"
-              >
-                <style>{`
-                  @keyframes starry-spin {
-                    0% { transform: rotate(0deg); }
-                    100% { transform: rotate(360deg); }
-                  }
-                  @keyframes twinkle {
-                    0%, 100% { opacity: 0.8; }
-                    50% { opacity: 0.3; }
-                  }
-                  .tiny-star-loader {
-                    position: relative;
-                    width: 12px;
-                    height: 12px;
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                  }
-                  .tiny-star-inner {
-                    position: absolute;
-                    animation: starry-spin 2.5s linear infinite;
-                  }
-                  .tiny-star-dot {
-                    position: absolute;
-                    width: 1.5px;
-                    height: 1.5px;
-                    border-radius: 50%;
-                    background: rgb(124, 58, 202);
-                  }
-                  .tiny-star-dot:nth-child(1) {
-                    top: 0;
-                    left: 50%;
-                    transform: translateX(-50%);
-                    animation: twinkle 1.4s ease-in-out infinite;
-                  }
-                  .tiny-star-dot:nth-child(2) {
-                    bottom: 0;
-                    right: 1px;
-                    animation: twinkle 1.8s ease-in-out infinite 0.2s;
-                    opacity: 0.6;
-                  }
-                  .tiny-star-dot:nth-child(3) {
-                    bottom: 1px;
-                    left: 1px;
-                    animation: twinkle 1.6s ease-in-out infinite 0.4s;
-                    opacity: 0.5;
-                  }
-                `}</style>
-                {generatingAiReply ? (
-                  <>
-                    <div className="tiny-star-loader">
-                      <div className="tiny-star-inner">
-                        <div className="tiny-star-dot"></div>
-                        <div className="tiny-star-dot"></div>
-                        <div className="tiny-star-dot"></div>
-                      </div>
-                    </div>
-                    <span>Generating...</span>
-                  </>
-                ) : (
-                  <>
-                    <FiCpu size={11} />
-                    <span>AI Follow-up</span>
-                  </>
-                )}
-              </button>
-
-              {/* Draft Button */}
-              <button
-                onClick={() => setShowDraftPicker((v) => !v)}
-                disabled={sending || generatingAiReply}
-                className="flex items-center gap-[5px] px-[10px] py-[6px] rounded-[9px] text-[11.5px] font-semibold border border-indigo-200 text-indigo-600 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 transition"
-              >
-                <FiEdit3 size={11} />
-                Draft
-                {showDraftPicker ? (
-                  <FiChevronUp size={10} />
-                ) : (
-                  <FiChevronDown size={10} />
-                )}
-              </button>
-
-              {/* Send Button - Primary */}
-              {sentSuccess ? (
-                <div className="flex items-center gap-[5px] px-[14px] py-[6px] bg-green-100 text-green-700 rounded-[9px] text-[11.5px] font-semibold">
-                  <FiCheck size={11} /> Sent!
-                </div>
-              ) : (
-                <button
-                  onClick={() => handleSend()}
-                  disabled={
-                    !subject.trim() ||
-                    !editor?.getText().trim() ||
-                    sending ||
-                    generatingAiReply
-                  }
-                  className="flex-1 flex items-center justify-center gap-[5px] px-[14px] py-[6px] rounded-[9px] text-[11.5px] font-bold bg-indigo-500 text-white hover:bg-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed shadow-md transition"
+              </>
+            ) : (
+              <>
+                <Button
+                  icon={FiZap}
+                  loading={generatingAiReply}
+                  disabled={sending}
+                  onClick={handleGenerateAiReply}
                 >
-                  {sending ? (
-                    <>
-                      <FiRefreshCw size={11} className="animate-spin" />
-                      Sending…
-                    </>
+                  {generatingAiReply ? "Writing" : "Write with AI"}
+                </Button>
+                <Button
+                  icon={FiFileText}
+                  disabled={busy}
+                  onClick={() => setShowDraftPicker((v) => !v)}
+                >
+                  Use a draft
+                  {showDraftPicker ? <FiChevronUp size={13} /> : <FiChevronDown size={13} />}
+                </Button>
+                <div className="ml-auto">
+                  {sentSuccess ? (
+                    <span className="inline-flex h-9 items-center gap-1.5 rounded-md bg-ok-tint px-3 text-[13px] font-medium text-ok">
+                      <FiCheck size={14} /> Sent
+                    </span>
                   ) : (
-                    <>
-                      <FiSend size={11} />
-                      Send Follow-up
-                      {attachments.length > 0 && (
-                        <span className="ml-[2px] px-[5px] py-[1px] bg-indigo-400 text-white text-[9px] rounded-full">
-                          {attachments.length}
+                    <Button
+                      variant="primary"
+                      icon={FiSend}
+                      loading={sending}
+                      disabled={!canSend}
+                      onClick={() => handleSend()}
+                    >
+                      {sending ? "Sending" : "Send follow-up"}
+                      {!sending && attachments.length > 0 && (
+                        <span className="font-mono text-[11px] text-white/70">
+                          +{attachments.length}
                         </span>
                       )}
-                    </>
+                    </Button>
                   )}
-                </button>
-              )}
-            </div>
-          )}
+                </div>
+              </>
+            )}
+          </footer>
         </div>
       </div>
-    </div>
-    {showReplyCheck && (
-      <ReplyCheckDialog
-        gmailUrl={getThreadGmailUrl(viewMail)}
-        marking={markingReplied}
-        onReplied={handleTheyReplied}
-        onSend={() => handleSend({ replyChecked: true })}
-        onClose={() => setShowReplyCheck(false)}
-      />
-    )}
+      {showReplyCheck && (
+        <ReplyCheckDialog
+          gmailUrl={getThreadGmailUrl(viewMail)}
+          marking={markingReplied}
+          onReplied={handleTheyReplied}
+          onSend={() => handleSend({ replyChecked: true })}
+          onClose={() => setShowReplyCheck(false)}
+        />
+      )}
     </>
   );
 };

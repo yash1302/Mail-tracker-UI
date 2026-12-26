@@ -1,17 +1,17 @@
 import {
-  FiEdit3,
+  FiFileText,
   FiChevronUp,
   FiChevronDown,
   FiAlignLeft,
   FiType,
   FiSend,
-  FiRefreshCw,
   FiUsers,
-  FiCheck,
   FiLink2,
   FiClock,
   FiX,
   FiAlertTriangle,
+  FiBold,
+  FiItalic,
 } from "react-icons/fi";
 
 import DraftPicker from "./DraftPicker.jsx";
@@ -37,6 +37,8 @@ import PersonalizationPanel from "../../personalize/PersonalizationPanel.jsx";
 import VariablePicker from "../../personalize/VariablePicker.jsx";
 import MissingValuesDialog from "../../personalize/MissingValuesDialog.jsx";
 import ConfirmDialog from "../../common/ConfirmDialog.jsx";
+import Button from "../../common/Button.jsx";
+import { Input, Label } from "../../common/Field.jsx";
 import {
   LARGE_SEND_THRESHOLD,
   placeholderFor,
@@ -414,8 +416,7 @@ const EmailFormCard = ({
     },
     editorProps: {
       attributes: {
-        class:
-          "w-full border border-slate-200 rounded-[10px] px-[13px] py-[10px] text-[13px] min-h-[150px] outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-200",
+        class: "w-full px-3 py-2.5 text-[13.5px] leading-relaxed text-ink min-h-44 outline-none",
       },
     },
   });
@@ -424,38 +425,27 @@ const EmailFormCard = ({
     return isEmail(email);
   };
 
-  return (
-    <div className="bg-white rounded-2xl border border-slate-100 overflow-y-scroll h-full shadow-sm">
-      {/* Header */}
-      <div className="px-[22px] py-[16px] border-b border-slate-100 flex items-center justify-between">
-        <div className="flex items-center gap-[10px]">
-          <div className="w-8 h-8 rounded-[9px] bg-indigo-50 text-indigo-500 flex items-center justify-center">
-            <FiEdit3 size={15} />
-          </div>
-          <div>
-            <h2 className="text-[14px] font-bold text-slate-900">New Email</h2>
-            <p className="text-[11.5px] text-slate-400">Single or mass send</p>
-          </div>
-        </div>
+  const toolButton =
+    "flex h-7 w-7 items-center justify-center rounded text-ink-2 hover:bg-paper-2 hover:text-ink disabled:opacity-40";
 
-        <button
+  return (
+    <div className="flex h-full flex-col overflow-y-auto rounded-lg border border-line bg-surface">
+      <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line px-5">
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-[14px] font-semibold text-ink">New email</h2>
+          <span className="text-[12.5px] text-ink-3">Single or mass send</span>
+        </div>
+        <Button
+          size="sm"
+          icon={FiFileText}
           onClick={() => setShowDraftPicker((v) => !v)}
           disabled={sending}
-          className={`hover:cursor-pointer flex items-center gap-[6px] px-[12px] py-[6px] rounded-[9px] text-[12px] font-semibold border transition disabled:opacity-50 disabled:cursor-not-allowed
-          ${
-            showDraftPicker
-              ? "bg-indigo-500 border-indigo-500 text-white"
-              : "bg-indigo-50 border-indigo-200 text-indigo-500"
-          }`}
+          aria-expanded={showDraftPicker}
+          className={showDraftPicker ? "border-ink" : ""}
         >
-          <FiEdit3 size={12} />
-          Use Draft
-          {showDraftPicker ? (
-            <FiChevronUp size={11} />
-          ) : (
-            <FiChevronDown size={11} />
-          )}
-        </button>
+          Use draft
+          {showDraftPicker ? <FiChevronUp size={13} /> : <FiChevronDown size={13} />}
+        </Button>
       </div>
 
       {showDraftPicker && (
@@ -468,31 +458,33 @@ const EmailFormCard = ({
         />
       )}
 
-      <div className="px-[22px] py-[20px] flex flex-col gap-[14px]">
-        <RecipientInput
-          label="To"
-          disabled={sending}
-          recipients={recipients}
-          setRecipients={setRecipients} // 🔥 ADD THIS
-          removeRecipient={removeRecipient}
-          recipientInput={recipientInput}
-          setRecipientInput={setRecipientInput}
-          handleRecipientKey={handleRecipientKey}
-          addRecipient={addRecipient}
-        />
-
-        <button
-          onClick={() => setShowCCBcc(!showCCBcc)}
-          disabled={sending}
-          className="flex items-center gap-[6px] text-[12px] font-semibold text-indigo-500 hover:text-indigo-600 transition py-[4px] disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <FiLink2 size={12} />
-          {showCCBcc ? "Hide" : "Add"} CC/BCC
-          {showCCBcc ? <FiChevronUp size={11} /> : <FiChevronDown size={11} />}
-        </button>
+      <div className="flex flex-col gap-5 px-5 py-5">
+        <div className="flex flex-col gap-2">
+          <RecipientInput
+            label="To"
+            disabled={sending}
+            recipients={recipients}
+            setRecipients={setRecipients}
+            removeRecipient={removeRecipient}
+            recipientInput={recipientInput}
+            setRecipientInput={setRecipientInput}
+            handleRecipientKey={handleRecipientKey}
+            addRecipient={addRecipient}
+          />
+          <button
+            type="button"
+            onClick={() => setShowCCBcc(!showCCBcc)}
+            disabled={sending}
+            aria-expanded={showCCBcc}
+            className="flex w-fit items-center gap-1.5 text-[12.5px] font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline disabled:opacity-50"
+          >
+            {showCCBcc ? "Hide" : "Add"} CC / BCC
+            {showCCBcc ? <FiChevronUp size={13} /> : <FiChevronDown size={13} />}
+          </button>
+        </div>
 
         {showCCBcc && (
-          <div className="flex flex-col gap-[12px] pt-[4px] pb-[8px] border-l-2 border-indigo-200 pl-[14px]">
+          <div className="flex flex-col gap-4 border-l-2 border-line pl-4">
             <RecipientInput
               label="CC"
               variant="secondary"
@@ -520,10 +512,9 @@ const EmailFormCard = ({
           </div>
         )}
 
-        {/* Subject */}
-        <div className="flex flex-col gap-[5px]">
+        <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
-            <label className="flex items-center gap-[5px] text-[11px] font-bold text-slate-400 uppercase tracking-[0.05em]">
+            <label htmlFor="compose-subject" className="label-caps flex items-center gap-1.5">
               <FiType size={11} />
               Subject
             </label>
@@ -534,35 +525,40 @@ const EmailFormCard = ({
               disabled={sending}
             />
           </div>
-          <input
+          <Input
+            id="compose-subject"
             ref={subjectRef}
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="e.g. Quick question about your product"
+            placeholder="e.g. Application for the frontend engineer role"
             disabled={sending}
-            className="w-full border border-slate-200 rounded-[10px] px-[13px] py-[10px] text-[13px] text-slate-700 bg-white outline-none transition focus:border-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-50"
           />
         </div>
 
-        {/* Message */}
-        <div className="flex flex-col gap-[5px]">
-          <label className="flex items-center gap-[5px] text-[11px] font-bold text-slate-400 uppercase tracking-[0.05em]">
+        <div className="flex flex-col gap-1.5">
+          <span className="label-caps flex items-center gap-1.5">
             <FiAlignLeft size={11} />
             Message
-          </label>
-          <div className="border border-slate-200 rounded-[10px] overflow-hidden">
-            <div className="flex gap-1 p-2 bg-slate-50 border-b border-slate-200">
+          </span>
+          <div className="overflow-hidden rounded-md border border-line transition-colors focus-within:border-ink">
+            <div className="flex items-center gap-0.5 border-b border-line bg-paper p-1">
               <button
+                type="button"
+                aria-label="Bold"
                 onClick={() => editor?.chain().focus().toggleBold().run()}
-                className="px-2 py-1 bg-white rounded hover:bg-indigo-50"
+                disabled={sending}
+                className={toolButton}
               >
-                B
+                <FiBold size={13} />
               </button>
               <button
+                type="button"
+                aria-label="Italic"
                 onClick={() => editor?.chain().focus().toggleItalic().run()}
-                className="px-2 py-1 bg-white rounded hover:bg-indigo-50"
+                disabled={sending}
+                className={toolButton}
               >
-                I
+                <FiItalic size={13} />
               </button>
               <div className="ml-auto">
                 <VariablePicker
@@ -574,18 +570,19 @@ const EmailFormCard = ({
             </div>
             <EditorContent editor={editor} />
           </div>
-          {!containsLinks && editorContent.trim() && (
-            <div className="flex items-start gap-[6px] text-[11px] text-amber-600 bg-amber-50 border border-amber-200 rounded-[8px] px-[10px] py-[8px]">
-              <FiLink2 size={12} className="mt-[2px]" />
-              <span>
-                Click tracking works only when your email contains links. Add at
-                least one link to track recipient clicks.
-              </span>
-            </div>
-          )}
-          <p className="text-right text-[11px] text-slate-300">
-            {editorContent.length} chars
-          </p>
+          <div className="flex items-start justify-between gap-4">
+            {!containsLinks && editorContent.trim() ? (
+              <p className="flex items-start gap-1.5 text-[12px] leading-relaxed text-warn">
+                <FiLink2 size={12} className="mt-0.5 shrink-0" />
+                Click tracking only works when your email has a link. Add one to see who clicks.
+              </p>
+            ) : (
+              <span />
+            )}
+            <span className="shrink-0 font-mono text-[11px] text-ink-3">
+              {editorContent.length} chars
+            </span>
+          </div>
         </div>
 
         <AttachmentUpload
@@ -609,96 +606,73 @@ const EmailFormCard = ({
         />
 
         {allTo.length > LARGE_SEND_THRESHOLD && (
-          <div className="flex items-start gap-[6px] text-[11.5px] text-amber-700 bg-amber-50 border border-amber-200 rounded-[8px] px-[10px] py-[8px]">
-            <FiAlertTriangle size={12} className="mt-[2px] shrink-0" />
-            <span>
-              You're sending to {allTo.length} people. Gmail allows about 500
-              emails a day on personal accounts and 2,000 on Workspace.
-            </span>
-          </div>
+          <p className="flex items-start gap-2 rounded-md border border-warn/25 bg-warn-tint px-3 py-2.5 text-[12.5px] leading-relaxed text-warn">
+            <FiAlertTriangle size={13} className="mt-0.5 shrink-0" />
+            You&apos;re sending to {allTo.length} people. Gmail allows about 500 emails a day on
+            personal accounts and 2,000 on Workspace.
+          </p>
         )}
 
         {showSchedule && (
-          <div className="flex flex-wrap items-end gap-[10px] bg-indigo-50/60 border border-indigo-100 rounded-[10px] px-[12px] py-[10px]">
-            <div className="flex flex-col gap-[5px] flex-1 min-w-[200px]">
-              <label className="flex items-center gap-[5px] text-[11px] font-bold text-slate-400 uppercase tracking-[0.05em]">
-                <FiClock size={11} />
-                Send at ({userTimezone()})
-              </label>
-              <input
+          <div className="animate-rise flex flex-wrap items-end gap-3 rounded-md border border-line bg-paper p-3">
+            <div className="min-w-52 flex-1">
+              <Label htmlFor="compose-schedule" hint={userTimezone()}>
+                <span className="inline-flex items-center gap-1.5">
+                  <FiClock size={12} /> Send at
+                </span>
+              </Label>
+              <Input
+                id="compose-schedule"
                 type="datetime-local"
                 value={scheduleAt}
                 min={toLocalInputValue(new Date())}
                 onChange={(e) => setScheduleAt(e.target.value)}
                 disabled={sending}
-                className="w-full border border-slate-200 rounded-[10px] px-[12px] py-[8px] text-[13px] text-slate-700 bg-white outline-none focus:border-indigo-500 disabled:opacity-50"
               />
             </div>
-            <button
+            <Button
+              variant="primary"
+              icon={FiClock}
               onClick={handleSchedule}
-              disabled={!canSend || !scheduleAt || sending}
-              className="flex items-center gap-[7px] px-[14px] py-[8px] rounded-[10px] text-[13px] font-semibold bg-indigo-500 text-white hover:bg-indigo-600 cursor-pointer transition disabled:opacity-45 disabled:cursor-not-allowed"
+              loading={sending}
+              disabled={!canSend || !scheduleAt}
             >
-              {sending ? (
-                <FiRefreshCw size={13} className="animate-spin" />
-              ) : (
-                <FiClock size={13} />
-              )}
-              Schedule Send
-            </button>
+              Schedule send
+            </Button>
           </div>
         )}
+      </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between pt-[2px]">
-          <span className="text-[12px] text-slate-400">
-            {allTo.length > 1 && (
-              <span className="flex items-center gap-[5px] text-indigo-500 font-semibold">
-                <FiUsers size={13} />
-                Sending to {allTo.length} people
-              </span>
-            )}
-          </span>
+      <div className="mt-auto flex shrink-0 items-center justify-between gap-3 border-t border-line bg-paper px-5 py-3">
+        <span className="flex items-center gap-1.5 text-[12.5px] text-ink-2">
+          {allTo.length > 1 && (
+            <>
+              <FiUsers size={13} className="text-ink-3" />
+              Sending to <span className="font-mono">{allTo.length}</span> people
+            </>
+          )}
+        </span>
 
-          <div className="flex items-center gap-[8px]">
-          <button
+        <div className="flex items-center gap-2">
+          <Button
+            icon={showSchedule ? FiX : FiClock}
             onClick={() => setShowSchedule((v) => !v)}
             disabled={sending}
-            className={`flex items-center gap-[7px] px-[14px] py-[8px] rounded-[10px] text-[13px] font-semibold border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-              showSchedule
-                ? "bg-indigo-50 border-indigo-200 text-indigo-500"
-                : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-            }`}
           >
-            {showSchedule ? <FiX size={13} /> : <FiClock size={13} />}
-            {showSchedule ? "Cancel Schedule" : "Schedule"}
-          </button>
-
-          <button
+            {showSchedule ? "Cancel schedule" : "Schedule"}
+          </Button>
+          <Button
+            variant="primary"
+            icon={FiSend}
             onClick={handleSend}
-            disabled={!canSend || sending}
-            className={`flex items-center gap-[7px] px-[16px] py-[8px] rounded-[10px] text-[13px] font-semibold transition
-              ${
-                canSend && !sending
-                  ? "bg-indigo-500 text-white hover:bg-indigo-600 cursor-pointer"
-                  : "bg-indigo-500 text-white opacity-45 cursor-not-allowed"
-              }`}
+            loading={sending}
+            disabled={!canSend}
           >
-            {sending ? (
-              <>
-                <FiRefreshCw size={13} className="animate-spin" />
-                Sending…
-              </>
-            ) : (
-              <>
-                <FiSend size={13} />
-                {allTo.length > 1 ? `Send to ${allTo.length}` : "Send Email"}
-              </>
-            )}
-          </button>
-          </div>
+            {sending ? "Sending…" : allTo.length > 1 ? `Send to ${allTo.length}` : "Send email"}
+          </Button>
         </div>
       </div>
+
       {missingPrompt && (
         <MissingValuesDialog
           missing={missingPrompt.missing}

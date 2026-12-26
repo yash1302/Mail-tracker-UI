@@ -7,40 +7,16 @@ import RequireGmail from "../utils/RequireGmail.jsx";
 
 const MainLayout = () => {
   const { accounts } = useContext(userContext);
-  const location = useLocation();
-  const hasGmailAccount = accounts && accounts.length > 0;
+  const { pathname } = useLocation();
+  const needsGmail = !accounts?.length && pathname !== "/settings";
 
-  const allowedWithoutGmail = ["/settings"];
-  const isAllowedRoute = allowedWithoutGmail.some(
-    (route) => location.pathname === route,
-  );
-
-  if (!hasGmailAccount && !isAllowedRoute) {
-    return (
-      <div className="flex bg-slate-50 overflow-hidden">
-        <Sidebar />
-
-        <div className="flex flex-col flex-1 overflow-hidden">
-          <Navbar />
-
-          <main className="flex-1 overflow-y-auto px-6 py-5">
-            <RequireGmail />
-          </main>
-        </div>
-      </div>
-    );
-  }
-
-  // Otherwise show normal layout with Outlet (includes Settings)
   return (
-    <div className="flex h-screen bg-slate-50 overflow-hidden">
+    <div className="flex h-screen overflow-hidden bg-paper">
       <Sidebar />
-
-      <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Navbar />
-
-        <main className="flex-1 overflow-y-auto px-6 py-5">
-          <Outlet />
+        <main className="flex-1 overflow-y-auto px-7 py-6">
+          {needsGmail ? <RequireGmail /> : <Outlet />}
         </main>
       </div>
     </div>

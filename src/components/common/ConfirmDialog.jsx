@@ -1,5 +1,5 @@
-import { FiRefreshCw } from "react-icons/fi";
-import Modal from "./Modal.jsx";
+import Modal, { ModalFooter } from "./Modal.jsx";
+import Button from "./Button.jsx";
 
 const ConfirmDialog = ({
   title,
@@ -12,29 +12,22 @@ const ConfirmDialog = ({
   onClose,
 }) => (
   <Modal onClose={() => !loading && onClose()} width="420px">
-    <div className="px-[22px] py-[20px]">
-      <h3 className="text-[15px] font-bold text-slate-900 mb-[6px]">{title}</h3>
-      <div className="text-[13px] text-slate-500">{message}</div>
+    <div className="px-5 py-5">
+      <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
+      <div className="mt-1.5 text-[13px] leading-relaxed text-ink-2">{message}</div>
     </div>
-    <div className="flex justify-end gap-[8px] px-[22px] py-[14px] border-t border-slate-100 bg-slate-50">
-      <button
-        onClick={onClose}
-        disabled={loading}
-        className="px-[16px] py-[8px] text-[13px] font-medium border border-slate-200 rounded-[10px] text-slate-600 hover:bg-white cursor-pointer disabled:opacity-50"
-      >
+    <ModalFooter>
+      <Button onClick={onClose} disabled={loading}>
         {cancelLabel}
-      </button>
-      <button
+      </Button>
+      <Button
+        variant={danger ? "danger" : "primary"}
         onClick={onConfirm}
-        disabled={loading}
-        className={`flex items-center gap-[6px] px-[16px] py-[8px] text-[13px] font-semibold rounded-[10px] text-white cursor-pointer disabled:opacity-60 ${
-          danger ? "bg-red-500 hover:bg-red-600" : "bg-indigo-500 hover:bg-indigo-600"
-        }`}
+        loading={loading}
       >
-        {loading && <FiRefreshCw size={13} className="animate-spin" />}
         {confirmLabel}
-      </button>
-    </div>
+      </Button>
+    </ModalFooter>
   </Modal>
 );
 

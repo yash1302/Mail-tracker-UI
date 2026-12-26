@@ -1,4 +1,6 @@
-import { FiX, FiDownload } from "react-icons/fi";
+import { FiDownload, FiFile, FiX } from "react-icons/fi";
+import Button from "../common/Button.jsx";
+import EmptyState from "../common/EmptyState.jsx";
 
 const AttachmentPreviewModal = ({ file, onClose }) => {
   if (!file) return null;
@@ -13,71 +15,64 @@ const AttachmentPreviewModal = ({ file, onClose }) => {
   };
 
   const renderPreview = () => {
-    // Images
     if (type.startsWith("image/")) {
       return (
-        <div className="flex items-center justify-center h-full bg-slate-100">
-          <img
-            src={file.url}
-            alt={name}
-            className="max-w-full max-h-full object-contain"
-          />
+        <div className="flex h-full items-center justify-center bg-paper p-4">
+          <img src={file.url} alt={name} className="max-h-full max-w-full object-contain" />
         </div>
       );
     }
 
-    // PDFs
     if (type === "application/pdf" || name.toLowerCase().endsWith(".pdf")) {
-      return (
-        <iframe
-          src={file.url}
-          title={name}
-          className="w-full h-full border-0"
-        />
-      );
+      return <iframe src={file.url} title={name} className="h-full w-full border-0" />;
     }
 
     return (
-      <div className="h-full flex flex-col items-center justify-center gap-3">
-        <p className="text-slate-500">
-          Preview is not available for this file.
-        </p>
-
-        <button
-          onClick={download}
-          className="px-4 py-2 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600"
-        >
-          Download File
-        </button>
+      <div className="flex h-full items-center justify-center bg-paper">
+        <EmptyState
+          icon={FiFile}
+          title="No preview for this file"
+          description="Download it to open it on your computer."
+          action={
+            <Button variant="primary" icon={FiDownload} onClick={download}>
+              Download
+            </Button>
+          }
+        />
       </div>
     );
   };
 
   return (
     <div
-      className="fixed inset-0 z-[999] bg-black/60 backdrop-blur-sm flex items-center justify-center"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/50 p-6"
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={name}
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-xl w-[90vw] h-[90vh] overflow-hidden shadow-2xl flex flex-col"
+        className="animate-rise flex h-[90vh] w-[90vw] flex-col overflow-hidden rounded-lg border border-line bg-surface"
       >
-        {/* Header */}
-
-        <div className="h-14 border-b px-5 flex items-center justify-between">
-          <h3 className="font-semibold truncate">{name}</h3>
-
-          <div className="flex items-center gap-2">
+        <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
+          <h3 className="truncate font-mono text-[13px] text-ink">{name}</h3>
+          <div className="flex items-center gap-1">
+            {file.url && (
+              <Button size="sm" variant="ghost" icon={FiDownload} onClick={download}>
+                Download
+              </Button>
+            )}
             <button
               onClick={onClose}
-              className="p-2 rounded hover:bg-slate-100"
+              aria-label="Close preview"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
             >
-              <FiX size={20} />
+              <FiX size={16} />
             </button>
           </div>
-        </div>
-
-        <div className="flex-1">{renderPreview()}</div>
+        </header>
+        <div className="min-h-0 flex-1">{renderPreview()}</div>
       </div>
     </div>
   );

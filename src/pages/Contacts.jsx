@@ -4,7 +4,6 @@ import {
   FiChevronRight,
   FiEdit3,
   FiPlus,
-  FiRefreshCw,
   FiSearch,
   FiTrash2,
   FiUpload,
@@ -22,6 +21,12 @@ import useSheetParser from "../hooks/useSheetParser.js";
 import ContactModal from "../components/contacts/ContactModal.jsx";
 import ConfirmDialog from "../components/common/ConfirmDialog.jsx";
 import { SheetSummary } from "../components/personalize/SheetUpload.jsx";
+import Panel from "../components/common/Panel.jsx";
+import Button from "../components/common/Button.jsx";
+import Avatar from "../components/common/Avatar.jsx";
+import Skeleton from "../components/common/Skeleton.jsx";
+import EmptyState from "../components/common/EmptyState.jsx";
+import { Input } from "../components/common/Field.jsx";
 
 const PAGE_SIZE = 20;
 const COLUMNS = ["Email", "Name", "Company", "Custom variables", "Last contacted", ""];
@@ -41,14 +46,20 @@ const toContact = ({ email, variables = {} }) => {
 
 const ShimmerRows = () =>
   Array.from({ length: 6 }).map((_, i) => (
-    <tr key={i} className="border-b border-slate-50 animate-pulse">
+    <tr key={i} className="border-b border-line">
       {COLUMNS.map((_, j) => (
-        <td key={j} className="px-[18px] py-[16px]">
-          <div className="h-[12px] bg-slate-100 rounded w-3/4" />
+        <td key={j} className="px-4 py-3.5">
+          {j < COLUMNS.length - 1 && <Skeleton className="h-3 w-3/4" />}
         </td>
       ))}
     </tr>
   ));
+
+const FullRow = ({ children }) => (
+  <tr>
+    <td colSpan={COLUMNS.length}>{children}</td>
+  </tr>
+);
 
 const Contacts = () => {
   const { demoMode } = useContext(userContext);
@@ -150,89 +161,86 @@ const Contacts = () => {
 
     if (error)
       return (
-        <tr>
-          <td colSpan={COLUMNS.length} className="py-[50px] text-center">
-            <p className="text-[13px] text-red-500 mb-[10px]">{error}</p>
-            <button
-              onClick={fetchContacts}
-              className="text-[12.5px] font-semibold text-indigo-500 hover:text-indigo-600 cursor-pointer"
-            >
-              Try again
-            </button>
-          </td>
-        </tr>
+        <FullRow>
+          <EmptyState
+            icon={FiUsers}
+            title="Couldn't load contacts"
+            description={error}
+            action={<Button onClick={fetchContacts}>Try again</Button>}
+          />
+        </FullRow>
+      );
+
+    if (!contacts.length && query)
+      return (
+        <FullRow>
+          <EmptyState
+            icon={FiSearch}
+            title={`No contacts match “${query}”`}
+            description="Try a different email, name or company."
+            action={<Button onClick={() => setSearch("")}>Clear search</Button>}
+          />
+        </FullRow>
       );
 
     if (!contacts.length)
       return (
-        <tr>
-          <td colSpan={COLUMNS.length} className="py-[50px] text-center">
-            <div className="flex flex-col items-center gap-[8px]">
-              <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-400 flex items-center justify-center">
-                <FiUsers size={18} />
-              </div>
-              <p className="text-[13.5px] font-semibold text-slate-700">
-                {query ? `No contacts match “${query}”` : "No contacts yet"}
-              </p>
-              <p className="text-[12px] text-slate-400">
-                {query
-                  ? "Try a different search."
-                  : "Contacts are saved when you send personalized emails, or you can add and import them here."}
-              </p>
-              {query && (
-                <button
-                  onClick={() => setSearch("")}
-                  className="text-[12.5px] font-semibold text-indigo-500 cursor-pointer"
-                >
-                  Clear search
-                </button>
-              )}
-            </div>
-          </td>
-        </tr>
+        <FullRow>
+          <EmptyState
+            icon={FiUsers}
+            title="No contacts yet"
+            description="Contacts are saved when you send personalized emails. You can also add or import them here."
+          />
+        </FullRow>
       );
 
     return contacts.map((c) => {
       const custom = Object.entries(c.variables || {});
       const name = [c.firstName, c.lastName].filter(Boolean).join(" ");
       return (
-        <tr key={c.id} className="border-b border-slate-50 hover:bg-slate-50/60 transition">
-          <td className="px-[18px] py-[12px] text-[13px] font-semibold text-slate-800">{c.email}</td>
-          <td className="px-[18px] py-[12px] text-[13px] text-slate-600">{name || "—"}</td>
-          <td className="px-[18px] py-[12px] text-[13px] text-slate-600">{c.company || "—"}</td>
-          <td className="px-[18px] py-[12px] max-w-[260px]">
-            <div className="flex flex-wrap gap-[4px]">
-              {custom.length === 0 && <span className="text-[12px] text-slate-300">—</span>}
+        <tr key={c.id} className="border-b border-line transition-colors last:border-b-0 hover:bg-paper">
+          <td className="px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <Avatar name={name || c.email} size="sm" />
+              <span className="truncate font-mono text-[12.5px] text-ink">{c.email}</span>
+            </div>
+          </td>
+          <td className="px-4 py-3 text-ink-2">{name || <span className="text-ink-3">—</span>}</td>
+          <td className="px-4 py-3 text-ink-2">{c.company || <span className="text-ink-3">—</span>}</td>
+          <td className="max-w-[260px] px-4 py-3">
+            <div className="flex flex-wrap gap-1">
+              {custom.length === 0 && <span className="text-ink-3">—</span>}
               {custom.map(([key, value]) => (
                 <span
                   key={key}
                   title={`${key}: ${value}`}
-                  className="text-[11px] bg-indigo-50 border border-indigo-100 text-indigo-600 rounded-[6px] px-[6px] py-[1px] truncate max-w-[200px]"
+                  className="max-w-48 truncate rounded border border-line bg-paper px-1.5 font-mono text-[11px] leading-5 text-ink-2"
                 >
-                  {key}: {value}
+                  <span className="text-ink-3">{key}</span> {value}
                 </span>
               ))}
             </div>
           </td>
-          <td className="px-[18px] py-[12px] text-[12.5px] text-slate-500 whitespace-nowrap">
+          <td className="whitespace-nowrap px-4 py-3 font-mono text-[11.5px] text-ink-3">
             {c.lastContactedAt ? new Date(c.lastContactedAt).toLocaleDateString() : "Never"}
           </td>
-          <td className="px-[18px] py-[12px]">
-            <div className="flex items-center justify-end gap-[4px]">
-              <button
+          <td className="px-4 py-3">
+            <div className="flex items-center justify-end gap-0.5">
+              <Button
+                size="icon"
+                variant="ghost"
+                icon={FiEdit3}
                 onClick={() => setEditing(c)}
                 aria-label={`Edit ${c.email}`}
-                className="p-[7px] rounded-md text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 cursor-pointer"
-              >
-                <FiEdit3 size={14} />
-              </button>
-              <button
+              />
+              <Button
+                size="icon"
+                variant="ghost"
+                icon={FiTrash2}
                 onClick={() => setDeleteTarget(c)}
                 aria-label={`Delete ${c.email}`}
-                className="p-[7px] rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 cursor-pointer"
-              >
-                <FiTrash2 size={14} />
-              </button>
+                className="hover:text-bad!"
+              />
             </div>
           </td>
         </tr>
@@ -241,27 +249,29 @@ const Contacts = () => {
   };
 
   return (
-    <div className="flex flex-col gap-[14px] h-full overflow-hidden">
-      <div className="flex items-center justify-between gap-[12px] flex-wrap">
-        <div>
-          <h1 className="text-[18px] font-bold text-slate-900">Contacts</h1>
-          <p className="text-[12.5px] text-slate-400">
-            Saved values fill in {"{{placeholders}}"} automatically when you email these people.
-          </p>
+    <div className="flex h-full flex-col gap-4 overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative w-72">
+          <FiSearch
+            size={14}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3"
+          />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search email, name or company"
+            aria-label="Search contacts"
+            className="pl-8"
+          />
         </div>
-        <div className="flex items-center gap-[8px]">
-          <button
+        <div className="flex items-center gap-2">
+          <Button
+            icon={FiUpload}
+            loading={parsing || importing}
             onClick={() => fileRef.current?.click()}
-            disabled={parsing || importing}
-            className="flex items-center gap-[6px] px-[12px] py-[7px] rounded-[9px] text-[12.5px] font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
           >
-            {parsing || importing ? (
-              <FiRefreshCw size={13} className="animate-spin" />
-            ) : (
-              <FiUpload size={13} />
-            )}
             Import CSV
-          </button>
+          </Button>
           <input
             ref={fileRef}
             type="file"
@@ -272,42 +282,35 @@ const Contacts = () => {
               e.target.value = "";
             }}
           />
-          <button
+          <Button
+            variant="primary"
+            icon={FiPlus}
             onClick={() => (demoMode ? toast.info("Demo mode — contacts can't be created.") : setEditing("new"))}
-            className="flex items-center gap-[6px] px-[12px] py-[7px] rounded-[9px] text-[12.5px] font-semibold bg-indigo-500 text-white hover:bg-indigo-600 cursor-pointer"
           >
-            <FiPlus size={13} /> New Contact
-          </button>
+            New contact
+          </Button>
         </div>
       </div>
 
       {importSummary && <SheetSummary summary={importSummary} />}
 
-      <div className="bg-white rounded-[14px] border border-slate-100 overflow-hidden flex flex-col flex-1 min-h-0 shadow-sm">
-        <div className="px-[18px] py-[12px] border-b border-slate-100 flex items-center justify-between gap-[12px]">
-          <div className="flex items-center gap-[8px] border border-slate-200 rounded-[9px] px-[10px] py-[6px] w-[280px]">
-            <FiSearch size={13} className="text-slate-400" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search email, name or company"
-              className="flex-1 outline-none text-[12.5px] text-slate-700 bg-transparent"
-            />
-          </div>
-          <span className="text-[12px] text-slate-400">
-            {total} contact{total === 1 ? "" : "s"}
+      <Panel
+        title="All contacts"
+        meta={`${total}`}
+        action={
+          <span className="text-[12px] text-ink-3">
+            Saved values fill in {"{{placeholders}}"} when you email them.
           </span>
-        </div>
-
+        }
+        className="flex-1"
+        bodyClassName="flex flex-col"
+      >
         <div className="flex-1 overflow-y-auto">
-          <table className="w-full border-collapse">
-            <thead className="sticky top-0 bg-[#fafafa]">
-              <tr className="border-b border-slate-100">
+          <table className="w-full border-collapse text-[13px]">
+            <thead className="sticky top-0 z-[1] bg-surface">
+              <tr className="border-b border-line">
                 {COLUMNS.map((h) => (
-                  <th
-                    key={h}
-                    className="text-left px-[18px] py-[10px] text-[10.5px] font-bold text-slate-400 uppercase tracking-[0.05em]"
-                  >
+                  <th key={h} className="label-caps px-4 py-2.5 text-left font-medium">
                     {h}
                   </th>
                 ))}
@@ -318,27 +321,27 @@ const Contacts = () => {
         </div>
 
         {pageCount > 1 && (
-          <div className="flex items-center justify-end gap-[8px] px-[18px] py-[10px] border-t border-slate-100 text-[12px] text-slate-500">
-            <button
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line px-4 py-2.5">
+            <Button
+              size="icon"
+              icon={FiChevronLeft}
               onClick={() => setPage(page - 1)}
               disabled={page <= 1 || isLoading}
               aria-label="Previous page"
-              className="p-[5px] rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer disabled:opacity-40"
-            >
-              <FiChevronLeft size={13} />
-            </button>
-            Page {page} of {pageCount}
-            <button
+            />
+            <span className="font-mono text-[12px] text-ink-2">
+              {page} / {pageCount}
+            </span>
+            <Button
+              size="icon"
+              icon={FiChevronRight}
               onClick={() => setPage(page + 1)}
               disabled={page >= pageCount || isLoading}
               aria-label="Next page"
-              className="p-[5px] rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer disabled:opacity-40"
-            >
-              <FiChevronRight size={13} />
-            </button>
+            />
           </div>
         )}
-      </div>
+      </Panel>
 
       {editing && (
         <ContactModal
