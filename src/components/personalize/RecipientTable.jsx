@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FiChevronLeft, FiChevronRight, FiPlus, FiTrash2, FiX } from "react-icons/fi";
 import isEmail from "validator/lib/isEmail";
 import { toast } from "react-toastify";
 import { matchKey } from "../../utils/personalization.js";
 import Button from "../common/Button.jsx";
-import EmailText from "../common/EmailText.jsx";
 import { Input } from "../common/Field.jsx";
 
 const PAGE_SIZE = 25;
@@ -12,6 +11,20 @@ const PAGE_SIZE = 25;
 // column names stay close to the rows being filled in.
 const PHONE_PAGE_SIZE = 10;
 const PHONE = "(max-width: 767.98px)";
+
+// Phones: the pinned Email column has room for about 16 characters, and the rows
+// often share one long domain, so the part before the @ gets its own line and
+// the domain sits under it. Each line cuts at its end with nothing after the
+// "…", so no gap shows. Desktop shows the full address.
+const PinnedEmail = ({ email }) => {
+  const at = email.lastIndexOf("@");
+  return (
+    <span className="flex w-30 flex-col leading-snug md:hidden">
+      <span className="truncate">{at > 0 ? email.slice(0, at) : email}</span>
+      {at > 0 && <span className="truncate text-[11px] text-ink-3">{email.slice(at)}</span>}
+    </span>
+  );
+};
 
 const RecipientTable = ({
   targets,
@@ -31,6 +44,18 @@ const RecipientTable = ({
   const [newEmail, setNewEmail] = useState("");
   const [isPhone] = useState(() => window.matchMedia(PHONE).matches);
   const pageSize = isPhone ? PHONE_PAGE_SIZE : PAGE_SIZE;
+  const tableRef = useRef(null);
+
+  // Phones: the pager sits under the rows and the page (not the table) scrolls,
+  // so a new page brings its first row back into view instead of leaving the
+  // finger at the bottom of it.
+  const goToPage = (next) => {
+    setPage(next);
+    const el = tableRef.current;
+    if (!isPhone || !el || el.getBoundingClientRect().top >= 80) return; // 80: under the sticky header
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  };
 
   const pageCount = Math.max(1, Math.ceil(targets.length / pageSize));
   const currentPage = Math.min(page, pageCount - 1);
@@ -54,7 +79,7 @@ const RecipientTable = ({
     "h-10 md:h-8 w-full rounded border px-2 text-[12.5px] outline-none transition-colors focus:border-ink";
 
   return (
-    <div className="overflow-hidden border-y border-line max-md:-mx-3.5 md:rounded-md md:border">
+    <div ref={tableRef} className="overflow-hidden border-y border-line max-md:-mx-3.5 md:rounded-md md:border">
       {/* Below md: no inner vertical scroll (the page scrolls); the table scrolls
           sideways with the Email column pinned to the left edge. */}
       <div className="overflow-x-auto overscroll-x-contain md:max-h-90 md:overflow-auto md:overscroll-auto">
@@ -97,9 +122,7 @@ const RecipientTable = ({
               return (
                 <tr key={email} className="border-b border-line last:border-b-0">
                   <td className="sticky left-0 z-[1] bg-paper px-2.5 py-1.5 md:px-3 font-mono text-[12px] text-ink shadow-[inset_-1px_0_0_var(--color-line)] md:static md:max-w-60 md:truncate md:bg-transparent md:shadow-none">
-                    <span className="flex w-30 md:hidden">
-                      <EmailText email={email} />
-                    </span>
+                    <PinnedEmail email={email} />
                     <span className="max-md:hidden">{email}</span>
                   </td>
                   {columns.map((key) => {
@@ -186,7 +209,7 @@ const RecipientTable = ({
               size="icon"
               variant="ghost"
               icon={FiChevronLeft}
-              onClick={() => setPage(currentPage - 1)}
+              onClick={() => goToPage(currentPage - 1)}
               disabled={currentPage === 0}
               aria-label="Previous page"
               className="h-7 w-7 max-md:h-11 max-md:w-11"
@@ -196,7 +219,7 @@ const RecipientTable = ({
               size="icon"
               variant="ghost"
               icon={FiChevronRight}
-              onClick={() => setPage(currentPage + 1)}
+              onClick={() => goToPage(currentPage + 1)}
               disabled={currentPage >= pageCount - 1}
               aria-label="Next page"
               className="h-7 w-7 max-md:h-11 max-md:w-11"

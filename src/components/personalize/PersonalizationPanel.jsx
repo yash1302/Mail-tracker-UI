@@ -25,6 +25,7 @@ import {
   matchKey,
   toCamelKey,
 } from "../../utils/personalization.js";
+import { useDevDataState } from "../../dev/useDevDataState.js";
 
 const PHONE = "(max-width: 767.98px)";
 
@@ -56,6 +57,8 @@ const PersonalizationPanel = ({
   const [sheetSummary, setSheetSummary] = useState(null);
   const [pendingImport, setPendingImport] = useState(null);
   const [previewPayload, setPreviewPayload] = useState(null);
+  // Dev-only: a ?data= fixture lets the preview open in demo mode (rendered locally).
+  const devData = useDevDataState();
 
   const removableColumns = p.columns.filter(
     (k) => !p.templateKeys.map(matchKey).includes(matchKey(k)),
@@ -100,7 +103,7 @@ const PersonalizationPanel = ({
   };
 
   const openPreview = () => {
-    if (demoMode) {
+    if (demoMode && !devData) {
       toast.info("Demo mode: preview is not available.");
       return;
     }
