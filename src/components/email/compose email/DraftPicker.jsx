@@ -3,13 +3,20 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { getDraftsApi } from "../../../utils/api.utils.js";
 import { userContext } from "../../../context/userContext.js";
 import { DROPDOWN_DEMO_DRAFTS } from "../../../data/demoData.js";
+import { useDevDataState } from "../../../dev/useDevDataState.js";
+import { COMPOSE_FIXTURES } from "../../../dev/composeFixtures.js";
 
 const DraftPicker = ({ setSubject, setShowDraftPicker, addFiles, setDraftId, editor }) => {
   const [drafts, setDrafts] = useState([]);
   const { accounts, demoMode } = useContext(userContext);
+  const devData = useDevDataState();
 
   const fetchDrafts = useCallback(async () => {
     try {
+      if (import.meta.env.DEV && devData) {
+        setDrafts(COMPOSE_FIXTURES[devData].drafts);
+        return;
+      }
       if (demoMode) {
         setDrafts(DROPDOWN_DEMO_DRAFTS);
         return;
@@ -32,7 +39,7 @@ const DraftPicker = ({ setSubject, setShowDraftPicker, addFiles, setDraftId, edi
     } catch (err) {
       console.error("Fetch drafts error:", err);
     }
-  }, [accounts, demoMode]);
+  }, [accounts, demoMode, devData]);
 
   useEffect(() => {
     const init = async () => {

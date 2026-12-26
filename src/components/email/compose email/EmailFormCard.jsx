@@ -38,6 +38,7 @@ import VariablePicker from "../../personalize/VariablePicker.jsx";
 import MissingValuesDialog from "../../personalize/MissingValuesDialog.jsx";
 import ConfirmDialog from "../../common/ConfirmDialog.jsx";
 import Button from "../../common/Button.jsx";
+import Menu from "../../common/Menu.jsx";
 import { Input, Label } from "../../common/Field.jsx";
 import {
   LARGE_SEND_THRESHOLD,
@@ -45,6 +46,10 @@ import {
   summarizeSendResult,
 } from "../../../utils/personalization.js";
 import { LIMITS } from "../../../utils/limits.js";
+import { parseEmailList } from "../../../utils/emailList.js";
+import DevDataToggle from "../../../dev/DevDataToggle.jsx";
+import { useDevDataState } from "../../../dev/useDevDataState.js";
+import { COMPOSE_FIXTURES } from "../../../dev/composeFixtures.js";
 
 const EmailFormCard = ({
   setSubject,
@@ -74,6 +79,7 @@ const EmailFormCard = ({
 
   const [missingPrompt, setMissingPrompt] = useState(null);
   const subjectRef = useRef(null);
+  const cardRef = useRef(null);
 
   const { accounts, demoMode } = useContext(userContext);
 
@@ -127,20 +133,31 @@ const EmailFormCard = ({
     setRecipientInput("");
   };
 
-  const handleRecipientKey = (e) => {
+  // Adds every valid address in `text` (a pasted list works too) and leaves
+  // the unreadable parts in the box. Untouched when nothing valid was found.
+  const commitEmails = (text, add, setInput, notify = false) => {
+    const parts = parseEmailList(text);
+    const valid = parts.filter((p) => isEmail(p));
+    const invalid = parts.filter((p) => !isEmail(p));
+    if (notify && invalid.length) {
+      toast.warning(`Not a valid email: ${invalid.join(", ")}`);
+    }
+    if (!valid.length) return;
+    valid.forEach(add);
+    setInput(invalid.join(", "));
+  };
+
+  const keyHandler = (input, add, setInput) => (e) => {
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
-
-      if (isValidEmail(recipientInput)) {
-        addRecipient(recipientInput);
-      }
+      commitEmails(input, add, setInput, e.key === "Enter");
     }
-    if (e.key === "Tab") {
-      if (isValidEmail(recipientInput)) {
-        addRecipient(recipientInput);
-      }
-    }
+    if (e.key === "Tab") commitEmails(input, add, setInput);
   };
+
+  const handleRecipientKey = keyHandler(recipientInput, addRecipient, setRecipientInput);
+  const commitRecipients = (text, notify) =>
+    commitEmails(text, addRecipient, setRecipientInput, notify);
 
   const removeRecipient = (r) =>
     setRecipients((rs) => rs.filter((x) => x !== r));
@@ -183,40 +200,16 @@ const EmailFormCard = ({
     setBCCRecipientInput("");
   };
 
-  const handleCCRecipientKey = (e) => {
-    if (e.key === "Enter" || e.key === ",") {
-      e.preventDefault();
-
-      if (isValidEmail(ccRecipientInput)) {
-        addCCRecipient(ccRecipientInput);
-      }
-    }
-
-    if (e.key === "Tab") {
-      if (isValidEmail(ccRecipientInput)) {
-        addCCRecipient(ccRecipientInput);
-      }
-    }
-  };
+  const handleCCRecipientKey = keyHandler(ccRecipientInput, addCCRecipient, setCCRecipientInput);
+  const commitCCRecipients = (text, notify) =>
+    commitEmails(text, addCCRecipient, setCCRecipientInput, notify);
 
   const removeCCRecipient = (r) =>
     setCCRecipients((rs) => rs.filter((x) => x !== r));
 
-  const handleBCCRecipientKey = (e) => {
-    if (e.key === "Enter" || e.key === ",") {
-      e.preventDefault();
-
-      if (isValidEmail(bccRecipientInput)) {
-        addBCCRecipient(bccRecipientInput);
-      }
-    }
-
-    if (e.key === "Tab") {
-      if (isValidEmail(bccRecipientInput)) {
-        addBCCRecipient(bccRecipientInput);
-      }
-    }
-  };
+  const handleBCCRecipientKey = keyHandler(bccRecipientInput, addBCCRecipient, setBCCRecipientInput);
+  const commitBCCRecipients = (text, notify) =>
+    commitEmails(text, addBCCRecipient, setBCCRecipientInput, notify);
 
   const removeBCCRecipient = (r) =>
     setBCCRecipients((rs) => rs.filter((x) => x !== r));
@@ -255,12 +248,9 @@ const EmailFormCard = ({
     editor?.commands.clearContent();
   };
 
-  const getTargets = () => [
-    ...new Set([
-      ...recipients,
-      ...(recipientInput.trim() ? [recipientInput.trim()] : []),
-    ]),
-  ];
+  const pendingRecipient = isEmail(recipientInput.trim()) ? [recipientInput.trim()] : [];
+
+  const getTargets = () => [...new Set([...recipients, ...pendingRecipient])];
 
   const buildFormData = (targets) => {
     const formData = new FormData();
@@ -390,7 +380,7 @@ const EmailFormCard = ({
   useEffect(() => {
     setAllTo([
       ...recipients,
-      ...(recipientInput.trim() ? [recipientInput.trim()] : []),
+      ...(isEmail(recipientInput.trim()) ? [recipientInput.trim()] : []),
     ]);
   }, [recipients, recipientInput, setAllTo]);
 
@@ -422,31 +412,93 @@ const EmailFormCard = ({
     },
   });
 
-  const isValidEmail = (email) => {
-    return isEmail(email);
-  };
+  // Dev-only: /break-ui fixtures fill the form through its own state.
+  const devData = useDevDataState();
+  useEffect(() => {
+    if (!import.meta.env.DEV || !editor) return;
+    const f = devData ? COMPOSE_FIXTURES[devData] : COMPOSE_FIXTURES.empty;
+    setRecipients(f.recipients);
+    setRecipientInput(f.recipientInput);
+    setCCRecipients(f.cc);
+    setBCCRecipients(f.bcc);
+    setShowCCBcc(f.cc.length + f.bcc.length > 0);
+    setSubject(f.subject);
+    setBody(f.body);
+    setEditorContent(f.body);
+    editor.commands.setContent(f.body);
+    setContainsLinks(hasLinks(f.body));
+    setAttachments(f.attachments);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [devData, editor]);
+
+  const plainText = editor ? editor.getText() : "";
 
   const toolButton =
     "flex h-7 w-7 items-center justify-center rounded text-ink-2 hover:bg-paper-2 hover:text-ink disabled:opacity-40";
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto rounded-lg border border-line bg-surface">
-      <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line px-5">
+    // scroll-pt-16: on phones a field focused by Tab never lands under the sticky header.
+    <div ref={cardRef} className="flex h-full scroll-pt-16 flex-col overflow-y-auto rounded-lg border border-line bg-surface md:scroll-pt-0">
+      {/* On phones the header sticks and holds Send, so it's always in reach; the
+          footer below is desktop only. */}
+      <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-5 md:static">
         <div className="flex items-baseline gap-2">
           <h2 className="text-[14px] font-semibold text-ink">New email</h2>
-          <span className="text-[12.5px] text-ink-3">Single or mass send</span>
+          <span className="hidden text-[12.5px] text-ink-3 sm:inline">Single or mass send</span>
         </div>
-        <Button
-          size="sm"
-          icon={FiFileText}
-          onClick={() => setShowDraftPicker((v) => !v)}
-          disabled={sending}
-          aria-expanded={showDraftPicker}
-          className={showDraftPicker ? "border-ink" : ""}
-        >
-          Use draft
-          {showDraftPicker ? <FiChevronUp size={13} /> : <FiChevronDown size={13} />}
-        </Button>
+        <div className="hidden md:flex">
+          <Button
+            size="sm"
+            icon={FiFileText}
+            onClick={() => setShowDraftPicker((v) => !v)}
+            disabled={sending}
+            aria-expanded={showDraftPicker}
+            className={showDraftPicker ? "border-ink" : ""}
+          >
+            Use draft
+            {showDraftPicker ? <FiChevronUp size={13} /> : <FiChevronDown size={13} />}
+          </Button>
+        </div>
+        <div className="flex items-center gap-2 md:hidden">
+          <Button
+            size="sm"
+            variant="primary"
+            icon={FiSend}
+            onClick={handleSend}
+            loading={sending}
+            disabled={!canSend}
+          >
+            {sending ? "Sending…" : allTo.length > 1 ? `Send to ${allTo.length.toLocaleString()}` : "Send"}
+          </Button>
+          <Menu
+            label="More compose actions"
+            disabled={sending}
+            items={[
+              // The menu is far from what it opens, so bring that into view.
+              {
+                label: showDraftPicker ? "Hide drafts" : "Use a draft",
+                icon: FiFileText,
+                onSelect: () => {
+                  setShowDraftPicker((v) => !v);
+                  if (!showDraftPicker) cardRef.current?.scrollTo({ top: 0 });
+                },
+              },
+              {
+                label: showSchedule ? "Cancel schedule" : "Schedule send",
+                icon: showSchedule ? FiX : FiClock,
+                onSelect: () => {
+                  setShowSchedule((v) => !v);
+                  if (showSchedule) return;
+                  requestAnimationFrame(() => {
+                    const input = document.getElementById("compose-schedule");
+                    input?.scrollIntoView({ block: "center" });
+                    input?.focus({ preventScroll: true });
+                  });
+                },
+              },
+            ]}
+          />
+        </div>
       </div>
 
       {showDraftPicker && (
@@ -470,7 +522,7 @@ const EmailFormCard = ({
             recipientInput={recipientInput}
             setRecipientInput={setRecipientInput}
             handleRecipientKey={handleRecipientKey}
-            addRecipient={addRecipient}
+            onCommit={commitRecipients}
           />
           <button
             type="button"
@@ -496,7 +548,7 @@ const EmailFormCard = ({
               recipientInput={ccRecipientInput}
               setRecipientInput={setCCRecipientInput}
               handleRecipientKey={handleCCRecipientKey}
-              addRecipient={addCCRecipient}
+              onCommit={commitCCRecipients}
             />
             <RecipientInput
               label="BCC"
@@ -508,7 +560,7 @@ const EmailFormCard = ({
               recipientInput={bccRecipientInput}
               setRecipientInput={setBCCRecipientInput}
               handleRecipientKey={handleBCCRecipientKey}
-              addRecipient={addBCCRecipient}
+              onCommit={commitBCCRecipients}
             />
           </div>
         )}
@@ -532,7 +584,7 @@ const EmailFormCard = ({
             value={subject}
             maxLength={LIMITS.subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="e.g. Application for the frontend engineer role"
+            placeholder="e.g. Frontend engineer"
             disabled={sending}
           />
         </div>
@@ -573,7 +625,7 @@ const EmailFormCard = ({
             <EditorContent editor={editor} />
           </div>
           <div className="flex items-start justify-between gap-4">
-            {!containsLinks && editorContent.trim() ? (
+            {!containsLinks && plainText.trim() ? (
               <p className="flex items-start gap-1.5 text-[12px] leading-relaxed text-warn">
                 <FiLink2 size={12} className="mt-0.5 shrink-0" />
                 Click tracking only works when your email has a link. Add one to see who clicks.
@@ -582,7 +634,7 @@ const EmailFormCard = ({
               <span />
             )}
             <span className="shrink-0 font-mono text-[11px] text-ink-3">
-              {editorContent.length} chars
+              {plainText.length.toLocaleString()} chars
             </span>
           </div>
         </div>
@@ -610,7 +662,7 @@ const EmailFormCard = ({
         {allTo.length > LARGE_SEND_THRESHOLD && (
           <p className="flex items-start gap-2 rounded-md border border-warn/25 bg-warn-tint px-3 py-2.5 text-[12.5px] leading-relaxed text-warn">
             <FiAlertTriangle size={13} className="mt-0.5 shrink-0" />
-            You&apos;re sending to {allTo.length} people. Gmail allows about 500 emails a day on
+            You&apos;re sending to {allTo.length.toLocaleString()} people. Gmail allows about 500 emails a day on
             personal accounts and 2,000 on Workspace.
           </p>
         )}
@@ -645,12 +697,12 @@ const EmailFormCard = ({
         )}
       </div>
 
-      <div className="mt-auto flex shrink-0 items-center justify-between gap-3 border-t border-line bg-paper px-5 py-3">
+      <div className="mt-auto hidden shrink-0 items-center justify-between gap-3 border-t border-line bg-paper px-5 py-3 md:flex">
         <span className="flex items-center gap-1.5 text-[12.5px] text-ink-2">
           {allTo.length > 1 && (
             <>
               <FiUsers size={13} className="text-ink-3" />
-              Sending to <span className="font-mono">{allTo.length}</span> people
+              Sending to <span className="font-mono">{allTo.length.toLocaleString()}</span> people
             </>
           )}
         </span>
@@ -670,7 +722,7 @@ const EmailFormCard = ({
             loading={sending}
             disabled={!canSend}
           >
-            {sending ? "Sending…" : allTo.length > 1 ? `Send to ${allTo.length}` : "Send email"}
+            {sending ? "Sending…" : allTo.length > 1 ? `Send to ${allTo.length.toLocaleString()}` : "Send email"}
           </Button>
         </div>
       </div>
@@ -684,6 +736,8 @@ const EmailFormCard = ({
           onBlank={() => resolveMissing("blank")}
         />
       )}
+
+      {import.meta.env.DEV && <DevDataToggle />}
 
       {blocker.state === "blocked" && (
         <ConfirmDialog
