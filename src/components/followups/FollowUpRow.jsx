@@ -1,15 +1,24 @@
 import { useContext, useState } from "react";
-import { FiSend, FiPause, FiPlay, FiCheck, FiX, FiCornerUpLeft, FiLoader } from "react-icons/fi";
+import { FiSend, FiPause, FiPlay, FiCheck, FiCornerUpLeft } from "react-icons/fi";
 import { toast } from "react-toastify";
 import { markFollowUpRepliedApi, updateFollowUpStatusApi } from "../../utils/api.utils.js";
 import { userContext } from "../../context/userContext.js";
+import {
+  daysSince,
+  formatCount,
+  fullDate,
+  hiringToolFromEmail,
+  recipientEmail,
+  recipientIdentity,
+} from "../../utils/recipient.js";
+import { useSavedCompany } from "../../hooks/useSavedCompany.js";
 import Avatar from "../common/Avatar.jsx";
 import Badge from "../common/Badge.jsx";
 import Button from "../common/Button.jsx";
+import Menu from "../common/Menu.jsx";
 
 const TOASTS = {
-  snooze: "Follow-up stopped.",
-  dismiss: "Follow-up stopped.",
+  snooze: "Stopped following up.",
   complete: "Marked as complete.",
   resume: "Follow-up resumed.",
   replied: "Marked as replied.",
@@ -21,40 +30,46 @@ const ageTone = (days) => {
   return "text-ink";
 };
 
-const IconAction = ({ icon: Icon, label, loading, disabled, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    aria-label={label}
-    title={label}
-    className="flex h-8 w-8 items-center justify-center rounded-md border border-line text-ink-3 transition-colors hover:border-line-strong hover:text-ink disabled:pointer-events-none disabled:opacity-45"
-  >
-    {loading ? <FiLoader size={13} className="animate-spin" /> : <Icon size={13} />}
-  </button>
-);
+const StatusBadge = ({ row }) => {
+  if (row.status === "Stopped") {
+    return (
+      <Badge tone="neutral" className="shrink-0">
+        Stopped · {row.stoppedReason === "REPLIED" ? "replied" : "manual"}
+      </Badge>
+    );
+  }
+  if (row.status === "Completed") return <Badge status="Completed" className="shrink-0" />;
+  return null;
+};
 
-const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi }) => {
+const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi, compact = false }) => {
   const [loadingAction, setLoadingAction] = useState(null);
   const { demoMode } = useContext(userContext);
 
-  const status = row.status;
+  const { status } = row;
   const isActing = loadingAction !== null;
-  const recipient = row.to?.[0] || row.email || "";
+  const email = recipientEmail(row);
+  const savedCompany = useSavedCompany(email, !demoMode && !!hiringToolFromEmail(email));
+  const { title: label, subtitle, via } = recipientIdentity(row, savedCompany);
+  const days = daysSince(row);
+  const opens = Number.isFinite(row.opens) ? row.opens : null;
+  const sentOn = fullDate(row.sentAt);
+  // Stopped because they replied: offering "They replied" again is noise.
+  const repliedAlready = status === "Stopped" && row.stoppedReason === "REPLIED";
 
   const handleAction = async (action) => {
     if (demoMode) {
-      toast.info(`Demo mode — ${action} action is simulated.`);
+      toast.info(`Demo mode — this action is simulated.`);
       return;
     }
-    if (!row.followUpId && !row.id) {
+    const followUpId = row.followUpId || row.id;
+    if (!followUpId) {
       toast.error("Follow-up ID missing.");
       return;
     }
 
     setLoadingAction(action);
     try {
-      const followUpId = row.followUpId || row.id;
       if (action === "replied") await markFollowUpRepliedApi(followUpId);
       else await updateFollowUpStatusApi(followUpId, action);
 
@@ -65,75 +80,29 @@ const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi }) => {
       toast.error(
         action === "replied"
           ? "Failed to mark as replied. Please try again."
-          : `Failed to ${action} follow-up.`,
+          : "That didn't go through. Please try again.",
       );
     } finally {
       setLoadingAction(null);
     }
   };
 
-  const iconAction = (action, icon, label) => (
-    <IconAction
-      icon={icon}
-      label={label}
-      loading={loadingAction === action}
-      disabled={isActing}
-      onClick={() => handleAction(action)}
-    />
+  const age = days !== null && (
+    <span
+      title={sentOn ? `Sent ${sentOn}` : undefined}
+      className={`font-mono tabular-nums ${ageTone(days)}`}
+    >
+      {days}d
+    </span>
   );
 
-  return (
-    <div
-      className={`grid grid-cols-[64px_1fr_auto] items-center gap-4 border-b border-line px-5 py-3.5 transition-colors last:border-b-0 hover:bg-paper ${
-        status === "Completed" ? "opacity-60" : ""
-      }`}
-    >
-      <div className="flex flex-col items-start">
-        <span className={`font-mono text-[20px] font-medium leading-none tabular-nums ${ageTone(row.daysSince)}`}>
-          {row.daysSince}d
-        </span>
-        <span className="mt-1 text-[11px] text-ink-3">since sent</span>
-      </div>
-
-      <div className="flex min-w-0 items-center gap-3">
-        <Avatar name={recipient} />
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="truncate font-mono text-[12.5px] text-ink">{recipient}</p>
-            {status === "Pending" && <Badge status="Pending" />}
-            {status === "Stopped" && (
-              <Badge tone="neutral">
-                Stopped · {row.stoppedReason === "REPLIED" ? "replied" : "manual"}
-              </Badge>
-            )}
-            {status === "Completed" && <Badge status="Completed" />}
-          </div>
-          <p className="mt-0.5 truncate text-[13.5px] font-medium text-ink">{row.subject}</p>
-          <p className="mt-0.5 font-mono text-[11px] text-ink-3">
-            {row.opens ?? 0} open{row.opens !== 1 ? "s" : ""} · first sent {row.sentAt?.split("T")[0]}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex shrink-0 items-center gap-1.5">
-        {status === "Pending" && (
-          <>
-            <Button variant="primary" size="sm" icon={FiSend} disabled={isActing} onClick={() => openCompose(row)}>
-              Follow up
-            </Button>
-            {iconAction("snooze", FiPause, "Pause follow-up")}
-            {iconAction("complete", FiCheck, "Mark complete")}
-            {iconAction("dismiss", FiX, "Dismiss follow-up")}
-          </>
-        )}
-
-        {status === "Stopped" && (
-          <Button size="sm" icon={FiPlay} loading={loadingAction === "resume"} disabled={isActing} onClick={() => handleAction("resume")}>
-            Resume
+  const actions = (
+    <div className="flex shrink-0 items-center gap-1.5">
+      {status === "Pending" && (
+        <>
+          <Button variant="primary" size="sm" icon={FiSend} disabled={isActing} onClick={() => openCompose(row)}>
+            Follow up
           </Button>
-        )}
-
-        {status !== "Completed" && (
           <Button
             size="sm"
             icon={FiCornerUpLeft}
@@ -141,10 +110,101 @@ const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi }) => {
             disabled={isActing}
             onClick={() => handleAction("replied")}
           >
-            Mark as replied
+            They replied
           </Button>
+          <Menu
+            label={`More actions for ${label}`}
+            disabled={isActing}
+            items={[
+              { label: "Stop following up", icon: FiPause, onSelect: () => handleAction("snooze") },
+              { label: "Mark complete", icon: FiCheck, onSelect: () => handleAction("complete") },
+            ]}
+          />
+        </>
+      )}
+
+      {status === "Stopped" && (
+        <>
+          <Button size="sm" icon={FiPlay} loading={loadingAction === "resume"} disabled={isActing} onClick={() => handleAction("resume")}>
+            Resume
+          </Button>
+          {!repliedAlready && (
+            <Button
+              size="sm"
+              icon={FiCornerUpLeft}
+              loading={loadingAction === "replied"}
+              disabled={isActing}
+              onClick={() => handleAction("replied")}
+            >
+              They replied
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  );
+
+  // Only the email truncates; the hiring tool and the open count never do.
+  const meta = (
+    <p className="mt-0.5 flex min-w-0 gap-1 font-mono text-[11px] text-ink-3">
+      <span className="truncate" title={email}>{email}</span>
+      {via && <span className="shrink-0 whitespace-nowrap">· via {via}</span>}
+      {!compact && opens !== null && (
+        <span className="shrink-0 whitespace-nowrap">
+          · {formatCount(opens)} open{opens === 1 ? "" : "s"}
+        </span>
+      )}
+    </p>
+  );
+
+  if (compact) {
+    return (
+      <div className={`border-b border-line px-4 py-3 last:border-b-0 ${status === "Completed" ? "opacity-60" : ""}`}>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="truncate text-[13px] font-medium text-ink" title={label}>{label}</p>
+          <span className="shrink-0 text-[11px]">{age}</span>
+        </div>
+        {subtitle && (
+          <p className="mt-0.5 truncate text-[12.5px] text-ink-2" title={subtitle}>{subtitle}</p>
+        )}
+        {meta}
+        <div className="mt-2.5">{actions}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`grid grid-cols-[64px_minmax(0,1fr)] items-center gap-x-4 @min-[640px]:grid-cols-[64px_minmax(0,1fr)_auto] gap-y-3 border-b border-line px-5 py-3.5 transition-colors last:border-b-0 hover:bg-paper ${
+        status === "Completed" ? "opacity-60" : ""
+      }`}
+    >
+      <div className="flex flex-col items-start">
+        {age && (
+          <>
+            <span className="text-[20px] font-medium leading-none">{age}</span>
+            <span className="mt-1 text-[11px] text-ink-3">since sent</span>
+          </>
         )}
       </div>
+
+      <div className="flex min-w-0 items-center gap-3">
+        <Avatar name={label} />
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <p className="truncate text-[13.5px] font-medium text-ink" title={label}>{label}</p>
+            <StatusBadge row={row} />
+          </div>
+          {subtitle && (
+            <p className="mt-0.5 truncate text-[13px] text-ink-2" title={subtitle}>{subtitle}</p>
+          )}
+          {meta}
+        </div>
+      </div>
+
+      {/* Below 640px of list width the buttons move under the text, so the
+          company and subject never get squeezed out. */}
+      <div className="col-start-2 @min-[640px]:col-start-auto">{actions}</div>
     </div>
   );
 };

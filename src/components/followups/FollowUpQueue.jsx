@@ -9,6 +9,11 @@ import Button from "../common/Button.jsx";
 import Skeleton from "../common/Skeleton.jsx";
 import EmptyState from "../common/EmptyState.jsx";
 import { Input } from "../common/Field.jsx";
+import { formatCount } from "../../utils/recipient.js";
+
+// Rows rendered at once. A queue is worked oldest-first, so nobody needs row
+// 900 on screen, and 1,000 rows made every search keystroke take ~700ms.
+const PAGE_SIZE = 50;
 
 const SkeletonRow = () => (
   <div className="grid grid-cols-[64px_1fr_auto] items-center gap-4 border-b border-line px-5 py-4">
@@ -32,6 +37,7 @@ const FollowUpQueue = ({
 }) => {
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { demoMode } = useContext(userContext);
   const [viewMail, setViewMail] = useState(null);
@@ -105,7 +111,14 @@ const FollowUpQueue = ({
   return (
     <section className="rounded-lg border border-line bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-        <FilterTabs filter={filter} setFilter={setFilter} counts={counts} />
+        <FilterTabs
+          filter={filter}
+          setFilter={(value) => {
+            setFilter(value);
+            setLimit(PAGE_SIZE);
+          }}
+          counts={counts}
+        />
 
         <div className="flex items-center gap-2">
           <div className="relative w-60">
@@ -115,7 +128,10 @@ const FollowUpQueue = ({
             />
             <Input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setLimit(PAGE_SIZE);
+              }}
               placeholder="Search email or subject"
               aria-label="Search follow-ups"
               disabled={isLoadingQueue}
@@ -154,8 +170,8 @@ const FollowUpQueue = ({
       )}
 
       {!isLoadingQueue && visible.length > 0 && (
-        <div className={isRefreshing ? "pointer-events-none opacity-50" : ""}>
-          {visible.map((row, i) => (
+        <div className={`@container ${isRefreshing ? "pointer-events-none opacity-50" : ""}`}>
+          {visible.slice(0, limit).map((row, i) => (
             <FollowUpRow
               key={row.followUpId || row.id || i}
               row={row}
@@ -163,6 +179,16 @@ const FollowUpQueue = ({
               handlegetFollowUpsApi={handlegetFollowUpsApi}
             />
           ))}
+          {visible.length > limit && (
+            <div className="flex items-center justify-center gap-3 px-5 py-3">
+              <Button size="sm" onClick={() => setLimit((n) => n + PAGE_SIZE)}>
+                Show {Math.min(PAGE_SIZE, visible.length - limit)} more
+              </Button>
+              <span className="font-mono text-[11px] text-ink-3">
+                {formatCount(limit)} of {formatCount(visible.length)}
+              </span>
+            </div>
+          )}
         </div>
       )}
 

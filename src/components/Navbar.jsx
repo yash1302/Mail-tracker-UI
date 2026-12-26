@@ -15,7 +15,7 @@ const Navbar = () => {
 
   return (
     <header className="flex h-14 shrink-0 items-center border-b border-line bg-paper px-7">
-      <div className="flex min-w-0 items-baseline gap-3">
+      <div className="mx-auto flex w-full min-w-0 max-w-[1280px] items-baseline gap-3">
         <h1 className="whitespace-nowrap text-[16px] font-semibold tracking-[-0.01em] text-ink">
           {title}
         </h1>
