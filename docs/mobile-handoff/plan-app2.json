@@ -1,0 +1,29 @@
+{
+  "steps": [
+    {"goto": "http://localhost:5179/dashboard", "wait": 3000},
+    {"js": "([...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Skip')?.click(), 'skipped')"},
+    {"js": "document.querySelector('main').scrollTop = 99999; 'ok'"},
+    {"shot": "13-dashboard-bottom-notour"},
+    {"js": "const rows=[...document.querySelectorAll('main tbody tr')]; const r=rows.find(r=>!/Replied/.test(r.textContent)); r?.click(); r ? r.textContent.slice(0,80) : 'none'", "wait": 1200},
+    {"shot": "14-detail-thread2"},
+    {"js": "const b=[...document.querySelectorAll('[role=dialog] button')].find(b=>b.textContent.includes('Write follow-up')); b?.click(); b ? 'clicked' : 'no button'", "wait": 1000},
+    {"js": "const f=document.querySelector('[role=dialog] footer'); f ? f.scrollWidth+' x '+f.clientWidth : 'no footer'"},
+    {"shot": "15-detail-compose2"},
+    {"goto": "http://localhost:5179/send_mail", "wait": 2500},
+    {"js": "document.querySelector('input[aria-label=\"To recipients\"]').focus(); 'focused'"},
+    {"type": "priya.raman@stripe.com"},
+    {"key": "Enter"},
+    {"type": "bartholomew.fitzgerald@northwind-industries-holdings.example.com"},
+    {"key": "Enter"},
+    {"js": "const cb=[...document.querySelectorAll('label')].find(l=>l.textContent.includes('Personalize per recipient'))?.querySelector('input'); cb?.click(); 'toggled'", "wait": 900},
+    {"js": "const i=[...document.querySelectorAll('input')].find(i=>(i.placeholder||'').startsWith('New column')); i.focus(); 'ok'"},
+    {"type": "company"},
+    {"key": "Enter"},
+    {"js": "const i=[...document.querySelectorAll('input')].find(i=>(i.placeholder||'').startsWith('New column')); i.focus(); 'ok'"},
+    {"type": "role"},
+    {"key": "Enter"},
+    {"js": "document.activeElement.blur(); const t=document.querySelector('table'); t.closest('.overflow-auto').scrollWidth+' x '+t.closest('.overflow-auto').clientWidth"},
+    {"js": "document.querySelector('table').scrollIntoView({block:'center'}); 'ok'"},
+    {"shot": "16-personalize-columns"}
+  ]
+}

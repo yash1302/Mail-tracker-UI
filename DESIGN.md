@@ -1,0 +1,41 @@
+# Design rules
+
+Taste the user has corrected or approved, written down so the next session doesn't repeat the mistake. Each rule has its reason; the comment under it holds the date and the source.
+
+## Principle
+
+- **Below `md` (768px), the app is designed like a native phone app; from `md` up, the desktop app stays exactly as it is.** When a screen needs a phone layout, start from how native iOS and Android apps solve the same task (native mail apps for compose: Send in the top bar, other actions in an overflow menu), not from shrinking the desktop layout. The rules below are this principle applied; when none covers a case, follow the principle. For the browser-level details that make a web app feel installed (tap highlight, `100dvh`, input zoom, pull-to-refresh), use the `mobile-native` skill.
+  Why: the user's direction, "design native kind of app for mobile version keep desktop version as it is."
+  <!-- 2026-12-26: user, after choosing the native mail-app layout for the compose form over two other prototypes. -->
+
+## Spacing & layout
+
+- **When adapting UI for phones, the layout at 768px and up must not change.** Write the phone style without a prefix and move the existing desktop value behind `md:` (or `lg:` where the code already switches there): `grid-cols-3` becomes `grid-cols-1 md:grid-cols-3`. Before finishing, compare at 1280px against the original; the boxes must measure the same. The only exception is text the user approves changing (see Copy).
+  Why: the desktop app is finished and is what people use; phone support must not cost it anything.
+  <!-- 2026-12-26: user's hard requirement in docs/mobile-handoff/MOBILE_HANDOFF.md, restated as "Don't change desktop." Made permanent by the agent on the user's instruction to decide. -->
+
+- **Below `md`, a chip or tag list that can grow without limit shows the first 10, then a "+N more" button that reveals the rest.** Desktop shows them all. Never let a field grow to the full length of the list.
+  Why: 1,284 recipient chips made the To field about 40,000px tall and pushed Subject and Message out of reach; the rest of the form must stay reachable.
+  <!-- 2026-12-26: user approved collapsing the recipient chips ("fix these also"). Scope (all chip lists) and why decided by the agent on the user's instruction to decide. Pattern: PHONE_CHIP_LIMIT in src/components/email/compose email/RecipientInput.jsx -->
+
+## Typography
+
+- **Never shorten an email address or a file name with plain `truncate`.** Emails cut the part before the @ and keep the `@domain` visible (the `EmailText` pattern in `src/components/email/compose email/RecipientInput.jsx`). File names keep the extension with `src/components/common/FileName.jsx`.
+  Why: cutting at the end hides the domain (or the extension), which is the part that tells two items apart, and hover tooltips don't exist on touch screens.
+  <!-- 2026-12-26: user approved "cutting in the middle so the domain stays visible, the same way attachment names already work" -->
+
+## Interaction
+
+- **Below `md`, a long form or full-screen dialog keeps its main action in a header that sticks to the top, on the right, with a text label that includes the count when there is one ("Send to 12").** Its other actions (drafts, scheduling, AI) go in a ••• menu (`src/components/common/Menu.jsx`), and the bottom action footer is hidden below `md` (`hidden md:flex`). Never show the main action twice. The header is `sticky top-0 md:static` and the scroll container gets `scroll-pt-16 md:scroll-pt-0`, so desktop is unchanged and a focused field never sits under the header. Reference: the compose form, `src/components/email/compose email/EmailFormCard.jsx`.
+  Why: it is how native mail apps lay out compose (Gmail's open-source Android compose shows only Send in its top bar), which is the user's direction for the phone version (see Principle); the count stays in the label because a bare "Send" to 1,284 people is risky.
+  <!-- 2026-12-26: user asked for "send button at top right by keeping UI same" instead of the agent's recommended sticky bottom footer, then chose "keep Native" over a duplicate icon-only Send ("Added") and a labelled Send without the count ("Moved"). Scope and count decided by the agent on the user's instruction to decide. -->
+
+- **On phones, a button may go icon-only only when its icon can't be mistaken for another action.** A clock for Schedule is fine. A cancel or close action next to the main button keeps a short text label ("Cancel"), never a bare ×. A lightning bolt (`FiZap`) for AI or a file icon (`FiFileText`) for drafts is ambiguous, so it never stands alone: on phones those actions go in the ••• menu with their full labels (see the header rule above). Icon-only buttons always keep an `aria-label` that matches the desktop label.
+  Why: a bare × next to Send reads like "discard email".
+  <!-- 2026-12-26: user approved showing "Cancel" on phones instead of a bare × in the compose footer. aria-label rule from docs/mobile-handoff/MOBILE_HANDOFF.md. FiZap/FiFileText examples decided by the agent on the user's instruction to decide; updated the same day to point to the ••• menu once the native header rule was added. -->
+
+## Copy
+
+- **Placeholders must fit without being cut off at 320px with the 16px touch font.** In a full-width field inside a card that means about 24 characters or fewer. Shorten the wording instead of letting it be cut; changing the placeholder text on desktop too is acceptable.
+  Why: a placeholder cut mid-word ("…for the frontend engin") looks broken.
+  <!-- 2026-12-26: user approved shortening the compose subject placeholder to "e.g. Frontend engineer" knowing desktop text changes. Why decided by the agent on the user's instruction to decide. -->
