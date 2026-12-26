@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { FiSend, FiPause, FiPlay, FiCheck, FiCornerUpLeft } from "react-icons/fi";
+import { FiSend, FiPause, FiPlay, FiCheck, FiCornerUpLeft, FiUser } from "react-icons/fi";
 import { userContext } from "../../context/userContext.js";
 import { useFollowUpAction } from "../../hooks/useFollowUpAction.js";
 import {
@@ -154,7 +154,7 @@ const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi, compact = false 
       </div>
 
       <div className="flex min-w-0 items-center gap-3">
-        <Avatar name={label} />
+        <Avatar name={title} fallback={<FiUser size={14} aria-hidden="true" />} />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <p dir="auto" className="truncate text-[13.5px] font-medium text-ink" title={label}>{label}</p>
