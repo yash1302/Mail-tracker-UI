@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import useTyping from "../../hooks/useTyping.js";
 import { MENU } from "./menu.js";
 
@@ -8,8 +8,9 @@ import { MENU } from "./menu.js";
 // never cover the end of a page or the compose form. Hidden while a text field
 // has focus, as native apps do when the keyboard is up; otherwise
 // interactive-widget=resizes-content would lift it on top of the keyboard.
-const TabBar = () => {
+const TabBar = ({ onReselect }) => {
   const typing = useTyping();
+  const { pathname } = useLocation();
   if (typing) return null;
 
   return (
@@ -23,6 +24,8 @@ const TabBar = () => {
           key={to}
           to={to}
           aria-label={label}
+          // Tapping the open tab again scrolls it back to the top, as native tab bars do.
+          onClick={() => pathname === to && onReselect?.()}
           className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1"
         >
           {({ isActive }) => (

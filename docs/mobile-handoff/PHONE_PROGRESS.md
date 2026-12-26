@@ -9,7 +9,7 @@ At start: `npm run lint` passes, `npm run build` passes (only the existing >500 
 | # | Branch | Last finished step | State |
 |---|---|---|---|
 | 0 | `mobile/all` | setup | pushed |
-| 1 | `mobile/app-shell` | A | in progress |
+| 1 | `mobile/app-shell` | B | in progress |
 | 2 | `mobile/compose` | — | |
 | 3 | `mobile/email-popup` | — | |
 | 4 | `mobile/drafts` | — | |
@@ -31,6 +31,7 @@ One short line per finished step, newest last, so the next helper knows what cha
 - setup: `mobile/all` created; PHONE_AUTOPILOT.md committed; `phone-check.mjs` copied to `docs/mobile-handoff/`.
 - app-shell A: 3 layouts prototyped in `src/prototypes/app-shell/` (dev-only lazy route `/prototypes/app-shell?v=1|2|3`, not in prod build): 1 Tab bar (5 bottom tabs, Settings via avatar, hidden while typing), 2 Drawer + Compose FAB (Gmail style, Back closes drawer), 3 Home list + push (iOS style, no persistent chrome). Pictures + notes in `phone-review/designs/mobile/app-shell/`. Real shell untouched; desktop check for dashboard/compose passes. For step B: the dev-only `DevDataToggle` (bottom-3) overlaps a bottom bar and must be lifted.
 - app-shell B: built layout 1 (tab bar). Below md: `Sidebar` hidden (drawer, hamburger and close button removed), new `src/components/sidebar/TabBar.jsx` is the last row of `MainLayout`'s h-dvh column (5 tabs from `sidebar/menu.js`, 56px, hidden while a text field has focus via `src/hooks/useTyping.js`), `Navbar` shows the 17px title alone plus an avatar link to /settings, and Settings gets a phone-only "Account" panel with Exit demo / Log out (`src/hooks/useLogout.js`, shared with `UserProfile`). Demo tour, conversion toast, `DevDataToggle` and react-toastify toasts are lifted above the bar on phones. Prototype and its route deleted. phone-check: all desktop ok; only the known `email-reply` cut-off. Headless Chrome needs `Emulation.setFocusEmulationEnabled` to test the hide-while-typing (focus events don't fire otherwise).
+- app-shell C: reviewed shell against `mobile-native`, `emil-design-eng` and Native feel; basics (tap highlight, dvh, 16px inputs, :active feedback, overscroll, gated hover) were already in place. Added `src/hooks/useTabScroll.js` (used by `MainLayout`/`TabBar`): below md each section keeps its own scroll position, and tapping the open tab scrolls to the top (smooth unless reduced motion). Desktop bails out of the hook (matchMedia), unchanged. phone-check all screens: desktop ok, only the known `email-reply` cut-off; lint and build pass.
 
 ## Choices made for you
 
@@ -40,6 +41,7 @@ One short line per finished step, newest last, so the next helper knows what cha
 - app-shell B: tab labels match the sidebar except "Send" for "Send emails" (fits 64px at 320px); each tab keeps the full label as its `aria-label`.
 - app-shell B: since the sidebar's account row and Log out are hidden on phones, Settings got a phone-only "Account" panel at the bottom with "Exit demo" / "Log out". The Gmail address is not repeated there.
 - app-shell B: fixed bottom popups (demo tour, conversion toast, toasts, dev data toggle) move up above the tab bar below md only; their layout on desktop is unchanged.
+- app-shell C: scroll memory is per section path and phone-only; desktop keeps carrying scroll across pages as before, since desktop must not change. Safe-area padding stays off (no `viewport-fit=cover`) until branch 14 (home-screen app), where standalone mode needs it; the tab bar already pads `env(safe-area-inset-bottom)` for then.
 
 ## Needs you
 

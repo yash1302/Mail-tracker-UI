@@ -5,10 +5,12 @@ import Sidebar from "../components/sidebar/Sidebar.jsx";
 import TabBar from "../components/sidebar/TabBar.jsx";
 import Navbar from "../components/Navbar.jsx";
 import RequireGmail from "../utils/RequireGmail.jsx";
+import useTabScroll from "../hooks/useTabScroll.js";
 
 const MainLayout = () => {
   const context = useContext(userContext);
   const { pathname } = useLocation();
+  const [mainRef, scrollToTop] = useTabScroll(pathname);
 
   const needsGmail = !context.accounts?.length && pathname !== "/settings";
 
@@ -21,13 +23,13 @@ const MainLayout = () => {
           <Navbar />
           {/* overscroll-contain: pulling past the top doesn't trigger pull-to-refresh,
               which would reload the app and drop a half-written email. */}
-          <main className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 md:px-7 md:py-6">
+          <main ref={mainRef} className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 md:px-7 md:py-6">
             {/* Capped so a row's actions stay within reach of its label on wide screens. */}
             <div className="mx-auto h-full w-full max-w-[1280px]">
               {needsGmail ? <RequireGmail /> : <Outlet />}
             </div>
           </main>
-          <TabBar />
+          <TabBar onReselect={scrollToTop} />
         </div>
     </div>
   );
