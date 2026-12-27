@@ -97,12 +97,15 @@
      the home-screen app. Pages outside the app shell (landing, login, privacy…) pad back
      out here; the shell pads itself (pad-safe-shell). env() is 0 without a notch, so
      desktop and ordinary browser tabs don't move. */
-  /* Inside the app shell the page itself never scrolls, so a pull that reaches the root
-     (on the header, the tab bar, or past the end of a dialog's list) would only trigger
-     pull-to-refresh and reload the app mid-task. Pages outside the shell are documents
-     and keep it. */
-  html:has([data-app-shell]) {
-    overscroll-behavior: none;
+  /* Phones and the home-screen app: inside the app shell the page itself never scrolls,
+     so a pull that reaches the root (on the header, the tab bar, or past the end of a
+     dialog's list) would only trigger pull-to-refresh and reload the app mid-task. Only
+     the vertical axis, and not on desktop, where overscroll on the root also drives
+     touchpad swipe back/forward. Pages outside the shell are documents and keep it. */
+  @media (max-width: 767.98px), (display-mode: standalone) {
+    html:has([data-app-shell]) {
+      overscroll-behavior-y: none;
+    }
   }
 
   body:not(:has([data-app-shell])) {
