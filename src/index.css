@@ -29,6 +29,8 @@
   --color-warn-tint: #f6ecd8;
   --color-bad: #b42318;
   --color-bad-tint: #fbe6e3;
+
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @layer base {
