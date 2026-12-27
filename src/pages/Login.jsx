@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { FiEye, FiEyeOff, FiAlertCircle } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -16,6 +16,7 @@ const Login = () => {
   const [error, setError] = useState("");
   const { fetchAccounts } = useContext(userContext);
   const navigate = useNavigate();
+  const passwordRef = useRef(null);
 
   const onLogin = async () => {
     setLoading(true);
@@ -33,12 +34,15 @@ const Login = () => {
 
   const submit = (event) => {
     event.preventDefault();
+    // Put the cursor (and on phones the keyboard) where the missing value goes.
     if (!email.trim()) {
       setError("Please enter your email.");
+      document.getElementById("email")?.focus();
       return;
     }
     if (!password.trim()) {
       setError("Please enter your password.");
+      passwordRef.current?.focus();
       return;
     }
     onLogin();
@@ -47,8 +51,20 @@ const Login = () => {
   const hasEmailErr = !!error && !email.trim();
   const hasPasswordErr = !!error && !password.trim();
 
+  // Return in the email field goes to the password, like a native sign-in form.
+  // If a password manager already filled it, Return signs in as before.
+  const emailKeyDown = (event) => {
+    if (event.key === "Enter" && !password && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      passwordRef.current?.focus();
+    }
+  };
+
+  // Opened straight from a link there is no page to go back to, so Back goes home.
+  const goBack = () => navigate(window.history.state?.idx > 0 ? -1 : "/");
+
   return (
-    <AuthLayout onBack={() => navigate(-1)}>
+    <AuthLayout onBack={goBack}>
       <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink">
         Welcome back
       </h1>
@@ -59,14 +75,22 @@ const Login = () => {
           <Label htmlFor="email">Email</Label>
           <Input
             id="email"
+            name="email"
             type="email"
             inputMode="email"
-            autoComplete="email"
+            autoComplete="username"
+            enterKeyHint="next"
+            onKeyDown={emailKeyDown}
+            aria-invalid={hasEmailErr || undefined}
+            aria-describedby={hasEmailErr ? "login-error" : undefined}
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setError("");
+            }}
             placeholder="you@company.com"
             className={`h-10 max-md:h-12 ${hasEmailErr ? "border-bad" : ""}`}
           />
@@ -90,17 +114,30 @@ const Login = () => {
           </div>
           <div className="relative">
             <Input
+              ref={passwordRef}
               id="password"
+              name="password"
               type={showPw ? "text" : "password"}
               autoComplete="current-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
+              aria-invalid={hasPasswordErr || undefined}
+              aria-describedby={hasPasswordErr ? "login-error" : undefined}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError("");
+              }}
               placeholder="Your password"
-              className={`h-10 pr-10 max-md:h-12 max-md:pr-12 ${hasPasswordErr ? "border-bad" : ""}`}
+              className={`h-10 pr-10 max-md:h-12 max-md:scroll-mb-24 max-md:pr-12 ${hasPasswordErr ? "border-bad" : ""}`}
             />
             <button
               type="button"
               onClick={() => setShowPw((v) => !v)}
+              // Keeps focus (and the phone keyboard) in the password field.
+              onMouseDown={(e) => e.preventDefault()}
               aria-label={showPw ? "Hide password" : "Show password"}
               className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink max-md:right-0.5 max-md:h-11 max-md:w-11"
             >
@@ -110,7 +147,7 @@ const Login = () => {
         </div>
 
         {error && (
-          <p role="alert" className="flex items-center gap-2 rounded-md bg-bad-tint px-3 py-2 text-[12.5px] text-bad max-md:py-2.5 max-md:text-[13px]">
+          <p id="login-error" role="alert" className="flex items-center gap-2 rounded-md bg-bad-tint px-3 py-2 text-[12.5px] text-bad max-md:py-2.5 max-md:text-[13px]">
             <FiAlertCircle size={14} className="shrink-0" />
             {error}
           </p>

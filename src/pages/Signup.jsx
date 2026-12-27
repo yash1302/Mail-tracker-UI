@@ -1,5 +1,6 @@
 import { FcGoogle } from "react-icons/fc";
-import { FiCheck } from "react-icons/fi";
+import { useEffect, useState } from "react";
+import { FiCheck, FiLoader } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import AuthLayout from "../layouts/AuthLayout.jsx";
 import Badge from "../components/common/Badge.jsx";
@@ -12,8 +13,18 @@ const BENEFITS = [
 
 const SignupPage = () => {
   const navigate = useNavigate();
+  const [redirecting, setRedirecting] = useState(false);
+
+  // Coming back from Google with the Back button restores this page from the
+  // back/forward cache, so clear the busy state then.
+  useEffect(() => {
+    const reset = (event) => event.persisted && setRedirecting(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   const handleGoogleAuth = () => {
+    setRedirecting(true);
     window.location.href = `${import.meta.env.VITE_BACKEND_URL}api/auth/googleSignin`;
   };
 
@@ -32,9 +43,13 @@ const SignupPage = () => {
       <button
         type="button"
         onClick={handleGoogleAuth}
+        disabled={redirecting}
+        aria-busy={redirecting || undefined}
         className="mt-8 flex h-11 w-full items-center justify-center gap-2.5 rounded-md border border-line-strong bg-surface text-[14px] font-medium text-ink transition-colors hover:bg-paper max-md:mt-7 max-md:h-12 max-md:gap-3 max-md:border-[#747775] max-md:bg-white max-md:text-[15px] max-md:text-[#1F1F1F]"
       >
-        <FcGoogle size={19} className="max-md:h-5 max-md:w-5" />
+        {/* Phones show a spinner while Google's page loads; desktop keeps the logo. */}
+        <FcGoogle size={19} className={`max-md:h-5 max-md:w-5 ${redirecting ? "max-md:hidden" : ""}`} />
+        {redirecting && <FiLoader size={20} className="animate-spin text-ink-3 md:hidden" />}
         Continue with Google
       </button>
 
