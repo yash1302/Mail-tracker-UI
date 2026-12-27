@@ -109,13 +109,14 @@ const GoogleButton = ({ onClick, children, small = false }) => (
     type="button"
     onClick={onClick}
     // The small header button keeps its 32px look; on phones a 44px touch area surrounds it.
+    // Very large text (page zoom 200%): the big buttons wrap and grow instead of spilling out.
     className={`inline-flex items-center justify-center gap-2.5 rounded-md border border-line-strong bg-surface font-medium text-ink transition-colors hover:bg-paper-2 ${
       small
-        ? "h-8 px-3 text-[13px] max-md:relative max-md:before:absolute max-md:before:-inset-x-1 max-md:before:-inset-y-1.5 max-md:before:content-['']"
-        : "h-11 px-5 text-[14.5px]"
+        ? "h-8 shrink-0 whitespace-nowrap px-3 text-[13px] max-md:relative max-md:before:absolute max-md:before:-inset-x-1 max-md:before:-inset-y-1.5 max-md:before:content-['']"
+        : "h-11 px-5 text-[14.5px] max-md:h-auto max-md:min-h-11 max-md:py-2.5 max-md:text-center"
     }`}
   >
-    <FcGoogle size={small ? 15 : 19} />
+    <FcGoogle size={small ? 15 : 19} className="shrink-0" />
     {children}
   </button>
 );
@@ -136,7 +137,7 @@ const Section = ({ label, title, intro, children }) => (
     <div className="grid gap-8 md:gap-10 lg:grid-cols-[280px_1fr]">
       <div>
         <p className="label-caps">{label}</p>
-        <h2 className="mt-3 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink">
+        <h2 className="mt-3 text-[28px] font-semibold max-md:text-[min(28px,calc((100vw-48px)/5.2))] leading-tight tracking-[-0.02em] text-ink">
           {title}
         </h2>
         {intro && <p className="mt-3 text-[14.5px] leading-relaxed text-ink-3">{intro}</p>}
@@ -162,8 +163,9 @@ const LandingPage = () => {
   return (
     <div className="min-h-svh bg-paper text-ink">
       <header className="sticky top-0 z-40 border-b border-line bg-paper">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 sm:px-10">
-          <Logo />
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-6 sm:px-10">
+          {/* Page zoom 200% on a small phone: only the mark fits beside Sign in. */}
+          <Logo className="[&>span]:max-[259px]:hidden" />
           <div className="flex items-center gap-4">
             <button
               type="button"
@@ -179,10 +181,10 @@ const LandingPage = () => {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 sm:px-10">
+      <main className="mx-auto max-w-6xl px-6 max-md:[overflow-wrap:anywhere] sm:px-10">
         <section className="animate-rise pb-14 pt-12 sm:pt-28 md:pb-20">
           <p className="label-caps">For job seekers writing to recruiters and hiring managers</p>
-          <h1 className="mt-6 max-w-4xl text-[44px] font-semibold leading-[1.02] tracking-[-0.035em] text-ink sm:text-[72px]">
+          <h1 className="mt-6 max-w-4xl text-[44px] font-semibold leading-[1.02] tracking-[-0.035em] text-ink max-sm:text-[min(44px,calc((100vw-48px)/5.6))] sm:text-[72px]">
             Turn job applications into{" "}
             <span className="underline decoration-stamp decoration-[5px] underline-offset-10">
               interview calls.
@@ -298,7 +300,7 @@ const LandingPage = () => {
         </Section>
 
         <section className="border-t border-line py-16 md:py-24">
-          <h2 className="max-w-2xl text-[36px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[44px]">
+          <h2 className="max-w-2xl text-[36px] font-semibold leading-tight tracking-[-0.03em] text-ink max-sm:text-[min(36px,calc((100vw-48px)/5.2))] sm:text-[44px]">
             Ready to land more interviews?
           </h2>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-3">

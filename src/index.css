@@ -197,4 +197,8 @@
     /* Never above the top bar, even over a tall card in landscape. */
     bottom: min(calc(var(--toast-lift, 3.5rem) + 0.5rem), calc(100dvh - 7.5rem));
   }
+  /* Pages without the tab bar (landing): the same above the exit nudge. */
+  body:not(:has([data-tabbar])):has([data-demo-card]) .Toastify__toast-container--bottom-right {
+    bottom: min(calc(var(--toast-lift, 1rem) + 0.5rem), calc(100dvh - 7.5rem));
+  }
 }

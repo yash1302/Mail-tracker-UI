@@ -16,7 +16,7 @@ const SECTIONS = [
 
 const TermsOfService = () => (
   <main className="min-h-svh bg-paper px-6 py-10">
-    <article className="mx-auto max-w-2xl">
+    <article className="mx-auto max-w-2xl max-md:[overflow-wrap:anywhere]">
       <a
         href="/landing"
         aria-label="Mail Tracker home"
