@@ -1,16 +1,39 @@
+import { useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { FiDownload, FiFile, FiX } from "react-icons/fi";
 import Button from "../common/Button.jsx";
 import EmptyState from "../common/EmptyState.jsx";
 import FileName from "../common/FileName.jsx";
 
+// Takes a stored attachment ({ filename|name, url, mimeType }) or a local File
+// the user just picked (previewed through an object URL).
 const AttachmentPreviewModal = ({ file, onClose }) => {
+  const isLocal = file instanceof File;
+  const localUrl = useMemo(() => (isLocal ? URL.createObjectURL(file) : null), [file, isLocal]);
+  useEffect(() => () => localUrl && URL.revokeObjectURL(localUrl), [localUrl]);
+
+  // Escape closes only the preview, not a Modal underneath (Modal listens on
+  // window in the bubble phase; this runs first, in the capture phase).
+  useEffect(() => {
+    if (!file) return;
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [file, onClose]);
+
   if (!file) return null;
-  const name = file.filename || file.name;
-  const type = file.type || "";
+  const name = file.filename || file.name || "";
+  const url = localUrl || file.url;
+  // Stored attachments carry mimeType; compose marks them type "stored".
+  const type = file.mimeType || (file.type !== "stored" && file.type) || "";
 
   const download = () => {
     const link = document.createElement("a");
-    link.href = file.url;
+    link.href = url;
     link.download = name;
     link.click();
   };
@@ -19,13 +42,13 @@ const AttachmentPreviewModal = ({ file, onClose }) => {
     if (type.startsWith("image/")) {
       return (
         <div className="flex h-full items-center justify-center bg-paper p-4">
-          <img src={file.url} alt={name} className="max-h-full max-w-full object-contain" />
+          <img src={url} alt={name} className="max-h-full max-w-full object-contain" />
         </div>
       );
     }
 
-    if (type === "application/pdf" || name.toLowerCase().endsWith(".pdf")) {
-      return <iframe src={file.url} title={name} className="h-full w-full border-0" />;
+    if (url && (type === "application/pdf" || name.toLowerCase().endsWith(".pdf"))) {
+      return <iframe src={url} title={name} className="h-full w-full border-0" />;
     }
 
     return (
@@ -44,7 +67,9 @@ const AttachmentPreviewModal = ({ file, onClose }) => {
     );
   };
 
-  return (
+  // Portalled to <body>: it opens from inside DraftModal, whose animate-rise
+  // transform would otherwise make `fixed` size to the draft dialog, not the screen.
+  return createPortal(
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/50 md:p-6"
       onClick={onClose}
@@ -65,7 +90,7 @@ const AttachmentPreviewModal = ({ file, onClose }) => {
             <span className="max-md:hidden">{name}</span>
           </h3>
           <div className="flex shrink-0 items-center gap-1">
-            {file.url && (
+            {url && (
               <Button
                 size="sm"
                 variant="ghost"
@@ -90,7 +115,8 @@ const AttachmentPreviewModal = ({ file, onClose }) => {
         </header>
         <div className="min-h-0 flex-1">{renderPreview()}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

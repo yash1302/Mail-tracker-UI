@@ -230,6 +230,7 @@ const EmailFormCard = ({
       name: f.filename,
       size: f.size,
       mimeType: f.mimeType,
+      url: f.url,
     }));
     setAttachments(nf);
   };
