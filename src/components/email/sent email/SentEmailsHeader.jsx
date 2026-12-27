@@ -1,4 +1,4 @@
-import { FiSearch, FiPlus } from "react-icons/fi";
+import { FiSearch, FiPlus, FiRefreshCw } from "react-icons/fi";
 import Button from "../../common/Button.jsx";
 import { Select } from "../../common/Field.jsx";
 import { formatCount } from "../../../utils/recipient.js";
@@ -15,6 +15,8 @@ const SentEmailsHeader = ({
   setStatusFilter,
   setTab,
   isLoading = false,
+  isRefreshing = false,
+  onRefresh,
 }) => {
   const isPhone = window.matchMedia(PHONE).matches;
   return (
@@ -25,6 +27,20 @@ const SentEmailsHeader = ({
           <span className="font-mono text-[11px] text-ink-3">{formatCount(filtered.length)}</span>
         )}
       </div>
+
+      {/* Phones: icon only, beside the title, so the search field keeps its width. */}
+      <button
+        type="button"
+        aria-label={isRefreshing ? "Refreshing" : "Refresh"}
+        disabled={!onRefresh || isLoading || isRefreshing}
+        onClick={onRefresh}
+        className="-my-1.5 -mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-2 active:bg-paper-2 disabled:opacity-50 sm:hidden"
+      >
+        <FiRefreshCw
+          size={16}
+          className={isRefreshing ? "animate-spin motion-reduce:animate-none" : ""}
+        />
+      </button>
 
       <div className="flex w-full items-center gap-2 sm:w-auto">
         <div className="relative min-w-0 flex-1 sm:flex-none">
@@ -55,6 +71,16 @@ const SentEmailsHeader = ({
             </option>
           ))}
         </Select>
+        <div className="hidden sm:block">
+          <Button
+            icon={FiRefreshCw}
+            loading={isRefreshing}
+            disabled={!onRefresh || isLoading}
+            onClick={onRefresh}
+          >
+            {isRefreshing ? "Refreshing" : "Refresh"}
+          </Button>
+        </div>
         {/* The Compose tab sits right above on narrow screens. */}
         <div className="hidden sm:block">
           <Button variant="primary" icon={FiPlus} onClick={() => setTab("compose")}>

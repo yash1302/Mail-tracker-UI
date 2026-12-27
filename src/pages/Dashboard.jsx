@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import AnalyticsCards from "../components/dashboard/AnalyticsCards.jsx";
 import AddonOnboarding from "../components/dashboard/AddonOnboarding.jsx";
 import FollowupQueue from "../components/dashboard/FollowupQueue.jsx";
+import PullToRefresh from "../components/common/PullToRefresh.jsx";
 import OutreachTable from "../components/common/OutreachTable.jsx";
 import EmailDetailModal from "../components/modals/EmailDetailModal.jsx";
 import { getSentEmails, getDashboardKPI } from "../utils/api.utils.js";
@@ -204,6 +205,10 @@ const Dashboard = () => {
         <div
           className={`flex min-h-0 flex-col gap-5 pb-5 md:h-full md:gap-6 md:pb-0 ${activeKey ? "max-md:pb-[50dvh]" : ""}`}
         >
+          <PullToRefresh
+            onRefresh={handleRefresh}
+            disabled={!accounts?.length || isLoading || isRefreshing || !!viewMail || !!activeKey}
+          />
           <AddonOnboarding />
 
           <div

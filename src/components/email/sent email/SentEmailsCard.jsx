@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import OutreachTable from "../../common/OutreachTable.jsx";
+import PullToRefresh from "../../common/PullToRefresh.jsx";
 import ShowMore, { PAGE_SIZE } from "../../common/ShowMore.jsx";
 import SentEmailsHeader from "./SentEmailsHeader.jsx";
 import EmailDetailModal from "../../modals/EmailDetailModal.jsx";
@@ -21,15 +22,11 @@ const SentEmailsCard = ({ setTab }) => {
   // Dev-only: ?threads=worst|one|empty|huge swaps the list (/break-ui).
   const emails = useDevThreads(realEmails);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const { accounts, demoMode } = useContext(userContext);
 
-  const handleGetSentEmails = useCallback(async () => {
-    if (demoMode) {
-      setEmails(DEMO_EMAILS);
-      return;
-    }
-    setIsLoading(true);
+  const fetchSentEmails = useCallback(async () => {
     try {
       const result = await getSentEmails(
         accounts[0].gmailAccountId,
@@ -39,10 +36,29 @@ const SentEmailsCard = ({ setTab }) => {
     } catch (_error) {
       console.error(_error);
       toast.error("Failed to fetch sent emails. Please try again.");
-    } finally {
-      setIsLoading(false);
     }
-  }, [accounts, demoMode]);
+  }, [accounts]);
+
+  const handleGetSentEmails = useCallback(async () => {
+    if (demoMode) {
+      setEmails(DEMO_EMAILS);
+      return;
+    }
+    setIsLoading(true);
+    await fetchSentEmails();
+    setIsLoading(false);
+  }, [demoMode, fetchSentEmails]);
+
+  // Keeps the list on screen while it updates, unlike the first load.
+  const handleRefresh = async () => {
+    if (demoMode) {
+      toast.info("Demo mode — data is simulated.");
+      return;
+    }
+    setIsRefreshing(true);
+    await fetchSentEmails();
+    setIsRefreshing(false);
+  };
 
   useEffect(() => {
     const init = async () => {
@@ -120,6 +136,10 @@ const SentEmailsCard = ({ setTab }) => {
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface">
+      <PullToRefresh
+        onRefresh={handleRefresh}
+        disabled={!accounts?.length || isLoading || isRefreshing || !!viewEmail}
+      />
       <SentEmailsHeader
         filtered={filtered}
         search={search}
@@ -134,9 +154,13 @@ const SentEmailsCard = ({ setTab }) => {
         }}
         setTab={setTab}
         isLoading={isLoading}
+        isRefreshing={isRefreshing}
+        onRefresh={accounts?.length ? handleRefresh : undefined}
       />
 
-      <div className="flex-1 overflow-y-hidden">
+      <div
+        className={`flex-1 overflow-y-hidden ${isRefreshing ? "pointer-events-none opacity-50" : ""}`}
+      >
         <OutreachTable
           recentOutreachPreview={formattedEmails}
           setViewMail={setViewEmail}

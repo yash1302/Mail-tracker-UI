@@ -9,6 +9,7 @@ import EmailDetailModal from "../modals/EmailDetailModal.jsx";
 import Button from "../common/Button.jsx";
 import Skeleton from "../common/Skeleton.jsx";
 import EmptyState from "../common/EmptyState.jsx";
+import PullToRefresh from "../common/PullToRefresh.jsx";
 import ShowMore, { PAGE_SIZE } from "../common/ShowMore.jsx";
 import { Input } from "../common/Field.jsx";
 import { formatCount, recipientLabel } from "../../utils/recipient.js";
@@ -290,6 +291,11 @@ const FollowUpQueue = ({
           </div>
         )}
       </section>
+
+      <PullToRefresh
+        onRefresh={handleRefresh}
+        disabled={isLoadingQueue || isRefreshing || !!viewMail}
+      />
 
       {viewMail && (
         <EmailDetailModal
