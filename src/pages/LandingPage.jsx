@@ -100,7 +100,7 @@ const FAQS = [
 
 // Phones: a 44px touch area around the 20px footer links (look unchanged).
 const FOOTER_LINK =
-  "hover:text-ink max-md:relative max-md:before:absolute max-md:before:-inset-x-2 max-md:before:-inset-y-3 max-md:before:content-['']";
+  "hover:text-ink max-md:relative max-md:before:absolute max-md:before:-inset-x-2 max-md:before:-inset-y-3.5 max-md:before:content-['']";
 
 const num = (i) => String(i + 1).padStart(2, "0");
 
@@ -112,11 +112,11 @@ const GoogleButton = ({ onClick, children, small = false }) => (
     // Very large text (page zoom 200%): the big buttons wrap and grow instead of spilling out.
     className={`inline-flex items-center justify-center gap-2.5 rounded-md border border-line-strong bg-surface font-medium text-ink transition-colors hover:bg-paper-2 ${
       small
-        ? "h-8 shrink-0 whitespace-nowrap px-3 text-[13px] max-md:relative max-md:before:absolute max-md:before:-inset-x-1 max-md:before:-inset-y-1.5 max-md:before:content-['']"
+        ? "h-8 px-3 max-md:shrink-0 max-md:whitespace-nowrap text-[13px] max-md:relative max-md:before:absolute max-md:before:-inset-x-1 max-md:before:-inset-y-[7px] max-md:before:content-['']"
         : "h-11 px-5 text-[14.5px] max-md:h-auto max-md:min-h-11 max-md:py-2.5 max-md:text-center"
     }`}
   >
-    <FcGoogle size={small ? 15 : 19} className="shrink-0" />
+    <FcGoogle size={small ? 15 : 19} className="max-md:shrink-0" />
     {children}
   </button>
 );
@@ -163,7 +163,7 @@ const LandingPage = () => {
   return (
     <div className="min-h-svh bg-paper text-ink">
       <header className="sticky top-0 z-40 border-b border-line bg-paper">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-6 sm:px-10">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 max-md:gap-3 sm:px-10">
           {/* Page zoom 200% on a small phone: only the mark fits beside Sign in. */}
           <Logo className="[&>span]:max-[259px]:hidden" />
           <div className="flex items-center gap-4">
