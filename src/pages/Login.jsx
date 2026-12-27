@@ -12,9 +12,10 @@ import { devLoginFill, devLoginUser } from "../dev/authFixtures.js";
 const PHONE = "(max-width: 767.98px)";
 
 // loginUser throws the server's message, or a TypeError when no answer came back.
-const failureMessage = (error) => {
+// The offline wording is phone-only; desktop keeps its original fallback text.
+const failureMessage = (error, phone) => {
   if (typeof error === "string" && error.trim()) return error;
-  if (!navigator.onLine) return "You're offline. Check your connection and try again.";
+  if (phone && !navigator.onLine) return "You're offline. Check your connection and try again.";
   return "Login failed. Please try again.";
 };
 
@@ -45,8 +46,8 @@ const Login = () => {
       navigate("/");
     } catch (error) {
       // Phones show it above Sign in: a bottom toast would sit under the keyboard.
-      if (window.matchMedia(PHONE).matches) setError(failureMessage(error));
-      else toast.error(failureMessage(error));
+      if (window.matchMedia(PHONE).matches) setError(failureMessage(error, true));
+      else toast.error(failureMessage(error, false));
     } finally {
       setLoading(false);
     }
