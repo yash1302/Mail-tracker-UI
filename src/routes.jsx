@@ -67,20 +67,6 @@ export const router = createBrowserRouter([
     path: "/oauth-success",
     element: <OAuthSuccess />,
   },
-  // Dev-only prototype of the phone Login/Signup pages (phone autopilot step A).
-  // Outside PublicRoute so it opens signed in or out; never calls the backend.
-  // The DEV check drops it, and its lazy chunk, from production builds.
-  ...(import.meta.env.DEV
-    ? [
-        {
-          path: "/prototypes/login-signup",
-          lazy: async () => {
-            const { default: Prototype } = await import("./prototypes/login-signup/AuthPrototype.jsx");
-            return { element: <Prototype /> };
-          },
-        },
-      ]
-    : []),
 
   // 🔒 Protected
   {

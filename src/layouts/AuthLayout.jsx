@@ -9,19 +9,21 @@ const POINTS = [
 
 const AuthLayout = ({ children, onBack }) => (
   <div className="grid min-h-svh bg-paper lg:grid-cols-[1fr_460px]">
-    <div className="flex flex-col px-6 py-6 sm:px-10">
-      <div className="flex items-center justify-between">
-        <Logo />
+    {/* Phones: a 56px app bar with Back on the left and the logo on the right,
+        then the form top-aligned so the keyboard never covers it. md+ unchanged. */}
+    <div className="flex flex-col px-6 pb-8 sm:px-10 md:py-6">
+      <div className="flex items-center justify-between max-md:-mx-4 max-md:h-14 max-md:flex-row-reverse">
+        <Logo className="max-md:pr-2" />
         {onBack && (
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[13px] text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[13px] text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink max-md:h-11 max-md:px-2.5 max-md:py-0 max-md:text-[15px] max-md:text-ink-2"
           >
-            <FiChevronLeft size={14} /> Back
+            <FiChevronLeft size={14} className="max-md:h-5 max-md:w-5" /> Back
           </button>
         )}
       </div>
-      <div className="flex flex-1 items-center justify-center py-12">
+      <div className="flex flex-1 items-start justify-center pt-6 md:items-center md:py-12">
         <div className="w-full max-w-[380px] animate-rise">{children}</div>
       </div>
     </div>

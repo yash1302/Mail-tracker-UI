@@ -20,7 +20,7 @@ At start: `npm run lint` passes, `npm run build` passes (only the existing >500 
 | 9 | `mobile/contacts` | F | pushed, merged into `mobile/all` |
 | 10 | `mobile/settings` | F | pushed, merged into `mobile/all` |
 | 11 | `mobile/demo-tour` | F | pushed, merged into `mobile/all` |
-| 12 | `mobile/login-signup` | A | in progress (next: B) |
+| 12 | `mobile/login-signup` | B | in progress (next: C) |
 | 13 | `mobile/public-pages` | — | |
 | 14 | `mobile/home-screen-app` | — | |
 
@@ -156,6 +156,8 @@ One short line per finished step, newest last, so the next helper knows what cha
 - demo-tour D: the phone tour card drops its progress dots and keeps the "01 / 03" counter, the native "1 of 3" pattern, rather than wrapping the buttons onto a second line.
 - demo-tour D: the landing exit nudge stays full width in landscape (its text is short and Try demo is one tap); only the two Dashboard cards move to the right.
 - login-signup A: prototype picker at the top (`data-position="top"`) because layout 2's buttons and sheet sit at the bottom (it overlaps layout 3's nav bar title while shown; pictures hide it). The prototype is a top-level route `/prototypes/login-signup` (not under `/login`), since `/login` sits behind `PublicRoute`, which redirects signed-in and demo users away.
+- login-signup B: chose layout 1 (Form). Phones must offer only desktop's methods (login = email + password, signup = Google), which removes layout 2's premise (Google first, email in a sheet, demo entry) and layout 3's Google step; of what is left, one top-aligned form is the fastest way to sign in (type, tap Sign in) and matches the desktop order, while layout 3's two-step split adds a tap with no second method to justify it. Left out the legal line ("By continuing you agree to…"): desktop has none, and adding a legal statement is your call.
+- login-signup B: built layout 1 Form without its new Google button on `/login` and without the legal line: `AuthLayout` gets a phone app bar (56px, `max-md:flex-row-reverse`: 44px "‹ Back" left, Logo right) and top-aligns the form (`items-start pt-6 md:items-center md:py-12`); `Login` gets 48px fields, Forgot password? on the Password label row (phone copy `md:hidden`, desktop row `max-md:hidden`, still no handler), 44px eye toggle, 48px Sign in, centred switch line without the rule, `role="alert"` error, `inputMode="email"`/no autocapitalise; `Signup` gets a 48px Google button in Google's light colours and a phone-only "Have an account? Sign in" line. Same handlers and backend calls as before. Prototype and its dev route deleted. phone-check (all screens) all good; lint and build pass.
 
 ## Needs you
 
@@ -166,3 +168,4 @@ One short line per finished step, newest last, so the next helper knows what cha
 - end pass (autopilot): dev sample data for Dashboard and Conversations from earlier branches is still bundled in `dist` (unreachable in the live app); gate it on `import.meta.env.DEV` like the personalization and follow-ups fixtures.
 - demo-tour: on desktop the demo tour card and the "Liking what you see?" card still sit on top of an open popup (bottom right, over its footer) and on top of each other; the same `paused` prop would fix it with one class change, but that changes desktop, so it waits for your yes.
 - login-signup: "Forgot password?" on `/login` does nothing at any width (no handler, no reset page or API in the app). The phone layouts keep the link; say whether to hide it, point it somewhere, or build a reset flow (needs a backend endpoint).
+- login-signup: ideas held back because desktop lacks them: a "Continue with Google" button on `/login` (every account is made with Google, and the landing page's "Sign in" uses Google, yet `/login` offers only email + password), an "Explore the demo" entry on the auth screens, and a "By continuing you agree to the Terms and Privacy Policy" line. Say if you want any of them at every width.
