@@ -5,6 +5,7 @@ import { Postmark } from "./common/Logo.jsx";
 import useToastLift from "../hooks/useToastLift.js";
 
 const STORAGE_KEY = "mailtracker-demo-conversion-seen";
+const isPhone = () => window.matchMedia("(max-width: 767.98px)").matches;
 
 const handleGoogleAuth = () => {
   window.location.href = `${import.meta.env.VITE_BACKEND_URL}api/auth/googleSignin`;
@@ -25,14 +26,16 @@ const DemoConversionToast = ({
   const show = () => {
     if (hasShown.current) return;
     hasShown.current = true;
+    // Desktop counts it as seen the moment it shows, as before.
+    if (!isPhone()) sessionStorage.setItem(STORAGE_KEY, "true");
     setVisible(true);
   };
 
-  // Counted as seen once it is on screen. Phones hide it while paused, so
+  // Phones count it as seen once it is on screen: they hide it while paused, so
   // leaving Dashboard before it appears doesn't use up the one showing.
-  const onScreen = visible && !(paused && window.matchMedia("(max-width: 767.98px)").matches);
+  const onScreen = visible && !(paused && isPhone());
   useEffect(() => {
-    if (onScreen) sessionStorage.setItem(STORAGE_KEY, "true");
+    if (onScreen && isPhone()) sessionStorage.setItem(STORAGE_KEY, "true");
   }, [onScreen]);
 
   useEffect(() => {
