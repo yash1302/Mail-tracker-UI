@@ -130,6 +130,7 @@ const SentEmailsCard = ({ setTab }) => {
       replies: thread.replies,
       isReplied: hasRecordedReply(thread),
       followUpId: thread.followUpId,
+      autoFollowUp: thread.autoFollowUp,
       gmailUrl: thread.gmailUrl,
     };
   });

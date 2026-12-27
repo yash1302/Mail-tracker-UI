@@ -33,6 +33,9 @@ import StarterKit from "@tiptap/starter-kit";
 import isEmail from "validator/lib/isEmail";
 import { useBlocker } from "react-router-dom";
 import { refreshSentRecipients } from "../../../hooks/useRecipientSuggestions.js";
+import useFollowUpSteps from "../../../hooks/useFollowUpSteps.js";
+import ComposeFollowUps from "../../autofollowups/ComposeFollowUps.jsx";
+import { toFollowUps } from "../../../utils/autoFollowUps.js";
 import usePersonalization from "../../../hooks/usePersonalization.js";
 import PersonalizationPanel from "../../personalize/PersonalizationPanel.jsx";
 import VariablePicker from "../../personalize/VariablePicker.jsx";
@@ -86,10 +89,13 @@ const EmailFormCard = ({
 
   const { accounts, demoMode } = useContext(userContext);
 
+  const followUps = useFollowUpSteps();
+
   const personalization = usePersonalization({
     targets: recipients,
     subject,
     body: editorContent,
+    extraBodies: followUps.enabled ? followUps.steps.map((s) => s.body) : undefined,
     gmailAccountId: accounts?.[0]?.gmailAccountId,
     demoMode,
   });
@@ -251,6 +257,7 @@ const EmailFormCard = ({
     setShowSchedule(false);
     setScheduleAt("");
     personalization.reset();
+    followUps.clear();
     editor?.commands.clearContent();
   };
 
@@ -290,6 +297,8 @@ const EmailFormCard = ({
       }
     }
 
+    if (followUps.enabled && !followUps.check()) return;
+
     if (demoMode) {
       toast.info(
         `Demo mode — ${action === "schedule" ? "scheduling" : "sending"} email is simulated.`,
@@ -314,23 +323,41 @@ const EmailFormCard = ({
 
       const formData = buildFormData(targets);
       personalization.appendToFormData(formData, onMissing);
+      if (followUps.enabled) {
+        formData.append(
+          "followUps",
+          JSON.stringify(toFollowUps(followUps.steps, followUps.remindBefore)),
+        );
+      }
 
       if (action === "schedule") {
         formData.append("scheduledAt", toScheduleISO(scheduleAt));
         formData.append("timezone", userTimezone());
         await scheduleEmailApi(formData);
-        toast.success(`Email scheduled for ${formatScheduledAt(scheduleAt)}`);
+        toast.success(
+          `Email scheduled for ${formatScheduledAt(scheduleAt)}${followUps.enabled ? ", with automatic follow-ups" : ""}`,
+        );
       } else {
         formData.append("userId", accounts?.[0]?.id);
         const result = await sendEmail(formData);
         refreshSentRecipients();
         const data = result?.data;
-        if (data?.personalized) {
-          const hasProblems =
-            data.results?.some((r) => !r.success) || data.skipped?.length > 0;
-          toast[hasProblems ? "warning" : "success"](summarizeSendResult(data));
+        const hasProblems =
+          data?.results?.some((r) => !r.success) || data?.skipped?.length > 0;
+        // Sent, but not saved on the server: that person's follow-ups can't go out.
+        const unsaved = data?.results?.filter((r) => r.success && r.warning).length || 0;
+        const followUpNote = followUps.enabled && !unsaved ? " Automatic follow-ups are on." : "";
+        if (data?.personalized || hasProblems) {
+          toast[hasProblems ? "warning" : "success"](
+            `${summarizeSendResult(data)}.${followUpNote}`,
+          );
         } else {
-          toast.success("Email sent successfully!");
+          toast.success(followUpNote ? `Email sent.${followUpNote}` : "Email sent successfully!");
+        }
+        if (followUps.enabled && unsaved) {
+          toast.warning(
+            `Follow-ups won't go out to ${unsaved} ${unsaved === 1 ? "person" : "people"}, because the email was sent but couldn't be saved.`,
+          );
         }
       }
       resetForm();
@@ -684,6 +711,16 @@ const EmailFormCard = ({
           demoMode={demoMode}
           onAddTargets={addTargets}
           onRemoveTarget={removeRecipient}
+        />
+
+        <ComposeFollowUps
+          series={followUps}
+          subject={subject}
+          body={editorContent}
+          from={showSchedule && scheduleAt ? scheduleAt : new Date()}
+          recipientCount={allTo.length}
+          variableKeys={variableKeys}
+          disabled={sending}
         />
 
         {allTo.length > LARGE_SEND_THRESHOLD && (

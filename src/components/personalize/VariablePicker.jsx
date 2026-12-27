@@ -40,7 +40,7 @@ const VariablePicker = ({ extraKeys = [], onInsert, disabled = false, compact = 
         disabled={disabled}
         aria-expanded={open}
         aria-label={compact ? "Insert variable" : undefined}
-        className={`flex items-center gap-1.5 rounded-md border border-line bg-surface font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink disabled:opacity-50 ${
+        className={`flex items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-surface font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink disabled:opacity-50 ${
           compact ? "h-6 px-1.5 text-[11.5px]" : "h-7 px-2 text-[12px]"
         }`}
       >

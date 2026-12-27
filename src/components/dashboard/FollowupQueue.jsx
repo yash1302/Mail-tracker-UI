@@ -125,6 +125,7 @@ const FollowupQueue = ({ openFollowupModal, refreshKey, onReplied }) => {
     openFollowupModal({
       threadId: lead.threadId,
       followUpId: lead.followUpId || lead.id,
+      autoFollowUp: lead.auto,
       gmailUrl: lead.gmailUrl,
       isReplied: lead.isReplied,
       subject: lead.subject,

@@ -24,7 +24,17 @@ const uniqueKeys = (keys) => {
   return [...seen.values()];
 };
 
-const usePersonalization = ({ targets, subject, body, gmailAccountId, demoMode }) => {
+// `extraBodies` are the automatic follow-ups: their {{placeholders}} need values too.
+const NO_BODIES = [];
+
+const usePersonalization = ({
+  targets,
+  subject,
+  body,
+  extraBodies = NO_BODIES,
+  gmailAccountId,
+  demoMode,
+}) => {
   const [enabled, setEnabled] = useState(false);
   const [values, setValues] = useState({});
   const [customColumns, setCustomColumns] = useState([]);
@@ -36,12 +46,12 @@ const usePersonalization = ({ targets, subject, body, gmailAccountId, demoMode }
   const lookedUp = useRef(new Set());
   const validationRun = useRef(0);
 
-  const usesPlaceholders = hasPlaceholders(subject, body);
+  const usesPlaceholders = hasPlaceholders(subject, body, ...extraBodies);
   const active = enabled || usesPlaceholders;
 
   const templateKeys = uniqueKeys([
     ...(validation?.variablesUsed || []).map((v) => v.key),
-    ...extractTemplateKeys(subject, body),
+    ...extractTemplateKeys(subject, body, ...extraBodies),
   ]);
 
   const columns = uniqueKeys([...templateKeys, ...sheetColumns, ...customColumns]).filter(
@@ -100,7 +110,10 @@ const usePersonalization = ({ targets, subject, body, gmailAccountId, demoMode }
     const runId = ++validationRun.current;
     setValidating(true);
     try {
-      const result = await validatePersonalizationApi(buildPayload());
+      const result = await validatePersonalizationApi({
+        ...buildPayload(),
+        body: [body, ...extraBodies].join("\n"),
+      });
       if (runId === validationRun.current) setValidation(result.data);
       return result.data;
     } finally {
@@ -111,6 +124,7 @@ const usePersonalization = ({ targets, subject, body, gmailAccountId, demoMode }
   const validationKey = JSON.stringify([
     subject,
     body,
+    extraBodies,
     targets,
     values,
     contactValues,

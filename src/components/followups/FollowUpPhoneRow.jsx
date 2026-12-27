@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { FiCheck, FiChevronRight, FiCornerUpLeft, FiPause, FiPlay, FiUser } from "react-icons/fi";
+import { FiCheck, FiChevronRight, FiCornerUpLeft, FiPause, FiPlay, FiRepeat, FiUser } from "react-icons/fi";
 import { userContext } from "../../context/userContext.js";
 import { useFollowUpAction } from "../../hooks/useFollowUpAction.js";
 import { useSavedCompany } from "../../hooks/useSavedCompany.js";
@@ -18,9 +18,12 @@ const META_ITEM =
 const ageTone =(days) => (days >= 14 ? "text-bad" : days >= 10 ? "text-warn" : "text-ink-3");
 
 // The same actions as the desktop FollowUpRow, by state; Follow up is the row tap.
-const actionsFor = (row) => {
+const actionsFor = (row, canAutomate) => {
+  // Resuming a paused automatic series lets it send on its own again.
+  const resume = ["resume", row.auto?.status === "Paused" ? "Resume automatic" : "Resume", FiPlay];
   if (row.status === "Pending") {
     return [
+      ...(canAutomate ? [["automate", "Automatic follow-ups", FiRepeat]] : []),
       ["replied", "They replied", FiCornerUpLeft],
       ["snooze", "Stop following up", FiPause],
       ["complete", "Mark complete", FiCheck],
@@ -29,9 +32,9 @@ const actionsFor = (row) => {
   if (row.status === "Stopped") {
     // Stopped because they replied: offering "They replied" again is noise.
     return row.stoppedReason === "REPLIED"
-      ? [["resume", "Resume", FiPlay]]
+      ? [resume]
       : [
-          ["resume", "Resume", FiPlay],
+          resume,
           ["replied", "They replied", FiCornerUpLeft],
         ];
   }
@@ -52,7 +55,7 @@ export const FollowUpPhoneSkeletonRow = () => (
 
 // Phone row (below md): one tap opens the follow-up form for a pending lead, or
 // the thread otherwise; They replied / Stop / Mark complete / Resume sit in •••.
-const FollowUpPhoneRow = ({ row, onOpen, handlegetFollowUpsApi }) => {
+const FollowUpPhoneRow = ({ row, onOpen, onAutomate, handlegetFollowUpsApi }) => {
   const { demoMode } = useContext(userContext);
   const { isActing, handleAction } = useFollowUpAction(row, handlegetFollowUpsApi);
   const email = recipientEmail(row);
@@ -60,7 +63,7 @@ const FollowUpPhoneRow = ({ row, onOpen, handlegetFollowUpsApi }) => {
   const { title, subtitle, via } = recipientIdentity(row, savedCompany);
   const label = title || "Unknown recipient";
   const days = daysSince(row);
-  const actions = actionsFor(row);
+  const actions = actionsFor(row, !!onAutomate && !!email);
   const state =
     row.status === "Stopped"
       ? `Stopped · ${row.stoppedReason === "REPLIED" ? "replied" : "manual"}`
@@ -128,7 +131,7 @@ const FollowUpPhoneRow = ({ row, onOpen, handlegetFollowUpsApi }) => {
             label={`More actions for ${label}`}
             disabled={isActing}
             triggerClassName="relative before:absolute before:-inset-[5px] before:content-[''] md:before:hidden"
-            items={actions.map(([key, text, icon]) => ({ label: text, icon, onSelect: () => handleAction(key) }))}
+            items={actions.map(([key, text, icon]) => ({ label: text, icon, onSelect: () => (key === "automate" ? onAutomate(row) : handleAction(key)) }))}
           />
         </span>
       )}

@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { FiMoreHorizontal } from "react-icons/fi";
 
 // Overflow menu (WAI-ARIA menu button). Fixed-positioned so a scrolling
-// parent never clips it.
+// parent never clips it, and rendered in <body>: inside a dialog the dialog's
+// animation makes "fixed" count from the dialog, which put the menu out of sight.
 // triggerClassName adds to the trigger (e.g. a larger phone hit area); it never replaces its look.
 const Menu = ({ label = "More actions", items, disabled = false, triggerClassName = "" }) => {
   const [open, setOpen] = useState(false);
@@ -81,7 +83,7 @@ const Menu = ({ label = "More actions", items, disabled = false, triggerClassNam
         <FiMoreHorizontal size={14} />
       </button>
 
-      {open && pos && (
+      {open && pos && createPortal(
         <div
           ref={menuRef}
           role="menu"
@@ -108,7 +110,8 @@ const Menu = ({ label = "More actions", items, disabled = false, triggerClassNam
               {text}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

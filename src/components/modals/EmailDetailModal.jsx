@@ -20,15 +20,18 @@ import {
 } from "react-icons/fi";
 import {
   generateAIReplyApi,
+  getAutoFollowUpsApi,
   getFollowUpsApi,
   markFollowUpRepliedApi,
   sendFollowupApi,
 } from "../../utils/api.utils.js";
 import { getThreadGmailUrl, hasRecordedReply } from "../../utils/replies.js";
-import { Fragment, useContext, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useContext, useLayoutEffect, useRef, useState } from "react";
 import { userContext } from "../../context/userContext.js";
 import { toast } from "react-toastify";
 import ReplyCheckDialog from "../followups/ReplyCheckDialog.jsx";
+import AutoFollowUpCard from "../autofollowups/AutoFollowUpCard.jsx";
+import AutoFollowUpModal from "../autofollowups/AutoFollowUpModal.jsx";
 import DraftPicker from "../email/compose email/DraftPicker.jsx";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -325,6 +328,15 @@ const EmailDetailModal = ({
   const { accounts, demoMode } = useContext(userContext);
   const [generatingAiReply, setGeneratingAiReply] = useState(false);
   const [showEarlier, setShowEarlier] = useState(false);
+  const [auto, setAuto] = useState(viewMail?.autoFollowUp ?? null);
+  const [editingAuto, setEditingAuto] = useState(false);
+  // The automatic follow-ups dialog opens on top and shares this popup's Back.
+  const [autoLevels, setAutoLevels] = useState(0);
+  const autoBack = useRef(null);
+  const nestedBack = useCallback((levels, onBack) => {
+    autoBack.current = onBack;
+    setAutoLevels(levels);
+  }, []);
 
   const editor = useEditor({
     extensions: [StarterKit],
@@ -359,8 +371,9 @@ const EmailDetailModal = ({
   // Phones: Back closes the reply check, then the follow-up form (back to the
   // thread), then the popup.
   const composeLevel = mode === "compose" && !forceCompose;
-  useBackClose(viewMail ? 1 + (composeLevel ? 1 : 0) + (showReplyCheck ? 1 : 0) : 0, () => {
-    if (showReplyCheck) setShowReplyCheck(false);
+  useBackClose(viewMail ? 1 + (composeLevel ? 1 : 0) + (showReplyCheck ? 1 : 0) + autoLevels : 0, () => {
+    if (autoLevels) autoBack.current?.();
+    else if (showReplyCheck) setShowReplyCheck(false);
     else if (composeLevel) closeCompose();
     else setViewMail(null);
   });
@@ -511,6 +524,23 @@ const EmailDetailModal = ({
     } finally {
       setMarkingReplied(false);
     }
+  };
+
+  const refreshLists = () => {
+    onFollowupSent?.();
+    handleGetSentEmails?.();
+  };
+
+  // The lists behind the popup reload, but the popup shows a copy of its row, so
+  // the new state of the series is read on its own.
+  const handleAutoChanged = async (action) => {
+    refreshLists();
+    if (action === "replied") {
+      setViewMail(null);
+      return;
+    }
+    const result = await getAutoFollowUpsApi({ gmailAccountId: accounts?.[0]?.gmailAccountId });
+    setAuto(result?.data?.find((x) => x.followUpId === viewMail.followUpId)?.auto ?? null);
   };
 
   const handleGenerateAiReply = async () => {
@@ -667,6 +697,15 @@ const EmailDetailModal = ({
 
           {mode === "thread" && (
             <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-paper px-5 py-4">
+              {(viewMail.followUpId || demoMode) && viewMail.email && (
+                <AutoFollowUpCard
+                  auto={auto}
+                  followUpId={viewMail.followUpId}
+                  replyRecorded={replyRecorded}
+                  onEdit={() => setEditingAuto(true)}
+                  onChanged={handleAutoChanged}
+                />
+              )}
               {threadItems.length > 0 ? (
                 threadItems.map((item, idx) => (
                   <Fragment key={item.id || idx}>
@@ -942,6 +981,25 @@ const EmailDetailModal = ({
         </div>
       </div>
       {import.meta.env.DEV && <MailDataToggle />}
+      {editingAuto && (
+        <AutoFollowUpModal
+          item={{
+            followUpId: viewMail.followUpId,
+            threadId: viewMail.threadId,
+            to: [viewMail.email],
+            subject: viewMail.subject,
+            sentAt: threadItems.findLast((m) => m.direction !== "incoming")?.sentAt,
+            auto,
+          }}
+          nestedBack={nestedBack}
+          onClose={() => setEditingAuto(false)}
+          onSaved={(saved) => {
+            setAuto(saved?.auto ?? null);
+            setEditingAuto(false);
+            refreshLists();
+          }}
+        />
+      )}
       {showReplyCheck && (
         <ReplyCheckDialog
           gmailUrl={getThreadGmailUrl(viewMail)}

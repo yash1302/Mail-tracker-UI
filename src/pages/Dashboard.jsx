@@ -189,6 +189,7 @@ const Dashboard = () => {
       replies: messages.filter((m) => m.direction === "incoming").length,
       isReplied: hasRecordedReply(thread),
       followUpId: thread.followUpId,
+      autoFollowUp: thread.autoFollowUp,
       gmailUrl: thread.gmailUrl,
     };
   });

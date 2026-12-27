@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { FiSend, FiPause, FiPlay, FiCheck, FiCornerUpLeft, FiUser } from "react-icons/fi";
+import { FiSend, FiPause, FiPlay, FiCheck, FiCornerUpLeft, FiRepeat, FiUser } from "react-icons/fi";
 import { userContext } from "../../context/userContext.js";
 import { useFollowUpAction } from "../../hooks/useFollowUpAction.js";
 import {
@@ -34,7 +34,7 @@ const StatusBadge = ({ row }) => {
   return null;
 };
 
-const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi, compact = false }) => {
+const FollowUpRow = ({ row, openCompose, onAutomate, handlegetFollowUpsApi, compact = false }) => {
   const { demoMode } = useContext(userContext);
   const { loadingAction, isActing, handleAction } = useFollowUpAction(row, handlegetFollowUpsApi);
 
@@ -79,6 +79,9 @@ const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi, compact = false 
             label={`More actions for ${label}`}
             disabled={isActing}
             items={[
+              ...(onAutomate && email
+                ? [{ label: "Automatic follow-ups", icon: FiRepeat, onSelect: () => onAutomate(row) }]
+                : []),
               { label: "Stop following up", icon: FiPause, onSelect: () => handleAction("snooze") },
               { label: "Mark complete", icon: FiCheck, onSelect: () => handleAction("complete") },
             ]}
@@ -89,7 +92,8 @@ const FollowUpRow = ({ row, openCompose, handlegetFollowUpsApi, compact = false 
       {status === "Stopped" && (
         <>
           <Button size="sm" icon={FiPlay} loading={loadingAction === "resume"} disabled={isActing} onClick={() => handleAction("resume")}>
-            Resume
+            {/* Resuming a paused automatic series lets it send on its own again. */}
+            {row.auto?.status === "Paused" ? "Resume automatic" : "Resume"}
           </Button>
           {!repliedAlready && (
             <Button

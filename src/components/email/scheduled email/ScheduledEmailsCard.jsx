@@ -71,6 +71,12 @@ const errorTextOf = (email) => {
 // An old record or a bad import may have no recipient list.
 const recipientsOf = (email) => email.to || [];
 
+// "+ 3 follow-ups" for an email with automatic follow-ups, else "".
+const followUpsText = (email) => {
+  const n = email.followUps?.steps?.length || 0;
+  return n ? `+ ${n} follow-up${n === 1 ? "" : "s"}` : "";
+};
+
 // Phones: "Dec 28, 9:00 AM" (the year only when it isn't this year); "" when
 // the date is missing or broken.
 const shortWhen = (date) => {
@@ -155,6 +161,9 @@ const PhoneRow = ({ email, onEdit, onCancel }) => {
                 <span className="sr-only">Attachments:</span>
                 {files}
               </span>
+            )}
+            {followUpsText(email) && (
+              <span className={`whitespace-nowrap ${META_ITEM}`}>{followUpsText(email)}</span>
             )}
           </span>
         </span>
@@ -337,6 +346,9 @@ const ScheduledEmailsCard = () => {
           </td>
           <td className="px-4 py-3">
             <Badge tone={STATUS_TONE[email.status]}>{statusLabel(email.status)}</Badge>
+            {followUpsText(email) && (
+              <p className="mt-1 whitespace-nowrap text-[12px] text-ink-3">{followUpsText(email)}</p>
+            )}
             {errorText && (
               <p
                 title={errorText}

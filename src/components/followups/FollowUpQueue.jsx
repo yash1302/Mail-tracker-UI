@@ -5,6 +5,7 @@ import FilterTabs from "./FilterTabs.jsx";
 import FollowUpRow from "./FollowUpRow.jsx";
 import FollowUpPhoneRow, { FollowUpPhoneSkeletonRow } from "./FollowUpPhoneRow.jsx";
 import { userContext } from "../../context/userContext.js";
+import AutoFollowUpModal from "../autofollowups/AutoFollowUpModal.jsx";
 import EmailDetailModal from "../modals/EmailDetailModal.jsx";
 import Button from "../common/Button.jsx";
 import Skeleton from "../common/Skeleton.jsx";
@@ -51,6 +52,7 @@ const FollowUpQueue = ({
   counts,
   queue,
   handlegetFollowUpsApi,
+  onAutomated,
   isLoadingQueue = false,
 }) => {
   // Phones open on what needs doing; desktop keeps All.
@@ -61,10 +63,12 @@ const FollowUpQueue = ({
   const { demoMode } = useContext(userContext);
   const [viewMail, setViewMail] = useState(null);
   const [forceCompose, setForceCompose] = useState(false);
+  const [automating, setAutomating] = useState(null);
 
   const toViewMail = (row) => ({
     threadId: row.threadId,
     followUpId: row.followUpId || row.id,
+    autoFollowUp: row.auto,
     gmailUrl: row.gmailUrl,
     isReplied: row.isReplied,
     subject: row.subject,
@@ -223,6 +227,7 @@ const FollowUpQueue = ({
                     key={row.followUpId || row.id || i}
                     row={row}
                     onOpen={openPhoneRow}
+                    onAutomate={setAutomating}
                     handlegetFollowUpsApi={handlegetFollowUpsApi}
                   />
                 ))}
@@ -280,6 +285,7 @@ const FollowUpQueue = ({
                 key={row.followUpId || row.id || i}
                 row={row}
                 openCompose={openCompose}
+                onAutomate={setAutomating}
                 handlegetFollowUpsApi={handlegetFollowUpsApi}
               />
             ))}
@@ -294,8 +300,19 @@ const FollowUpQueue = ({
 
       <PullToRefresh
         onRefresh={handleRefresh}
-        disabled={isLoadingQueue || isRefreshing || !!viewMail}
+        disabled={isLoadingQueue || isRefreshing || !!viewMail || !!automating}
       />
+
+      {automating && (
+        <AutoFollowUpModal
+          item={{ ...automating, followUpId: automating.followUpId || automating.id, auto: automating.auto ?? null }}
+          onClose={() => setAutomating(null)}
+          onSaved={() => {
+            setAutomating(null);
+            onAutomated?.();
+          }}
+        />
+      )}
 
       {viewMail && (
         <EmailDetailModal

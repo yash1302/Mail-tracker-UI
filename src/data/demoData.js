@@ -1385,3 +1385,70 @@ export const demoAccount = {
   gmailAccountId: "demo-gmail",
   isPrimary: true,
 };
+
+// Sample drafts for "Write with AI" in demo mode.
+export const DEMO_AI_FOLLOWUPS = [
+  {
+    waitDays: 3,
+    body: "<p>Hi,</p><p>I wanted to check that my application for the Full Stack Developer role reached you. The project closest to your stack is the React and Node.js dashboard I linked in my first email.</p><p>Happy to answer any questions.</p><p>Regards,<br>Alex Morgan</p>",
+  },
+  {
+    waitDays: 5,
+    body: "<p>Hi,</p><p>Following up once more on the Full Stack Developer role. I'm free for a short call this week or next if that helps.</p><p>Regards,<br>Alex Morgan</p>",
+  },
+  {
+    waitDays: 7,
+    body: "<p>Hi,</p><p>I'll leave it here after this one. If the role is still open, I'd be glad to talk, and if it's filled, thank you for your time.</p><p>Regards,<br>Alex Morgan</p>",
+  },
+];
+
+const demoDay = (days, hour = 10) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  date.setHours(hour, 30, 0, 0);
+  return date.toISOString();
+};
+
+const demoSteps = (sentDays) =>
+  DEMO_AI_FOLLOWUPS.map((step, i) => ({
+    ...step,
+    sentAt: sentDays[i] === undefined ? null : demoDay(sentDays[i]),
+  }));
+
+const demoAuto = (id, to, subject, sentDays, auto) => ({
+  followUpId: `demo-auto-${id}`,
+  threadId: `demo-auto-thread-${id}`,
+  to: [to],
+  subject,
+  gmailUrl: "",
+  auto: {
+    stoppedReason: null,
+    nextSendAt: null,
+    sentCount: sentDays.length,
+    totalCount: 3,
+    remindBefore: true,
+    lastError: null,
+    steps: demoSteps(sentDays),
+    ...auto,
+  },
+});
+
+// Automatic follow-ups in demo mode. A function, so the dates are always ahead.
+export const DEMO_AUTO_FOLLOWUPS = () => [
+  demoAuto(1, "talent@northwind.com", "Application for React Developer", [-2], {
+    status: "Active",
+    nextSendAt: demoDay(3),
+  }),
+  demoAuto(2, "hiring@bluepeak.io", "Full Stack Developer, remote", [], {
+    status: "Active",
+    nextSendAt: demoDay(4, 15),
+  }),
+  demoAuto(3, "jobs@acmelabs.com", "Node.js Engineer Application", [-6], { status: "Paused" }),
+  demoAuto(4, "careers@brightcart.com", "Frontend Engineer", [-9, -4], {
+    status: "Stopped",
+    stoppedReason: "REPLIED",
+  }),
+  demoAuto(5, "hr@globex.com", "Software Engineer Application", [-20, -15, -8], {
+    status: "Completed",
+  }),
+];

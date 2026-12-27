@@ -26,7 +26,7 @@ const FEATURES = [
   {
     title: "Automatic follow-up queue",
     detail:
-      "If no reply has been recorded for an application after 7 days, it's added to your follow-up queue. Before a follow-up goes out, you're asked whether they already replied.",
+      "If no reply has been recorded for an application after 7 days, it's added to your follow-up queue. Before you send one, you're asked whether they already replied.",
   },
   {
     title: "AI-written follow-ups",

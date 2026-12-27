@@ -227,6 +227,45 @@ export const generateAIReplyApi = async (emailData) => {
   }
 };
 
+// Follow-ups Mail Tracker sends by itself. `followUps` is { steps, remindBefore, timezone }.
+export const getAutoFollowUpsApi = async (params) => {
+  try {
+    const response = await axiosclient.get(apiConfig.AUTO_FOLLOWUPS, { params });
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, "Failed to load automatic follow-ups");
+  }
+};
+
+export const saveAutoFollowUpApi = async (followUpId, followUps) => {
+  try {
+    const response = await axiosclient.put(`/api/followup/${followUpId}/auto`, followUps);
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, "Failed to save the automatic follow-ups");
+  }
+};
+
+export const stopAutoFollowUpApi = async (followUpId) => {
+  try {
+    const response = await axiosclient.delete(`/api/followup/${followUpId}/auto`);
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, "Failed to stop the automatic follow-ups");
+  }
+};
+
+// Drafts only, for the user to review: { subject, body } for a new email,
+// { threadId } for one already sent.
+export const generateAIFollowUpsApi = async (payload) => {
+  try {
+    const response = await axiosclient.post(apiConfig.GENERATE_AI_FOLLOWUPS, payload);
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, "Failed to write the follow-ups");
+  }
+};
+
 export const scheduleEmailApi = async (formData) => {
   try {
     const response = await axiosclient.post(apiConfig.SCHEDULE, formData);

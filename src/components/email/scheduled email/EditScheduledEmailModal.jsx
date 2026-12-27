@@ -7,6 +7,9 @@ import { toast } from "react-toastify";
 import Modal, { ModalFooter, ModalHeader } from "../../common/Modal.jsx";
 import Button from "../../common/Button.jsx";
 import ConfirmDialog from "../../common/ConfirmDialog.jsx";
+import ComposeFollowUps from "../../autofollowups/ComposeFollowUps.jsx";
+import useFollowUpSteps from "../../../hooks/useFollowUpSteps.js";
+import { toFollowUps } from "../../../utils/autoFollowUps.js";
 import useBackClose from "../../../hooks/useBackClose.js";
 import { Input, Label } from "../../common/Field.jsx";
 import AttachmentZone from "../../drafts/AttachmentZone.jsx";
@@ -29,6 +32,12 @@ const countHint = (value) => {
   return n > 1 ? `${formatCount(n)} recipients` : null;
 };
 
+// What the follow-ups field would send, to tell whether it was changed.
+const followUpsKey = (steps = [], remindBefore = true) =>
+  steps.length
+    ? JSON.stringify([steps.map((s) => [Number(s.waitDays), s.body]), remindBefore])
+    : "";
+
 const EditScheduledEmailModal = ({ email, onClose, onSaved, demoMode = false }) => {
   const initialTime = toLocalInputValue(email.scheduledAt);
   const [to, setTo] = useState((email.to || []).join(", "));
@@ -39,6 +48,10 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved, demoMode = false }) 
   const [scheduleAt, setScheduleAt] = useState(initialTime);
   const [attachments, setAttachments] = useState(email.attachments || []);
   const [saving, setSaving] = useState(false);
+  const followUps = useFollowUpSteps(email.followUps || undefined);
+  const followUpsChanged =
+    followUpsKey(followUps.enabled ? followUps.steps : [], followUps.remindBefore) !==
+    followUpsKey(email.followUps?.steps, email.followUps?.remindBefore);
   const [isPhone] = useState(() => window.matchMedia(PHONE).matches);
   // Phones ask before throwing away changes (×, or the phone's Back), as the
   // draft dialog does. Desktop keeps its one-click Cancel.
@@ -78,6 +91,7 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved, demoMode = false }) 
       toast.warning(error);
       return;
     }
+    if (followUps.enabled && !followUps.check()) return;
 
     if (demoMode) {
       toast.info("Demo mode — scheduled emails can't be changed.");
@@ -103,6 +117,16 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved, demoMode = false }) 
       formData.append("timezone", userTimezone());
     }
 
+    // Left out, the server keeps them; empty turns them off.
+    if (followUpsChanged) {
+      formData.append(
+        "followUps",
+        followUps.enabled
+          ? JSON.stringify(toFollowUps(followUps.steps, followUps.remindBefore))
+          : "",
+      );
+    }
+
     setSaving(true);
     try {
       const result = await updateScheduledEmailApi(email.id, formData);
@@ -124,7 +148,8 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved, demoMode = false }) 
     subject !== (email.subject || "") ||
     body !== (email.htmlBody || "") ||
     scheduleAt !== initialTime ||
-    attachments !== (email.attachments || []);
+    attachments !== (email.attachments || []) ||
+    followUpsChanged;
   const leave = () => {
     if (saving) return;
     if (isPhone && hasChanges()) setAskLeave(true);
@@ -240,6 +265,15 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved, demoMode = false }) 
             <Label>Attachments</Label>
             <AttachmentZone attachments={attachments} onChange={setAttachments} />
           </div>
+
+          <ComposeFollowUps
+            series={followUps}
+            subject={subject}
+            body={body}
+            from={scheduleAt || null}
+            recipientCount={parseEmailList(to).length}
+            disabled={saving}
+          />
         </fieldset>
 
         <ModalFooter className="max-md:hidden">
