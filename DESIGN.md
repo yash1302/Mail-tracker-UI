@@ -162,6 +162,18 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: a ~5s toast covered the card's Sign up button; native snackbars sit above a bottom sheet for the same reason. Reference: the `--toast-lift` rule in `src/index.css`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/demo-tour) -->
 
+- **A form works from the keyboard: each field has a `name` and the right `autoComplete` (`username` + `current-password` on sign-in), `enterKeyHint="next"` moves Return to the next field and the last field says `"go"` (or `"send"`).** Submitting with a required field empty focuses that field and turns only it red (`aria-invalid`, `aria-describedby` pointing at the message, `border-bad!`, since `border-line` otherwise wins); the message clears as soon as the user types. Below `md`, the last field gets `max-md:scroll-mb-24` so the main button rides above the keyboard, and an error from the server shows inline above the main button (`role="alert"`, wrapping with `[overflow-wrap:anywhere]`, scrolled into view) instead of a toast; desktop keeps its toast.
+  Why: a bottom toast sits under the phone keyboard and over the main button, so a failed sign-in looked like nothing happened; an empty submit that reds every field, or leaves the cursor elsewhere, makes the user hunt for what's wrong. Reference: `src/pages/Login.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/login-signup) -->
+
+- **A Back button in a phone app bar goes back only when the app has history to go back to (`window.history.state?.idx > 0 ? -1 : "/"`), otherwise to the app's home.** A button that hands off to another site (Continue with Google) disables on tap and shows a spinner until the page leaves, and re-enables on `pageshow` when `event.persisted`, so the browser's Back doesn't return to a dead button.
+  Why: someone who opened `/login` from a link would otherwise leave the site with Back, and a slow Google redirect invited a second tap and a double redirect. Reference: `goBack` in `src/pages/Login.jsx`, the Google button in `src/pages/Signup.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/login-signup) -->
+
+- **Phones offer the same actions and the same copy as desktop; a phone layout rearranges them but never adds a method, entry point or statement desktop lacks (a Google button on login, an "Explore the demo" link, a legal line).** Ideas like these go under "Needs you" for the user to decide at every width.
+  Why: the phone version is the desktop app made native, not a different product; a sign-in method or a legal statement that exists only on phones is a product decision, not a layout one. Reference: login-signup B in `docs/mobile-handoff/PHONE_PROGRESS.md`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/login-signup) -->
+
 ## Copy
 
 - **Placeholders must fit without being cut off at 320px with the 16px touch font.** In a full-width field inside a card that means about 24 characters or fewer. Shorten the wording instead of letting it be cut; changing the placeholder text on desktop too is acceptable.
