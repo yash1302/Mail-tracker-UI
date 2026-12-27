@@ -54,7 +54,7 @@ const AttachmentPreviewModal = ({ file, onClose }) => {
         aria-modal="true"
         aria-label={name}
         onClick={(e) => e.stopPropagation()}
-        className="animate-rise flex h-dvh w-full flex-col overflow-hidden border-line bg-surface md:h-[90vh] md:w-[90vw] md:rounded-lg md:border"
+        className="animate-rise flex h-dvh w-full flex-col overflow-hidden border-line bg-surface max-md:pad-safe md:h-[90vh] md:w-[90vw] md:rounded-lg md:border"
       >
         <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
           {/* Phones cut the name in the middle so the extension stays visible. */}

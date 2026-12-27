@@ -17,8 +17,9 @@ const MainLayout = () => {
 
   return (
     // h-dvh, not h-screen: 100vh on a phone is taller than the visible area while the
-    // address bar shows.
-    <div className="flex h-dvh overflow-hidden bg-paper">
+    // address bar shows. data-app-shell + pad-safe-shell keep the notch and the side
+    // insets clear (the tab bar pads the home bar itself); env() is 0 without a notch.
+    <div data-app-shell className="pad-safe-shell flex h-dvh overflow-hidden bg-paper">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <Navbar />

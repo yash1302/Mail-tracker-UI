@@ -92,6 +92,27 @@
     scrollbar-width: thin;
     scrollbar-color: var(--color-line-strong) transparent;
   }
+
+  /* viewport-fit=cover (index.html) lets pages reach under the notch and home bar, for
+     the home-screen app. Pages outside the app shell (landing, login, privacy…) pad back
+     out here; the shell pads itself (pad-safe-shell). env() is 0 without a notch, so
+     desktop and ordinary browser tabs don't move. */
+  body:not(:has([data-app-shell])) {
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+}
+
+/* Full-screen phone dialogs: content clears the notch, home bar and landscape sides. */
+@utility pad-safe {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+/* MainLayout: top and sides only; TabBar pads the home bar (bottom) itself. */
+@utility pad-safe-shell {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+    env(safe-area-inset-left, 0px);
 }
 
 @utility label-caps {

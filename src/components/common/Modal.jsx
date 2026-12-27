@@ -58,7 +58,7 @@ const Modal = ({ children, onClose, width = "540px", fullScreen = false }) => {
         style={{ width }}
         className={`animate-rise flex max-w-full flex-col overflow-hidden border-line bg-surface shadow-[0_24px_64px_rgb(23_23_26/0.18)] ${
           fullScreen
-            ? "h-dvh md:h-auto md:max-h-[calc(100dvh-2rem)] md:rounded-lg md:border"
+            ? "h-dvh max-md:pad-safe md:h-auto md:max-h-[calc(100dvh-2rem)] md:rounded-lg md:border"
             : "max-h-[calc(100dvh-2rem)] rounded-lg border"
         }`}
       >
