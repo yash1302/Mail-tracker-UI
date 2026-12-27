@@ -328,6 +328,9 @@ const LandingPage = () => {
             <a href="/terms" className={FOOTER_LINK}>
               Terms of Service
             </a>
+            <a href="/support" className={FOOTER_LINK}>
+              Support
+            </a>
           </nav>
         </div>
       </footer>
