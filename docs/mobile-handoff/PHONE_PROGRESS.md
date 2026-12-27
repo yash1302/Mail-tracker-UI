@@ -8,7 +8,7 @@ At start: `npm run lint` passes, `npm run build` passes (only the existing >500 
 
 | # | Branch | Last finished step | State |
 |---|---|---|---|
-| 0 | `mobile/all` | setup | pushed |
+| 0 | `mobile/all` | all 14 merged | end pass next |
 | 1 | `mobile/app-shell` | F | pushed, merged into `mobile/all` |
 | 2 | `mobile/compose` | F | pushed, merged into `mobile/all` |
 | 3 | `mobile/email-popup` | F | pushed, merged into `mobile/all` |
@@ -22,7 +22,7 @@ At start: `npm run lint` passes, `npm run build` passes (only the existing >500 
 | 11 | `mobile/demo-tour` | F | pushed, merged into `mobile/all` |
 | 12 | `mobile/login-signup` | F | pushed, merged into `mobile/all` |
 | 13 | `mobile/public-pages` | F | pushed, merged into `mobile/all` |
-| 14 | `mobile/home-screen-app` | F | ready to push |
+| 14 | `mobile/home-screen-app` | F | pushed, merged into `mobile/all` |
 
 ## Step notes
 
