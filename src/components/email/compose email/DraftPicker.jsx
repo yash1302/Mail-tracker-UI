@@ -4,7 +4,7 @@ import { getDraftsApi } from "../../../utils/api.utils.js";
 import { userContext } from "../../../context/userContext.js";
 import { DROPDOWN_DEMO_DRAFTS } from "../../../data/demoData.js";
 import { useDevDataState } from "../../../dev/useDevDataState.js";
-import { COMPOSE_FIXTURES } from "../../../dev/composeFixtures.js";
+import { composeFixtures } from "../../../dev/composeFixtures.js";
 
 const DraftPicker = ({ setSubject, setShowDraftPicker, addFiles, setDraftId, editor }) => {
   const [drafts, setDrafts] = useState([]);
@@ -14,7 +14,7 @@ const DraftPicker = ({ setSubject, setShowDraftPicker, addFiles, setDraftId, edi
   const fetchDrafts = useCallback(async () => {
     try {
       if (import.meta.env.DEV && devData) {
-        setDrafts(COMPOSE_FIXTURES[devData].drafts);
+        setDrafts(composeFixtures()[devData].drafts);
         return;
       }
       if (demoMode) {

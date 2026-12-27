@@ -51,7 +51,7 @@ import { parseEmailList } from "../../../utils/emailList.js";
 import DevDataToggle from "../../../dev/DevDataToggle.jsx";
 import { useDevDataState, useDevDialog } from "../../../dev/useDevDataState.js";
 import { devMissingPrompt } from "../../../dev/sheetFixtures.js";
-import { COMPOSE_FIXTURES } from "../../../dev/composeFixtures.js";
+import { composeFixtures } from "../../../dev/composeFixtures.js";
 
 const EmailFormCard = ({
   setSubject,
@@ -419,7 +419,7 @@ const EmailFormCard = ({
   const devData = useDevDataState();
   useEffect(() => {
     if (!import.meta.env.DEV || !editor) return;
-    const f = devData ? COMPOSE_FIXTURES[devData] : COMPOSE_FIXTURES.empty;
+    const f = devData ? composeFixtures()[devData] : composeFixtures().empty;
     setRecipients(f.recipients);
     setRecipientInput(f.recipientInput);
     setCCRecipients(f.cc);
@@ -439,7 +439,7 @@ const EmailFormCard = ({
   const devDialog = useDevDialog();
   useEffect(() => {
     if (!import.meta.env.DEV || devDialog !== "missing") return;
-    const f = COMPOSE_FIXTURES[devData];
+    const f = composeFixtures()[devData];
     setMissingPrompt(devMissingPrompt(f.recipients, extractTemplateKeys(f.subject, f.body)));
   }, [devDialog, devData]);
 

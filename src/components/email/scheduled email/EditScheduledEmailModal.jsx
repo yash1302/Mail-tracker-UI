@@ -145,7 +145,7 @@ const EditScheduledEmailModal = ({ email, onClose, onSaved, demoMode = false }) 
       <Modal onClose={close} width="580px" fullScreen>
         {/* Phones: a native full-screen bar, × on the left, Save on the right; the
             desktop header and footer below are unchanged from md up. */}
-        <header className="flex shrink-0 items-center gap-2 border-b border-line px-5 py-3 md:hidden">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-5 md:hidden">
           <Button
             variant="ghost"
             size="icon"

@@ -155,7 +155,7 @@ const DraftModal = ({
         {/* Phones: a native full-screen bar with one exit on the left (× or, while
             editing, Back to the read-only view) and the main action on the right.
             The desktop header and footer below are unchanged from md up. */}
-        <header className="flex shrink-0 items-center gap-2 border-b border-line px-5 py-3 md:hidden">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-5 md:hidden">
           {isEdit ? (
             <Button
               variant="ghost"

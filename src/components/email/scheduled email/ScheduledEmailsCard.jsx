@@ -401,6 +401,16 @@ const ScheduledEmailsCard = () => {
             </button>
           ))}
         </div>
+        {/* Phones: the same borderless 44px icon as Refresh on Dashboard and Follow-ups. */}
+        <button
+          type="button"
+          onClick={fetchScheduled}
+          disabled={isLoading || demoMode}
+          aria-label={isLoading ? "Refreshing" : "Refresh"}
+          className="-my-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-2 active:bg-paper-2 disabled:opacity-50 md:hidden"
+        >
+          <FiRefreshCw size={16} className={isLoading ? "animate-spin motion-reduce:animate-none" : ""} />
+        </button>
         <Button
           size="sm"
           icon={FiRefreshCw}
@@ -408,9 +418,9 @@ const ScheduledEmailsCard = () => {
           loading={isLoading}
           disabled={demoMode}
           aria-label="Refresh"
-          className="max-md:h-9 max-md:w-9 max-md:justify-center max-md:px-0"
+          className="max-md:hidden"
         >
-          <span className="max-md:hidden">Refresh</span>
+          Refresh
         </Button>
       </div>
 

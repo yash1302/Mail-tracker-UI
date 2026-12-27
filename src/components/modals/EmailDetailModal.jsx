@@ -567,6 +567,8 @@ const EmailDetailModal = ({
           {/* In compose mode on phones the header is the native compose bar: Back, who
               it goes to, Send and a ••• menu (the footer is desktop only). Avatar,
               status and × give way there; Back already leaves compose. */}
+          {/* Phones, thread view: × sits on the left, the one exit of every full-screen
+              dialog (drafts, contacts, scheduled edit); desktop keeps it on the right. */}
           <header className="flex shrink-0 items-center gap-2 border-b border-line px-5 py-4 md:gap-3">
             {mode === "compose" && (
               <Button
@@ -659,7 +661,7 @@ const EmailDetailModal = ({
               icon={FiX}
               onClick={() => setViewMail(null)}
               aria-label="Close"
-              className={mode === "compose" ? "max-md:hidden" : "max-md:-my-1.5 max-md:-mr-2 max-md:h-11 max-md:w-11"}
+              className={mode === "compose" ? "max-md:hidden" : "max-md:order-first max-md:-my-1.5 max-md:-ml-2 max-md:h-11 max-md:w-11"}
             />
           </header>
 
