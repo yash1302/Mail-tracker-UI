@@ -12,7 +12,7 @@ export const ModalHeader = ({ title, subtitle, onClose, children }) => (
       <button
         onClick={onClose}
         aria-label="Close"
-        className="-mr-1.5 -mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
+        className="-mr-1.5 -mt-0.5 flex h-7 w-7 shrink-0 max-md:-mr-3 max-md:-mt-2 max-md:-mb-2 max-md:h-11 max-md:w-11 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
       >
         <FiX size={16} />
       </button>
@@ -30,7 +30,9 @@ export const ModalFooter = ({ className = "", children }) => (
 
 const openModals = [];
 
-const Modal = ({ children, onClose, width = "540px" }) => {
+// `fullScreen`: below md the dialog fills the screen (a long task, as in a native
+// app); from md up it is the same centred dialog as without it.
+const Modal = ({ children, onClose, width = "540px", fullScreen = false }) => {
   useEffect(() => {
     const id = Symbol();
     openModals.push(id);
@@ -47,14 +49,18 @@ const Modal = ({ children, onClose, width = "540px" }) => {
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-ink/35 ${fullScreen ? "md:pad-safe-4" : "pad-safe-4"}`}
     >
       <div
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
         style={{ width }}
-        className="animate-rise flex max-h-[calc(100vh-2rem)] max-w-full flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[0_24px_64px_rgb(23_23_26/0.18)]"
+        className={`animate-rise flex max-w-full flex-col overflow-hidden border-line bg-surface shadow-[0_24px_64px_rgb(23_23_26/0.18)] ${
+          fullScreen
+            ? "h-dvh max-md:pad-safe md:h-auto md:max-h-safe-dialog md:rounded-lg md:border"
+            : "max-h-safe-dialog rounded-lg border"
+        }`}
       >
         {children}
       </div>

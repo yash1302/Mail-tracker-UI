@@ -342,9 +342,13 @@ const PrivacyPolicy = () => {
   ];
 
   return (
-    <main className="min-h-screen bg-paper px-6 py-10">
-      <article className="mx-auto max-w-2xl">
-        <a href="/landing" aria-label="Mail Tracker home">
+    <main className="min-h-svh bg-paper px-6 py-10">
+      <article className="mx-auto max-w-2xl max-md:[overflow-wrap:anywhere]">
+        <a
+          href="/landing"
+          aria-label="Mail Tracker home"
+          className="max-md:relative max-md:before:absolute max-md:before:-inset-3 max-md:before:content-['']"
+        >
           <Logo />
         </a>
         <header className="mb-10 mt-12 border-b border-line pb-8">

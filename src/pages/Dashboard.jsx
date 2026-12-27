@@ -10,12 +10,13 @@ import { userContext } from "../context/userContext.js";
 import { hasRecordedReply } from "../utils/replies.js";
 import { recipientLabel, shortDate } from "../utils/recipient.js";
 import { toast } from "react-toastify";
-import { FiArrowRight } from "react-icons/fi";
-import Panel from "../components/common/Panel.jsx";
-import Button from "../components/common/Button.jsx";
+import DashboardPanel from "../components/dashboard/DashboardPanel.jsx";
 import { DASHBOARD_DEMO_EMAILS, DEMO_KPI } from "../data/demoData.js";
 import DemoConversionToast from "../components/Democonversiontoast.jsx";
 import DemoWalkthrough from "../components/Demowalkthrough.jsx";
+import { useDevDashboard } from "../dev/dashboardFixtures.js";
+import { DashboardDataToggle, TourDataToggle } from "../dev/ScheduledDataToggle.jsx";
+import { useDevTourSteps } from "../dev/tourFixtures.js";
 
 const WALKTHROUGH_STEPS = [
   {
@@ -27,11 +28,13 @@ const WALKTHROUGH_STEPS = [
     key: "followups",
     title: "Auto follow-up queue",
     desc: "No reply recorded after 7 days? It lands here automatically. One click sends the follow-up.",
+    phoneDesc: "No reply recorded after 7 days? It lands here automatically. One tap sends the follow-up.",
   },
   {
     key: "outreach",
     title: "Recent outreach",
     desc: "Every application you've sent, with opens, clicks, and recorded replies. Click any row to see the full thread.",
+    phoneDesc: "Every application you've sent, with opens, clicks, and recorded replies. Tap any row to see the full thread.",
   },
 ];
 
@@ -43,6 +46,7 @@ const Dashboard = () => {
   const [emails, setEmails] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [kpiLoading, setKpiLoading] = useState(false);
   const [followupRefreshKey, setFollowupRefreshKey] = useState(0);
   const [analyticsFilter, setAnalyticsFilter] = useState("7d");
   const [kpi, setKpi] = useState({
@@ -77,6 +81,7 @@ const Dashboard = () => {
       return;
     }
     if (!accounts?.length) return;
+    setKpiLoading(true);
     try {
       const result = await getDashboardKPI(
         accounts[0].id,
@@ -86,6 +91,8 @@ const Dashboard = () => {
       setKpi(result.data.data);
     } catch (_error) {
       console.error("Failed to fetch KPI:", _error);
+    } finally {
+      setKpiLoading(false);
     }
   }, [accounts, analyticsFilter, demoMode]);
 
@@ -143,7 +150,13 @@ const Dashboard = () => {
     }
   }, [accounts, demoMode, refreshAll]);
 
-  const formattedEmails = emails.slice(0, 10).map((thread) => {
+  // Dev-only ?dash=<state> fixtures (null otherwise).
+  const dev = useDevDashboard();
+  const devTourSteps = useDevTourSteps();
+  const shownKpi = dev?.kpi ?? kpi;
+  const shownLoading = dev?.loading ?? isLoading;
+
+  const formattedEmails = (dev?.emails ?? emails).slice(0, 10).map((thread) => {
     const messages = thread.messages || [];
     const lastMessage = messages[messages.length - 1] || {};
 
@@ -180,26 +193,40 @@ const Dashboard = () => {
   });
 
   const highlight = (isActive) =>
-    isActive ? "ring-2 ring-stamp ring-offset-4 ring-offset-paper rounded-lg" : "";
+    isActive ? "ring-2 ring-stamp ring-offset-4 ring-offset-paper rounded-lg max-md:scroll-mt-2" : "";
 
   return (
-    <DemoWalkthrough steps={demoMode ? WALKTHROUGH_STEPS : []}>
+    <DemoWalkthrough steps={demoMode ? (devTourSteps ?? WALKTHROUGH_STEPS) : []} paused={!!viewMail}>
       {(activeKey, isStepActive) => (
-        <div className="flex h-full min-h-0 flex-col gap-6">
+        // Phones: natural height so <main> is the one scrolling area.
+        // While the tour runs, phones get room at the end so the last section can
+        // scroll to the top, clear of the tour card.
+        <div
+          className={`flex min-h-0 flex-col gap-5 pb-5 md:h-full md:gap-6 md:pb-0 ${activeKey ? "max-md:pb-[50dvh]" : ""}`}
+        >
           <AddonOnboarding />
 
-          <div className={`transition-shadow ${highlight(isStepActive("analytics"))}`}>
+          <div
+            data-tour="analytics"
+            data-tour-active={isStepActive("analytics") || undefined}
+            className={`transition-shadow ${highlight(isStepActive("analytics"))}`}
+          >
             <AnalyticsCards
-              kpi={kpi}
+              kpi={shownKpi}
               onRefresh={handleRefresh}
               isRefreshing={isRefreshing}
+              isLoading={dev?.loading ?? kpiLoading}
               analyticsFilter={analyticsFilter}
               setAnalyticsFilter={setAnalyticsFilter}
             />
           </div>
 
-          <div className="grid min-h-[420px] flex-1 grid-cols-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
-            <div className={`flex min-h-0 flex-col ${highlight(isStepActive("followups"))}`}>
+          <div className="grid grid-cols-1 gap-5 md:min-h-[420px] md:flex-1 md:gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+            <div
+              data-tour="followups"
+              data-tour-active={isStepActive("followups") || undefined}
+              className={`flex min-h-0 flex-col ${highlight(isStepActive("followups"))}`}
+            >
               <FollowupQueue
                 refreshKey={followupRefreshKey}
                 onReplied={refreshAll}
@@ -211,15 +238,14 @@ const Dashboard = () => {
               />
             </div>
 
-            <Panel
+            <DashboardPanel
               title="Recent outreach"
-              meta={!isLoading && formattedEmails.length ? `last ${formattedEmails.length}` : null}
-              action={
-                <Button variant="ghost" size="sm" onClick={() => navigate("/send_mail")}>
-                  View all <FiArrowRight size={13} />
-                </Button>
-              }
+              meta={!shownLoading && formattedEmails.length ? `last ${formattedEmails.length}` : null}
+              phoneMeta={false}
+              onSeeAll={() => navigate("/send_mail")}
               className={highlight(isStepActive("outreach"))}
+              data-tour="outreach"
+              data-tour-active={isStepActive("outreach") || undefined}
             >
               <OutreachTable
                 recentOutreachPreview={formattedEmails}
@@ -227,9 +253,10 @@ const Dashboard = () => {
                   trackInteraction();
                   setViewMail(row);
                 }}
-                isLoading={isLoading}
+                isLoading={shownLoading}
+                phoneLimit={3}
               />
-            </Panel>
+            </DashboardPanel>
           </div>
 
           {viewMail && (
@@ -247,8 +274,15 @@ const Dashboard = () => {
             />
           )}
 
+          {import.meta.env.DEV && <DashboardDataToggle />}
+          {import.meta.env.DEV && <TourDataToggle />}
+
           {demoMode && (
-            <DemoConversionToast interactionCount={interactionCount} threshold={2} />
+            <DemoConversionToast
+              interactionCount={interactionCount}
+              threshold={2}
+              paused={!!viewMail || !!activeKey}
+            />
           )}
         </div>
       )}

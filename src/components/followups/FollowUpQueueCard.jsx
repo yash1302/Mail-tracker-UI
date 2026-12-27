@@ -8,7 +8,7 @@ const FollowUpQueueCard = ({ counts, FOLLOWUP_THRESHOLD_DAYS }) => {
   ];
 
   return (
-    <section className="grid grid-cols-1 rounded-lg border border-line bg-surface md:grid-cols-[1fr_auto]">
+    <section className="grid grid-cols-1 rounded-lg border border-line bg-surface max-md:hidden md:grid-cols-[1fr_auto]">
       <div className="flex flex-col justify-center gap-1 px-5 py-4">
         <p className="label-caps">Rule</p>
         <p className="text-[14px] text-ink">

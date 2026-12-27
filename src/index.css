@@ -32,6 +32,13 @@
 }
 
 @layer base {
+  html {
+    /* The browser's gray tap flash; press feedback comes from :active below. */
+    -webkit-tap-highlight-color: transparent;
+    /* No font inflation when a phone turns to landscape. */
+    -webkit-text-size-adjust: 100%;
+  }
+
   html,
   body {
     background: var(--color-paper);
@@ -56,9 +63,84 @@
     cursor: pointer;
   }
 
+  /* Fires click on tap without waiting to see if it's a double-tap zoom. */
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  /* A long press on a control shouldn't select its label or open the link callout. */
+  button,
+  [role="button"] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Hover is off on touch (Tailwind v4 gates hover:), so touch gets feedback on press,
+     the moment the finger lands. Mouse users see no change. */
+  @media (pointer: coarse) {
+    button:not(:disabled):active,
+    a:active,
+    [role="button"]:not([aria-disabled="true"]):active {
+      opacity: 0.7;
+    }
+  }
+
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  /* viewport-fit=cover (index.html) lets pages reach under the notch and home bar, for
+     the home-screen app. Pages outside the app shell (landing, login, privacy…) pad back
+     out here; the shell pads itself (pad-safe-shell). env() is 0 without a notch, so
+     desktop and ordinary browser tabs don't move. */
+  /* Phones and the home-screen app: inside the app shell the page itself never scrolls,
+     so a pull that reaches the root (on the header, the tab bar, or past the end of a
+     dialog's list) would only trigger pull-to-refresh and reload the app mid-task. Only
+     the vertical axis, and not on desktop, where overscroll on the root also drives
+     touchpad swipe back/forward. Pages outside the shell are documents and keep it. */
+  @media (max-width: 767.98px), (display-mode: standalone) {
+    html:has([data-app-shell]) {
+      overscroll-behavior-y: none;
+    }
+  }
+
+  body:not(:has([data-app-shell])) {
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+}
+
+/* Full-screen phone dialogs: content clears the notch, home bar and landscape sides. */
+@utility pad-safe {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+/* Centred dialogs (Modal): keep their 1rem gap, or the inset where it is larger, so a
+   tall dialog never reaches under the notch, the home bar or a landscape side. With no
+   insets these equal p-4 and max-h-[calc(100dvh-2rem)]. */
+@utility pad-safe-4 {
+  padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
+    max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+}
+@utility max-h-safe-dialog {
+  max-height: calc(
+    100dvh - max(1rem, env(safe-area-inset-top, 0px)) - max(1rem, env(safe-area-inset-bottom, 0px))
+  );
+}
+
+/* MainLayout: top and sides; below md the TabBar pads the home bar (bottom) itself.
+   From md (a phone in landscape gets the sidebar layout) nothing else does, so the shell
+   pads the bottom too and the sidebar's last button stays clear of the home bar. */
+@utility pad-safe-shell {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+    env(safe-area-inset-left, 0px);
+  @media (width >= 48rem) {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
 
@@ -87,11 +169,24 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
+  /* Not the toast progress bar: react-toastify times autoClose with its (hidden)
+     animation, so shortening it made every toast vanish at once. */
+  *:not(.Toastify__progress-bar),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* iOS zooms into any field under 16px and doesn't zoom back out. Touch only, so
+   desktop keeps its 13px fields. Unlayered on purpose: it must beat text-[13px]. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  [contenteditable="true"] {
+    font-size: 16px;
   }
 }
 
@@ -138,4 +233,31 @@
   --toastify-color-warning: var(--color-warn);
   --toastify-color-info: var(--color-info);
   --toastify-text-color-light: var(--color-ink);
+}
+
+/* Toasts clear the home bar and a landscape side inset (0 without a notch, so desktop
+   is unchanged). Up to 480px react-toastify already pads with env() itself. */
+@media (min-width: 481px) {
+  body .Toastify__toast-container--bottom-right {
+    bottom: calc(var(--toastify-toast-bottom) + env(safe-area-inset-bottom, 0px));
+    right: calc(var(--toastify-toast-right) + env(safe-area-inset-right, 0px));
+  }
+}
+
+/* Phones: toasts sit above the bottom tab bar (TabBar.jsx) instead of on it.
+   Only while the bar is shown, so pages without it (and typing) keep the default. */
+@media (max-width: 767.98px) {
+  body:has([data-tabbar]) .Toastify__toast-container--bottom-right {
+    bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+  /* A demo card (tour, "Liking what you see?") holds that spot, so toasts sit
+     just above it instead of covering its buttons (useToastLift.js). */
+  body:has([data-tabbar]):has([data-demo-card]) .Toastify__toast-container--bottom-right {
+    /* Never above the top bar, even over a tall card in landscape. */
+    bottom: min(calc(var(--toast-lift, 3.5rem) + 0.5rem), calc(100dvh - 7.5rem));
+  }
+  /* Pages without the tab bar (landing): the same above the exit nudge. */
+  body:not(:has([data-tabbar])):has([data-demo-card]) .Toastify__toast-container--bottom-right {
+    bottom: min(calc(var(--toast-lift, 1rem) + 0.5rem), calc(100dvh - 7.5rem));
+  }
 }

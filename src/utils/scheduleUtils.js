@@ -12,8 +12,10 @@ export const SCHEDULE_STATUSES = [
 export const userTimezone = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+// "" for a missing or broken date (an empty picker), instead of throwing.
 export const toLocalInputValue = (date) => {
   const d = new Date(date);
+  if (date == null || Number.isNaN(d.getTime())) return "";
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 16);
@@ -31,11 +33,15 @@ export const validateScheduleTime = (localValue) => {
   return null;
 };
 
-export const formatScheduledAt = (date) =>
-  new Date(date).toLocaleString(undefined, {
+// "" for a missing or broken date, never "Invalid Date".
+export const formatScheduledAt = (date) => {
+  const d = new Date(date);
+  if (date == null || Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
   });
+};
 
 export const parseEmailList = (text) =>
   text

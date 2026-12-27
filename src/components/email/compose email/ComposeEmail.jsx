@@ -8,7 +8,7 @@ const ComposeEmail = () => {
   const [allTo, setAllTo] = useState([]);
 
   return (
-    <div className="grid h-full grid-cols-1 items-start gap-5 overflow-hidden xl:grid-cols-[1fr_300px]">
+    <div className="grid grid-cols-1 items-start gap-5 md:h-full md:overflow-hidden xl:grid-cols-[1fr_300px]">
       <EmailFormCard
         setSubject={setSubject}
         setBody={setBody}

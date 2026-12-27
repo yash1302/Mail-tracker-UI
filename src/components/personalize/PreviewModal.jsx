@@ -1,17 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FiAlertCircle, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import Modal, { ModalHeader } from "../common/Modal.jsx";
 import Button from "../common/Button.jsx";
 import Skeleton from "../common/Skeleton.jsx";
+import EmailText from "../common/EmailText.jsx";
+import useBackClose from "../../hooks/useBackClose.js";
 import { previewPersonalizationApi } from "../../utils/api.utils.js";
 import { sanitizeHtml } from "../../utils/sanitizeHtml.js";
+import { useDevDataState } from "../../dev/useDevDataState.js";
+import { devPreviewPage } from "../../dev/previewFixtures.js";
 
 const PAGE_SIZE = 20;
 
 const PreviewModal = ({ payload, total, onClose }) => {
   const [index, setIndex] = useState(0);
+  const bodyRef = useRef(null);
   const [pages, setPages] = useState({});
   const [error, setError] = useState(null);
+  // Dev-only: with a ?data= fixture the preview is rendered locally (demo mode blocks the API).
+  const devData = useDevDataState();
 
   const pageOffset = Math.floor(index / PAGE_SIZE) * PAGE_SIZE;
   const page = pages[pageOffset];
@@ -22,20 +29,33 @@ const PreviewModal = ({ payload, total, onClose }) => {
     const load = async () => {
       setError(null);
       try {
-        const result = await previewPersonalizationApi({
-          ...payload,
-          offset: pageOffset,
-          limit: PAGE_SIZE,
-        });
+        // import.meta.env.DEV first, so the production build drops the dev renderer.
+        const result =
+          import.meta.env.DEV && devData
+            ? await devPreviewPage(payload, pageOffset, PAGE_SIZE)
+            : await previewPersonalizationApi({
+                ...payload,
+                offset: pageOffset,
+                limit: PAGE_SIZE,
+              });
         setPages((prev) => ({ ...prev, [pageOffset]: result.data }));
       } catch (err) {
         setError(err.message);
       }
     };
     load();
-  }, [pageOffset, pages, payload]);
+  }, [pageOffset, pages, payload, devData]);
+
+  // Each recipient's copy starts at its top, like the next message in a mail app.
+  useEffect(() => {
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+  }, [index]);
 
   const count = page?.total ?? total;
+  const email = item?.email || payload.to[index] || "";
+
+  // Phones: the preview fills the screen and the phone's Back closes it.
+  useBackClose(1, onClose);
 
   const renderBody = () => {
     if (error)
@@ -65,12 +85,12 @@ const PreviewModal = ({ payload, total, onClose }) => {
           </p>
         )}
         <p className="label-caps mb-1">Subject</p>
-        <p className="mb-4 text-[14px] font-semibold text-ink">
+        <p className="mb-4 text-[14px] font-semibold text-ink max-md:[overflow-wrap:anywhere]">
           {item.subject || <span className="font-normal text-ink-3">(no subject)</span>}
         </p>
         <p className="label-caps mb-1">Message</p>
         <div
-          className="text-[13.5px] leading-relaxed text-ink-2 [&_a]:text-info [&_a]:underline [&_p]:mb-2.5"
+          className="text-[13.5px] leading-relaxed text-ink-2 max-md:[overflow-wrap:anywhere] [&_a]:text-info [&_a]:underline [&_p]:mb-2.5"
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.html) }}
         />
       </>
@@ -78,10 +98,17 @@ const PreviewModal = ({ payload, total, onClose }) => {
   };
 
   return (
-    <Modal onClose={onClose} width="620px">
+    <Modal onClose={onClose} width="620px" fullScreen>
       <ModalHeader
         title="Preview as recipient"
-        subtitle={<span className="font-mono">{item?.email || payload.to[index]}</span>}
+        subtitle={
+          <>
+            <span className="flex font-mono md:hidden">
+              <EmailText email={email} />
+            </span>
+            <span className="font-mono max-md:hidden">{email}</span>
+          </>
+        }
         onClose={onClose}
       >
         <div className="mt-3 flex items-center gap-2">
@@ -91,6 +118,7 @@ const PreviewModal = ({ payload, total, onClose }) => {
             onClick={() => setIndex(index - 1)}
             disabled={index === 0}
             aria-label="Previous recipient"
+            className="max-md:h-11 max-md:w-11"
           />
           <span className="min-w-16 text-center font-mono text-[12px] text-ink-2">
             {index + 1} of {count}
@@ -101,10 +129,11 @@ const PreviewModal = ({ payload, total, onClose }) => {
             onClick={() => setIndex(index + 1)}
             disabled={index >= count - 1}
             aria-label="Next recipient"
+            className="max-md:h-11 max-md:w-11"
           />
         </div>
       </ModalHeader>
-      <div className="overflow-y-auto px-5 py-5">{renderBody()}</div>
+      <div ref={bodyRef} className="overflow-y-auto overscroll-contain px-4 py-5 md:px-5">{renderBody()}</div>
     </Modal>
   );
 };

@@ -1,5 +1,6 @@
-import { FiCornerUpLeft, FiInbox, FiMousePointer, FiRepeat } from "react-icons/fi";
+import { FiCornerUpLeft, FiInbox, FiMousePointer, FiRepeat, FiUser } from "react-icons/fi";
 import Avatar from "./Avatar.jsx";
+import EmailText from "./EmailText.jsx";
 import Badge from "./Badge.jsx";
 import Skeleton from "./Skeleton.jsx";
 import EmptyState from "./EmptyState.jsx";
@@ -46,7 +47,100 @@ const SkeletonRow = () => (
   </tr>
 );
 
-const OutreachTable = ({ recentOutreachPreview, setViewMail, isLoading = false, footer = null }) => {
+// Phones: stacked rows instead of the table, like a mail app's inbox. Line 1
+// the name with the status at the right, line 2 the address (cut in the
+// middle) and the date, then up to 2 lines of the last message. The whole row
+// opens the conversation and lights up while pressed.
+const PhoneSkeletonRow = () => (
+  <li className="flex items-start gap-3 border-b border-line px-4 py-3 last:border-b-0">
+    <Skeleton className="h-7 w-7 shrink-0 rounded-md" />
+    <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
+      <Skeleton className="h-3.5 w-32 max-w-full" />
+      <Skeleton className="h-3 w-44 max-w-full" />
+      <Skeleton className="h-3 w-56 max-w-full" />
+    </div>
+  </li>
+);
+
+const PhoneRow = ({ row, onOpen }) => {
+  const hasReplies = row.isReplied || row.replies > 0;
+  const message = row.subject || row.preview;
+  return (
+    <li className="border-b border-line last:border-b-0">
+      <button
+        type="button"
+        onClick={() => onOpen(row)}
+        className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-100 active:bg-paper"
+      >
+        <Avatar name={row.name} size="sm" fallback={<FiUser size={13} aria-hidden="true" />} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex items-start gap-2">
+            {/* The name falls back to the address when nothing better is known. */}
+            <span
+              dir="auto"
+              className="flex min-w-0 flex-1 text-[14px] font-medium leading-5 text-ink"
+            >
+              {row.name?.includes("@") ? (
+                <EmailText email={row.name} />
+              ) : (
+                // Up to 2 lines: the company name is what tells rows apart.
+                <span className="line-clamp-2 [overflow-wrap:anywhere]">
+                  {row.name || "Unknown recipient"}
+                </span>
+              )}
+            </span>
+            <span className="flex shrink-0 items-center gap-1">
+              <Badge status={row.status} />
+              {row.clicksCount > 0 && !row.isReplied && row.status !== "Clicked" && (
+                <Badge tone="accent">Clicked</Badge>
+              )}
+            </span>
+          </span>
+          <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-ink-3">
+            {row.email && (
+              <span className="flex min-w-0 font-mono text-[11.5px]">
+                <EmailText email={row.email} />
+              </span>
+            )}
+            {row.email && row.date && <span aria-hidden="true" className="shrink-0">·</span>}
+            {row.date && <span className="shrink-0 whitespace-nowrap font-mono text-[11.5px]">{row.date}</span>}
+          </span>
+          {message && (
+            <span
+              dir="auto"
+              className="line-clamp-2 text-[13px] text-ink-2 [overflow-wrap:anywhere]"
+            >
+              {message}
+            </span>
+          )}
+          {(row.clicksCount > 0 || hasReplies || row.followUpCount > 0) && (
+            <span className="mt-0.5 flex items-center gap-3">
+              {row.clicksCount > 0 && (
+                <Count icon={FiMousePointer} value={row.clicksCount} label="Link clicks" />
+              )}
+              {hasReplies && (
+                <Count icon={FiCornerUpLeft} value={row.replies || 1} label="Replies recorded" />
+              )}
+              {row.followUpCount > 0 && (
+                <Count icon={FiRepeat} value={row.followUpCount} label="Follow-ups sent" />
+              )}
+            </span>
+          )}
+        </span>
+      </button>
+    </li>
+  );
+};
+
+// phoneLimit caps the phone rows (below md) for previews like the Dashboard's;
+// the desktop table always shows every row.
+const OutreachTable = ({
+  recentOutreachPreview,
+  setViewMail,
+  isLoading = false,
+  footer = null,
+  phoneLimit,
+}) => {
   if (!isLoading && recentOutreachPreview.length === 0) {
     return (
       <EmptyState
@@ -59,7 +153,14 @@ const OutreachTable = ({ recentOutreachPreview, setViewMail, isLoading = false, 
 
   return (
     <div className="@container h-full overflow-y-auto">
-      <table className="w-full table-fixed border-collapse text-[13px]">
+      <ul className="md:hidden">
+        {isLoading
+          ? Array.from({ length: phoneLimit ?? 6 }).map((_, i) => <PhoneSkeletonRow key={i} />)
+          : recentOutreachPreview.slice(0, phoneLimit).map((row, i) => (
+              <PhoneRow key={row.threadId || i} row={row} onOpen={setViewMail} />
+            ))}
+      </ul>
+      <table className="w-full table-fixed border-collapse text-[13px] max-md:hidden">
         <thead className="sticky top-0 z-[1] bg-surface">
           <tr className="border-b border-line">
             {COLUMNS.map(([h, className]) => (

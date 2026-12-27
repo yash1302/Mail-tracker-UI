@@ -14,7 +14,7 @@ const ConfirmDialog = ({
   <Modal onClose={() => !loading && onClose()} width="420px">
     <div className="px-5 py-5">
       <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
-      <div className="mt-1.5 text-[13px] leading-relaxed text-ink-2">{message}</div>
+      <div className="mt-1.5 text-[13px] leading-relaxed text-ink-2 max-md:[overflow-wrap:anywhere]">{message}</div>
     </div>
     <ModalFooter>
       <Button onClick={onClose} disabled={loading}>

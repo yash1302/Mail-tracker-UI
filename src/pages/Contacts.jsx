@@ -7,7 +7,9 @@ import {
   FiSearch,
   FiTrash2,
   FiUpload,
+  FiUser,
   FiUsers,
+  FiX,
 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import { userContext } from "../context/userContext.js";
@@ -27,9 +29,21 @@ import Avatar from "../components/common/Avatar.jsx";
 import Skeleton from "../components/common/Skeleton.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
 import { Input } from "../components/common/Field.jsx";
+import EmailText from "../components/common/EmailText.jsx";
+import Menu from "../components/common/Menu.jsx";
 import { formatCount, shortDate } from "../utils/recipient.js";
+import { devContactsPage, useDevContactsState } from "../dev/contactFixtures.js";
+import { ContactDataToggle } from "../dev/ScheduledDataToggle.jsx";
+
+const PHONE = "(max-width: 767.98px)";
+// Name cells that hold only spaces (from a sheet) count as no name.
+const contactName = (c) => [c.firstName?.trim(), c.lastName?.trim()].filter(Boolean).join(" ");
 
 const PAGE_SIZE = 20;
+// Phones: the search and how far the list was loaded live for the session, so
+// coming back from another tab lands on the same list (and the tab bar's scroll
+// memory on the same row). Resets on reload, like the follow-ups segment.
+const phoneMemory = { search: "", pages: 1 };
 // Fixed layout: widths come from the header so a long email truncates instead
 // of pushing Edit/Delete off the row. Secondary columns drop out as the
 // panel narrows.
@@ -79,14 +93,65 @@ const FullRow = ({ children }) => (
   </tr>
 );
 
+// Phones: a contacts-app row. The whole row opens the contact's card.
+const PhoneRow = ({ contact, onOpen }) => {
+  const name = contactName(contact);
+  return (
+    <li className="border-b border-line last:border-b-0">
+      <button
+        type="button"
+        onClick={() => onOpen(contact)}
+        className="flex w-full items-center gap-3 py-2.5 pl-4 pr-3 text-left transition-colors duration-100 active:bg-paper"
+      >
+        <Avatar name={name || contact.email} size="lg" fallback={<FiUser size={16} aria-hidden="true" />} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          {name ? (
+            <span dir="auto" className="line-clamp-2 text-[15px] font-medium leading-5 text-ink [overflow-wrap:anywhere]">
+              {name}
+            </span>
+          ) : (
+            <span className="flex min-w-0 font-mono text-[14px] font-medium leading-5 text-ink">
+              <EmailText email={contact.email} />
+            </span>
+          )}
+          <span dir="auto" className="truncate text-[13px] leading-5 text-ink-3">
+            {contact.company?.trim() || (name ? "" : "No name saved")}
+          </span>
+        </span>
+        <FiChevronRight size={16} className="shrink-0 text-ink-3" aria-hidden="true" />
+      </button>
+    </li>
+  );
+};
+
+const PhoneSkeletonRows = () =>
+  Array.from({ length: 6 }).map((_, i) => (
+    <li key={i} className="flex items-center gap-3 border-b border-line py-2.5 pl-4 pr-3 last:border-b-0">
+      <Skeleton className="h-10 w-10 rounded-md" />
+      <span className="flex flex-1 flex-col gap-2 py-0.5">
+        <Skeleton className="h-3.5 w-2/5" />
+        <Skeleton className="h-3 w-1/4" />
+      </span>
+    </li>
+  ));
+
 const Contacts = () => {
   const { demoMode } = useContext(userContext);
+  // Phones show one growing list ("Show 20 more" appends the next page);
+  // desktop pages through it.
+  const [isPhone] = useState(() => window.matchMedia(PHONE).matches);
+  // Dev-only ?contacts=<state> sample data stands in for the API.
+  const devState = useDevContactsState();
   const [contacts, setContacts] = useState([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(() => (isPhone ? phoneMemory.pages : 1));
+  const [search, setSearch] = useState(() => (isPhone ? phoneMemory.search : ""));
+  const [query, setQuery] = useState(() => (isPhone ? phoneMemory.search.trim() : ""));
   const [isLoading, setIsLoading] = useState(false);
+  // Phones: "Show 20 more" fetches only the next page; any other load fetches
+  // every page shown so far, so a refresh never drops or repeats rows.
+  const [loadingMore, setLoadingMore] = useState(false);
+  const moreRef = useRef(false);
   const [error, setError] = useState(null);
   const [editing, setEditing] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -94,30 +159,83 @@ const Contacts = () => {
   const [importing, setImporting] = useState(false);
   const [importSummary, setImportSummary] = useState(null);
   const fileRef = useRef(null);
+  const phoneSearchRef = useRef(null);
   const { parsing, parse } = useSheetParser();
 
+  // Phones: a search that matches the loaded one (the remembered search on
+  // return) keeps the loaded pages. Desktop resets to page 1 on every edit, as before.
+  const queryRef = useRef(query);
+  queryRef.current = query;
   useEffect(() => {
+    const next = search.trim();
+    if (isPhone && next === queryRef.current) return;
     const timer = setTimeout(() => {
-      setQuery(search.trim());
+      setQuery(next);
       setPage(1);
     }, 400);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [isPhone, search]);
+
+  useEffect(() => {
+    if (!isPhone) return;
+    phoneMemory.search = search;
+    phoneMemory.pages = page;
+  }, [isPhone, search, page]);
 
   const fetchContacts = useCallback(async () => {
-    if (demoMode) return;
+    const dev = import.meta.env.DEV && devState;
+    if (demoMode && !dev) return;
+    const append = isPhone && moreRef.current && page > 1;
+    moreRef.current = false;
+    // Desktop: the one page. Phones: the next page, or pages 1..page.
+    const first = isPhone && !append ? 1 : page;
     setIsLoading(true);
     setError(null);
     try {
-      const result = await getContactsApi({ search: query, page, limit: PAGE_SIZE });
-      setContacts(result.data?.items || []);
-      setTotal(result.data?.total || 0);
+      const results = await Promise.all(
+        Array.from({ length: page - first + 1 }, (_, i) => {
+          const params = { search: query, page: first + i, limit: PAGE_SIZE };
+          return dev ? devContactsPage(dev, params) : getContactsApi(params);
+        }),
+      );
+      const items = results.flatMap((result) => result.data?.items || []);
+      setContacts((list) => (append ? [...list, ...items] : items));
+      setTotal(results.at(-1).data?.total || 0);
     } catch (err) {
-      setError(err.message);
+      if (append) toast.error(err.message);
+      else setError(err.message);
     } finally {
       setIsLoading(false);
+      setLoadingMore(false);
     }
-  }, [demoMode, query, page]);
+  }, [demoMode, devState, isPhone, query, page]);
+
+  const showMore = () => {
+    moreRef.current = true;
+    setLoadingMore(true);
+    setPage(page + 1);
+  };
+
+  // Phones: back to the first page (refetch) without losing the list first.
+  const reloadFromStart = () => (page === 1 ? fetchContacts() : setPage(1));
+
+  // Returns true once the contact is gone. Demo mode never calls the backend.
+  const removeContact = async (target) => {
+    if (demoMode) {
+      toast.info("Demo mode — contacts can't be deleted.");
+      return false;
+    }
+    try {
+      await deleteContactApi(target.id);
+      toast.success("Contact deleted");
+      setContacts((list) => list.filter((c) => c.id !== target.id));
+      setTotal((n) => Math.max(0, n - 1));
+      return true;
+    } catch (err) {
+      toast.error(err.message);
+      return false;
+    }
+  };
 
   useEffect(() => {
     fetchContacts();
@@ -173,6 +291,45 @@ const Contacts = () => {
   };
 
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const firstLoad = isLoading && !loadingMore;
+  const remaining = total - contacts.length;
+
+  const renderPhoneList = () => {
+    if (firstLoad) return <ul aria-label="Loading contacts"><PhoneSkeletonRows /></ul>;
+    if (error)
+      return (
+        <EmptyState
+          icon={FiUsers}
+          title="Couldn't load contacts"
+          description={error}
+          action={<Button onClick={fetchContacts}>Try again</Button>}
+        />
+      );
+    if (!contacts.length && query)
+      return (
+        <EmptyState
+          icon={FiSearch}
+          title={<span className="[overflow-wrap:anywhere]">{`No contacts match “${query}”`}</span>}
+          description="Try a different email, name or company."
+          action={<Button onClick={() => setSearch("")}>Clear search</Button>}
+        />
+      );
+    if (!contacts.length)
+      return (
+        <EmptyState
+          icon={FiUsers}
+          title="No contacts yet"
+          description="Contacts are saved when you send personalized emails. Tap New to add one."
+        />
+      );
+    return (
+      <ul>
+        {contacts.map((c) => (
+          <PhoneRow key={c.id} contact={c} onOpen={(row) => setEditing({ contact: row, view: true })} />
+        ))}
+      </ul>
+    );
+  };
 
   const renderBody = () => {
     if (isLoading) return <ShimmerRows />;
@@ -272,7 +429,7 @@ const Contacts = () => {
                 size="icon"
                 variant="ghost"
                 icon={FiEdit3}
-                onClick={() => setEditing(c)}
+                onClick={() => setEditing({ contact: c })}
                 aria-label={`Edit ${c.email}`}
               />
               <Button
@@ -290,9 +447,106 @@ const Contacts = () => {
     });
   };
 
+  const openNew = () =>
+    demoMode ? toast.info("Demo mode — contacts can't be created.") : setEditing({ contact: null });
+
   return (
-    <div className="flex h-full flex-col gap-4 overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-4 pb-5 md:h-full md:overflow-hidden md:pb-0">
+      {/* Phones: a native contacts list. Count, ••• (Import CSV) and New on
+          one line, a sticky search, then one card of rows. */}
+      <div className="flex flex-col md:hidden">
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-[13px] text-ink-3" aria-live="polite">
+            {parsing || importing ? (
+              "Importing…"
+            ) : firstLoad ? (
+              <Skeleton className="inline-block h-3 w-20 align-middle" />
+            ) : (
+              <>
+                <span className="font-medium tabular-nums text-ink-2">{formatCount(total)}</span>{" "}
+                {total === 1 ? "contact" : "contacts"}
+              </>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <Menu
+              label="More contact actions"
+              disabled={parsing || importing}
+              items={[{ label: "Import CSV", icon: FiUpload, onSelect: () => fileRef.current?.click() }]}
+              triggerClassName="relative before:absolute before:-inset-[5px] before:content-['']"
+            />
+            <button
+              type="button"
+              onClick={openNew}
+              aria-label="New contact"
+              className="-mr-1 flex h-11 items-center gap-1.5 rounded-md px-2.5 text-[14px] font-medium text-ink active:bg-paper-2"
+            >
+              <FiPlus size={17} aria-hidden="true" /> New
+            </button>
+          </div>
+        </div>
+
+        {importSummary && (
+          <div className="mt-3">
+            <SheetSummary summary={importSummary} />
+          </div>
+        )}
+
+        <div className="sticky -top-5 z-10 -mx-4 mt-2 border-b border-line bg-paper px-4 pb-3 pt-2">
+          <div className="relative">
+            <FiSearch
+              size={15}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3"
+            />
+            <Input
+              ref={phoneSearchRef}
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+              placeholder="Search contacts"
+              aria-label="Search contacts"
+              enterKeyHint="search"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              className="h-11! pl-9 pr-11 [&::-webkit-search-cancel-button]:appearance-none"
+            />
+            {/* The browser's own clear button is a small blue ×; this one
+                matches the app and is a 44px target. */}
+            {search && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  setSearch("");
+                  phoneSearchRef.current?.focus();
+                }}
+                className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-ink-3 active:text-ink"
+              >
+                <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-ink-3/20">
+                  <FiX size={12} strokeWidth={2.5} aria-hidden="true" />
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-3 overflow-hidden rounded-xl border border-line bg-surface">{renderPhoneList()}</div>
+
+        {!firstLoad && !error && remaining > 0 && (
+          <button
+            type="button"
+            onClick={showMore}
+            disabled={isLoading}
+            className="mt-3 flex h-11 items-center justify-center rounded-xl border border-line bg-surface text-[14px] font-medium text-ink-2 active:bg-paper-2 disabled:text-ink-3"
+          >
+            {loadingMore ? "Loading…" : `Show ${formatCount(Math.min(remaining, PAGE_SIZE))} more`}
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 max-md:hidden">
         <div className="relative w-full sm:w-72">
           <FiSearch
             size={14}
@@ -303,6 +557,7 @@ const Contacts = () => {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search email, name or company"
             aria-label="Search contacts"
+            enterKeyHint="search"
             className="pl-8"
           />
         </div>
@@ -327,14 +582,18 @@ const Contacts = () => {
           <Button
             variant="primary"
             icon={FiPlus}
-            onClick={() => (demoMode ? toast.info("Demo mode — contacts can't be created.") : setEditing("new"))}
+            onClick={openNew}
           >
             New contact
           </Button>
         </div>
       </div>
 
-      {importSummary && <SheetSummary summary={importSummary} />}
+      {importSummary && (
+        <div className="max-md:hidden">
+          <SheetSummary summary={importSummary} />
+        </div>
+      )}
 
       <Panel
         title="All contacts"
@@ -344,7 +603,7 @@ const Contacts = () => {
             Saved values fill in {"{{placeholders}}"} when you email them.
           </span>
         }
-        className="flex-1"
+        className="flex-1 max-md:hidden"
         bodyClassName="flex flex-col"
       >
         <div className="@container flex-1 overflow-y-auto">
@@ -387,11 +646,24 @@ const Contacts = () => {
 
       {editing && (
         <ContactModal
-          contact={editing === "new" ? null : editing}
+          contact={editing.contact}
+          openInView={!!editing.view}
           onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null);
-            fetchContacts();
+          onSaved={(_, saved) => {
+            if (!isPhone) {
+              setEditing(null);
+              fetchContacts();
+            } else if (editing.contact) {
+              // Phones keep their place: update the row where it is.
+              setContacts((list) => list.map((c) => (c.id === saved.id ? saved : c)));
+              if (!editing.view) setEditing(null);
+            } else {
+              setEditing(null);
+              reloadFromStart();
+            }
+          }}
+          onDelete={async (target) => {
+            if (await removeContact(target)) setEditing(null);
           }}
         />
       )}
@@ -407,6 +679,8 @@ const Contacts = () => {
           onClose={() => setDeleteTarget(null)}
         />
       )}
+
+      {import.meta.env.DEV && <ContactDataToggle />}
     </div>
   );
 };

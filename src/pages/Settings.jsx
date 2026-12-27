@@ -1,64 +1,25 @@
 import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiAlertCircle, FiCheckCircle, FiMail, FiShield, FiTrash2 } from "react-icons/fi";
+import { FiAlertCircle, FiMail, FiTrash2 } from "react-icons/fi";
 import { deleteGmailAccount } from "../utils/api.utils.js";
 import { userContext } from "../context/userContext.js";
 import { isTokenExpired } from "../utils/fileUtils.js";
-import { formatRelativeTime } from "../utils/relativeTime.js";
-import { toDate } from "../utils/recipient.js";
 import InstallAddonButton from "../components/common/InstallAddonButton.jsx";
 import Panel from "../components/common/Panel.jsx";
 import Button from "../components/common/Button.jsx";
 import Badge from "../components/common/Badge.jsx";
 import Avatar from "../components/common/Avatar.jsx";
+import ConfirmDialog from "../components/common/ConfirmDialog.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
 import Modal, { ModalFooter, ModalHeader } from "../components/common/Modal.jsx";
-
-const GoogleIcon = ({ size = 16 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-    <path
-      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-      fill="#4285F4"
-    />
-    <path
-      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-      fill="#34A853"
-    />
-    <path
-      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-      fill="#FBBC05"
-    />
-    <path
-      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-      fill="#EA4335"
-    />
-  </svg>
-);
-
-const DISCONNECT_EFFECTS = [
-  "Emails can no longer be sent from this account.",
-  "Replies to emails sent from it will no longer be recorded.",
-  "Active campaigns using this account may be interrupted.",
-];
-
-const SCOPES = [
-  {
-    Icon: FiMail,
-    title: "Send emails",
-    desc: "Sends the emails you write from your Gmail address.",
-  },
-  {
-    Icon: FiCheckCircle,
-    title: "Record replies you open",
-    desc: "When you open a reply in Gmail with the Mail Tracker add-on open, it's recorded here.",
-  },
-  {
-    Icon: FiShield,
-    title: "Never sees your password",
-    desc: "You sign in with Google directly. We only receive an access token.",
-  },
-];
+import useLogout from "../hooks/useLogout.js";
+import useBackClose from "../hooks/useBackClose.js";
+import PhoneSettings from "../components/settings/PhoneSettings.jsx";
+import GoogleIcon from "../components/settings/GoogleIcon.jsx";
+import { DISCONNECT_EFFECTS, PERMISSIONS_URL, SCOPES, addonNote, fmtDate } from "../components/settings/settingsShared.js";
+import { useDevAccounts } from "../dev/settingsFixtures.js";
+import { AccountDataToggle } from "../dev/ScheduledDataToggle.jsx";
 
 const DisconnectModal = ({ account, onConfirm, onCancel, isLoading }) => {
   if (!account) return null;
@@ -97,21 +58,32 @@ const DisconnectModal = ({ account, onConfirm, onCancel, isLoading }) => {
 };
 
 const API_URL = import.meta.env.VITE_BACKEND_URL;
-
-const fmtDate = (d) =>
-  toDate(d)?.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
-
-const addonNote = (acc) => {
-  if (acc.addonLastSeenAt === null) return "Add-on not used yet";
-  if (acc.addonLastSeenAt) return `Add-on used ${formatRelativeTime(acc.addonLastSeenAt)}`;
-  return null;
-};
+const PHONE = "(max-width: 767.98px)";
 
 const Settings = () => {
   const [pendingDisconnect, setPendingDisconnect] = useState(null);
   const [isDisconnecting, setIsDisconnecting] = useState(false);
-  const { accounts, fetchAccounts, demoMode } = useContext(userContext);
+  const [leaving, setLeaving] = useState(false);
+  const {
+    accounts: realAccounts,
+    accountsStatus: realStatus,
+    fetchAccounts,
+    demoMode: realDemo,
+  } = useContext(userContext);
+  // Dev-only account states (?acct=); their actions are simulated like demo mode.
+  const devAccounts = useDevAccounts();
+  const accounts = devAccounts?.accounts ?? realAccounts;
+  const accountsStatus = devAccounts?.status ?? realStatus;
+  const demoMode = realDemo || Boolean(devAccounts);
   const navigate = useNavigate();
+  const logout = useLogout();
+  // Phones confirm with ConfirmDialog; Back closes it (desktop never pushes).
+  const isPhone = window.matchMedia(PHONE).matches;
+  useBackClose(pendingDisconnect || leaving ? 1 : 0, () => {
+    if (isDisconnecting) return;
+    setPendingDisconnect(null);
+    setLeaving(false);
+  });
 
   const handleConnectGmail = () => {
     if (demoMode) {
@@ -127,6 +99,30 @@ const Settings = () => {
     }
 
     window.location.href = `${API_URL}api/gmail/connect?token=${token}`;
+  };
+
+  // Phones only: the account list failed to load; ask again.
+  const retryAccounts = () => {
+    if (demoMode) {
+      toast.info("Demo mode — loading accounts is simulated.");
+      return;
+    }
+    fetchAccounts();
+  };
+
+  // Close the confirm first and wait for its history entry to be dropped, or
+  // that Back step would undo the logout's navigation to /landing.
+  const confirmLogout = () => {
+    setLeaving(false);
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      window.removeEventListener("popstate", go);
+      logout();
+    };
+    window.addEventListener("popstate", go);
+    setTimeout(go, 400);
   };
 
   const disconnect = async () => {
@@ -152,14 +148,69 @@ const Settings = () => {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <DisconnectModal
-        account={pendingDisconnect}
-        onConfirm={disconnect}
-        onCancel={() => setPendingDisconnect(null)}
-        isLoading={isDisconnecting}
+      {import.meta.env.DEV && <AccountDataToggle />}
+      {isPhone ? (
+        pendingDisconnect && (
+          <ConfirmDialog
+            title="Disconnect Gmail account?"
+            danger
+            confirmLabel={isDisconnecting ? "Disconnecting" : "Disconnect"}
+            cancelLabel="Keep connected"
+            loading={isDisconnecting}
+            onConfirm={disconnect}
+            onClose={() => setPendingDisconnect(null)}
+            message={
+              <>
+                {/* The full address, wrapped: touch has no tooltip. */}
+                <p dir="ltr" className="font-mono text-[12px] text-ink-3 [overflow-wrap:anywhere]">{pendingDisconnect.email}</p>
+                <ul className="mt-3 flex flex-col gap-2">
+                  {DISCONNECT_EFFECTS.map((text) => (
+                    <li key={text} className="flex items-start gap-2.5">
+                      <FiAlertCircle size={14} className="mt-1 shrink-0 text-bad" aria-hidden="true" />
+                      {text}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-ink-3">You can reconnect it at any time. Nothing is deleted from your Gmail.</p>
+              </>
+            }
+          />
+        )
+      ) : (
+        <DisconnectModal
+          account={pendingDisconnect}
+          onConfirm={disconnect}
+          onCancel={() => setPendingDisconnect(null)}
+          isLoading={isDisconnecting}
+        />
+      )}
+      {/* Real demo mode, not the ?acct= fixtures: useLogout and the row label
+          (PhoneSettings) go by the real one, so the confirm must too. */}
+      {leaving && (
+        <ConfirmDialog
+          title={realDemo ? "Exit the demo?" : "Log out?"}
+          message={
+            realDemo
+              ? "You'll go back to the start page. Nothing you did in the demo is kept."
+              : "You'll need to sign in again to send emails."
+          }
+          confirmLabel={realDemo ? "Exit demo" : "Log out"}
+          danger
+          onConfirm={confirmLogout}
+          onClose={() => setLeaving(false)}
+        />
+      )}
+
+      <PhoneSettings
+        accounts={accounts}
+        status={accountsStatus}
+        onRetry={retryAccounts}
+        onConnect={handleConnectGmail}
+        onDisconnect={setPendingDisconnect}
+        onLogout={() => setLeaving(true)}
       />
 
-      <Panel title="Gmail account">
+      <Panel title="Gmail account" className="max-md:hidden">
         {accounts.length === 0 && (
           <EmptyState
             icon={FiMail}
@@ -231,7 +282,7 @@ const Settings = () => {
         )}
       </Panel>
 
-      <Panel title="What Mail Tracker can do">
+      <Panel title="What Mail Tracker can do" className="max-md:hidden">
         <ul className="divide-y divide-line">
           {SCOPES.map(({ Icon, title, desc }) => (
             <li key={title} className="flex items-start gap-3 px-4 py-3.5">
@@ -246,7 +297,7 @@ const Settings = () => {
         <p className="border-t border-line px-4 py-2.5 text-[12px] text-ink-3">
           Access uses Google OAuth. You can revoke it at any time at{" "}
           <a
-            href="https://myaccount.google.com/permissions"
+            href={PERMISSIONS_URL}
             target="_blank"
             rel="noreferrer"
             className="font-mono text-ink underline underline-offset-2 hover:text-stamp"
@@ -256,6 +307,7 @@ const Settings = () => {
           .
         </p>
       </Panel>
+
     </div>
   );
 };

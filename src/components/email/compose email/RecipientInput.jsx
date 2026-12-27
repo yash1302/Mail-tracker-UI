@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { FiUsers, FiX } from "react-icons/fi";
+import isEmail from "validator/lib/isEmail";
 import Badge from "../../common/Badge.jsx";
+import EmailText from "../../common/EmailText.jsx";
+import { looksLikeList } from "../../../utils/emailList.js";
 
-const isValidEmail = (email) =>
-  /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}$/.test(email);
+// On phones, chips past this many collapse behind a "+N more" button.
+const PHONE_CHIP_LIMIT = 10;
 
 const RecipientInput = ({
   label = "To",
@@ -12,11 +16,13 @@ const RecipientInput = ({
   recipientInput,
   setRecipientInput,
   handleRecipientKey,
-  addRecipient,
+  onCommit,
   variant = "primary",
   disabled = false,
 }) => {
   const isPrimary = variant === "primary";
+  const [showAll, setShowAll] = useState(false);
+  const hiddenOnPhone = showAll ? 0 : Math.max(0, recipients.length - PHONE_CHIP_LIMIT);
 
   const editRecipient = (index) => {
     if (disabled) return;
@@ -32,9 +38,9 @@ const RecipientInput = ({
           <FiUsers size={11} />
           {label}
         </span>
-        {recipients.length > 1 && (
-          <Badge tone={isPrimary ? "info" : "neutral"}>
-            Mass send · {recipients.length} recipients
+        {isPrimary && recipients.length > 1 && (
+          <Badge tone="info">
+            Mass send · {recipients.length.toLocaleString()} recipients
           </Badge>
         )}
       </div>
@@ -46,19 +52,20 @@ const RecipientInput = ({
         }`}
       >
         {recipients.map((r, i) => {
-          const valid = isValidEmail(r);
+          const valid = isEmail(r);
+          const phoneHidden = hiddenOnPhone > 0 && i >= PHONE_CHIP_LIMIT;
           return (
             <span
               key={i}
               onClick={() => editRecipient(i)}
               title={valid ? `${r} (click to edit)` : `${r}: invalid email, click to edit`}
-              className={`inline-flex h-6 min-w-0 max-w-full cursor-pointer items-center gap-1 rounded border pl-2 pr-0.5 font-mono text-[12px] ${
+              className={`${phoneHidden ? "hidden md:inline-flex" : "inline-flex"} h-6 min-w-0 max-w-full cursor-pointer items-center gap-1 rounded border pl-2 pr-0.5 font-mono text-[12px] ${
                 valid
                   ? "border-line bg-paper text-ink"
                   : "border-bad/30 bg-bad-tint text-bad"
               }`}
             >
-              <span className="truncate">{r}</span>
+              <EmailText email={r} />
               <button
                 type="button"
                 aria-label={`Remove ${r}`}
@@ -74,14 +81,37 @@ const RecipientInput = ({
           );
         })}
 
+        {hiddenOnPhone > 0 && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowAll(true);
+            }}
+            className="h-8 rounded border border-line bg-surface px-2.5 text-[12px] font-medium text-ink-2 hover:text-ink md:hidden"
+          >
+            +{hiddenOnPhone.toLocaleString()} more
+          </button>
+        )}
+
         <input
           value={recipientInput}
           onChange={(e) => setRecipientInput(e.target.value)}
           onKeyDown={handleRecipientKey}
           onBlur={() => {
-            if (!disabled && isValidEmail(recipientInput)) addRecipient(recipientInput);
+            if (!disabled) onCommit(recipientInput);
+          }}
+          onPaste={(e) => {
+            const text = e.clipboardData.getData("text");
+            if (!looksLikeList(text)) return;
+            e.preventDefault();
+            onCommit(`${recipientInput} ${text}`, true);
           }}
           disabled={disabled}
+          inputMode="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           aria-label={`${label} recipients`}
           placeholder={
             recipients.length === 0
@@ -97,7 +127,8 @@ const RecipientInput = ({
         <kbd className="rounded border border-line bg-paper px-1 font-mono text-[11px] text-ink-2">
           Enter
         </kbd>{" "}
-        to add. Click an address to edit it.
+        to add. <span className="md:hidden">Tap</span>
+        <span className="hidden md:inline">Click</span> an address to edit it.
       </p>
     </div>
   );

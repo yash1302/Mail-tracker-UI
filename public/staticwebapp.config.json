@@ -3,7 +3,10 @@
     "rewrite": "/index.html",
     "exclude": [
       "/assets/*",
-      "/*.{css,js,png,jpg,jpeg,svg,ico,webp,woff,woff2}"
+      "/*.{css,js,png,jpg,jpeg,svg,ico,webp,woff,woff2,webmanifest}"
     ]
+  },
+  "mimeTypes": {
+    ".webmanifest": "application/manifest+json"
   }
 }

@@ -15,6 +15,7 @@ import LandingPage from "./pages/LandingPage.jsx";
 import PrivacyPolicy from "./pages/PrivacyPolicyPage.jsx";
 import TermsOfService from "./pages/TermsOfServicePage.jsx";
 import OAuthSuccess from "./utils/OAuthSuccess.jsx";
+import { isAppLike } from "./utils/appLike.js";
 
 export const router = createBrowserRouter([
   {
@@ -86,4 +87,8 @@ export const router = createBrowserRouter([
       { path: "/settings", element: <Settings /> },
     ],
   },
+  // Phones and the home-screen app: unknown links (an old bookmark, a mistyped deep
+  // link) go home, since without an address bar an error page would be a dead end.
+  // Desktop keeps React Router's error page, as before.
+  ...(isAppLike() ? [{ path: "*", element: <HomeRedirect /> }] : []),
 ]);
