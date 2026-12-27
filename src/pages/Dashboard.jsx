@@ -15,7 +15,8 @@ import { DASHBOARD_DEMO_EMAILS, DEMO_KPI } from "../data/demoData.js";
 import DemoConversionToast from "../components/Democonversiontoast.jsx";
 import DemoWalkthrough from "../components/Demowalkthrough.jsx";
 import { useDevDashboard } from "../dev/dashboardFixtures.js";
-import { DashboardDataToggle } from "../dev/ScheduledDataToggle.jsx";
+import { DashboardDataToggle, TourDataToggle } from "../dev/ScheduledDataToggle.jsx";
+import { useDevTourSteps } from "../dev/tourFixtures.js";
 
 const WALKTHROUGH_STEPS = [
   {
@@ -151,6 +152,7 @@ const Dashboard = () => {
 
   // Dev-only ?dash=<state> fixtures (null otherwise).
   const dev = useDevDashboard();
+  const devTourSteps = useDevTourSteps();
   const shownKpi = dev?.kpi ?? kpi;
   const shownLoading = dev?.loading ?? isLoading;
 
@@ -194,7 +196,7 @@ const Dashboard = () => {
     isActive ? "ring-2 ring-stamp ring-offset-4 ring-offset-paper rounded-lg max-md:scroll-mt-2" : "";
 
   return (
-    <DemoWalkthrough steps={demoMode ? WALKTHROUGH_STEPS : []} paused={!!viewMail}>
+    <DemoWalkthrough steps={demoMode ? (devTourSteps ?? WALKTHROUGH_STEPS) : []} paused={!!viewMail}>
       {(activeKey, isStepActive) => (
         // Phones: natural height so <main> is the one scrolling area.
         // While the tour runs, phones get room at the end so the last section can
@@ -205,6 +207,7 @@ const Dashboard = () => {
           <AddonOnboarding />
 
           <div
+            data-tour="analytics"
             data-tour-active={isStepActive("analytics") || undefined}
             className={`transition-shadow ${highlight(isStepActive("analytics"))}`}
           >
@@ -220,6 +223,7 @@ const Dashboard = () => {
 
           <div className="grid grid-cols-1 gap-5 md:min-h-[420px] md:flex-1 md:gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
             <div
+              data-tour="followups"
               data-tour-active={isStepActive("followups") || undefined}
               className={`flex min-h-0 flex-col ${highlight(isStepActive("followups"))}`}
             >
@@ -240,6 +244,7 @@ const Dashboard = () => {
               phoneMeta={false}
               onSeeAll={() => navigate("/send_mail")}
               className={highlight(isStepActive("outreach"))}
+              data-tour="outreach"
               data-tour-active={isStepActive("outreach") || undefined}
             >
               <OutreachTable
@@ -270,6 +275,7 @@ const Dashboard = () => {
           )}
 
           {import.meta.env.DEV && <DashboardDataToggle />}
+          {import.meta.env.DEV && <TourDataToggle />}
 
           {demoMode && (
             <DemoConversionToast

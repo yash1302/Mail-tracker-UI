@@ -191,4 +191,10 @@
   body:has([data-tabbar]) .Toastify__toast-container--bottom-right {
     bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
+  /* A demo card (tour, "Liking what you see?") holds that spot, so toasts sit
+     just above it instead of covering its buttons (useToastLift.js). */
+  body:has([data-tabbar]):has([data-demo-card]) .Toastify__toast-container--bottom-right {
+    /* Never above the top bar, even over a tall card in landscape. */
+    bottom: min(calc(var(--toast-lift, 3.5rem) + 0.5rem), calc(100dvh - 7.5rem));
+  }
 }

@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { FiArrowRight, FiX } from "react-icons/fi";
 import Button from "./common/Button.jsx";
 import { Postmark } from "./common/Logo.jsx";
+import useToastLift from "../hooks/useToastLift.js";
 
 const STORAGE_KEY = "mailtracker-demo-conversion-seen";
 
@@ -45,13 +46,18 @@ const DemoConversionToast = ({
     return () => clearTimeout(timer);
   }, [timeFallbackMs]);
 
+  const cardRef = useRef(null);
+  useToastLift(cardRef, visible);
+
   if (!visible) return null;
 
   return (
     <div
-      className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 md:left-auto md:right-5 md:w-[min(92vw,360px)] md:bottom-5 animate-rise rounded-xl border border-line bg-surface shadow-[0_18px_48px_rgb(23_23_26/0.16)] md:rounded-lg ${paused ? "max-md:hidden" : ""}`}
+      ref={cardRef}
+      data-demo-card={paused ? undefined : ""}
+      className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 md:left-auto md:right-5 md:w-[min(92vw,360px)] md:bottom-5 animate-rise rounded-xl border border-line bg-surface shadow-[0_18px_48px_rgb(23_23_26/0.16)] md:rounded-lg max-md:landscape:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:landscape:left-auto max-md:landscape:max-h-[calc(100dvh-8rem)] max-md:landscape:w-[min(440px,78vw)] max-md:landscape:overflow-y-auto max-md:landscape:overscroll-contain ${paused ? "max-md:hidden" : ""}`}
     >
-      <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
+      <div className="flex items-center gap-2.5 border-b border-line px-4 py-3 max-md:landscape:py-2">
         <Postmark size={20} className="text-stamp" />
         <span className="text-[15px] font-semibold text-ink md:text-[13.5px]">Liking what you see?</span>
         <button
@@ -62,15 +68,15 @@ const DemoConversionToast = ({
           <FiX size={15} className="max-md:size-[18px]" />
         </button>
       </div>
-      <div className="p-4">
-        <p className="text-[14px] leading-relaxed text-ink-2 md:text-[13px]">
+      <div className="p-4 max-md:landscape:py-3">
+        <p className="text-[14px] leading-relaxed text-ink-2 md:text-[13px] max-md:landscape:leading-normal">
           This was sample data. Sign up free to connect your own Gmail and start tracking real
           applications; it takes about 10 seconds with the same Google account.
         </p>
-        <Button variant="primary" onClick={handleGoogleAuth} className="mt-4 w-full justify-center max-md:h-11 max-md:text-[15px]">
+        <Button variant="primary" onClick={handleGoogleAuth} className="mt-4 w-full justify-center max-md:h-11 max-md:text-[15px] max-md:landscape:mt-3">
           Sign up free <FiArrowRight size={14} />
         </Button>
-        <p className="mt-2.5 text-center font-mono text-[10.5px] text-ink-3">
+        <p className="mt-2.5 text-center font-mono text-[10.5px] text-ink-3 max-md:landscape:hidden">
           Free forever · No credit card needed
         </p>
       </div>
