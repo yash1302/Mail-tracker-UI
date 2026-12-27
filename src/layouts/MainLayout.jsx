@@ -28,7 +28,16 @@ const MainLayout = () => {
           <main ref={mainRef} className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 md:px-7 md:py-6">
             {/* Capped so a row's actions stay within reach of its label on wide screens. */}
             <div className="mx-auto h-full w-full max-w-[1280px]">
-              {needsGmail ? <RequireGmail /> : <Outlet />}
+              {/* Phones: while a signed-in account's Gmail list is still loading (every
+                  launch of the home-screen app), the page stays blank instead of flashing
+                  "Connect a Gmail account". Desktop keeps its old behaviour. */}
+              {needsGmail ? (
+                <div className={context.accountsStatus === "loading" ? "max-md:hidden" : undefined}>
+                  <RequireGmail />
+                </div>
+              ) : (
+                <Outlet />
+              )}
             </div>
           </main>
           <TabBar onReselect={scrollToTop} />

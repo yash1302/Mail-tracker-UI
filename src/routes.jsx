@@ -86,4 +86,7 @@ export const router = createBrowserRouter([
       { path: "/settings", element: <Settings /> },
     ],
   },
+  // Unknown links (an old bookmark, a mistyped deep link) go home. The home-screen app
+  // has no address bar, so an error page here would be a dead end.
+  { path: "*", element: <HomeRedirect /> },
 ]);

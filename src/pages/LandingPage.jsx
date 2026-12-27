@@ -162,7 +162,9 @@ const LandingPage = () => {
 
   return (
     <div className="min-h-svh bg-paper text-ink">
-      <header className="sticky top-0 z-40 border-b border-line bg-paper">
+      {/* Sticks below the notch (body pads it at rest), and the paper strip above it
+          hides the page scrolling under the notch. env() is 0 without one. */}
+      <header className="sticky top-[env(safe-area-inset-top,0px)] z-40 border-b border-line bg-paper before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top,0px)] before:bg-paper">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 max-md:gap-3 sm:px-10">
           {/* Page zoom 200% on a small phone: only the mark fits beside Sign in. */}
           <Logo className="[&>span]:max-[259px]:hidden" />

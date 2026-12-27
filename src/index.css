@@ -117,6 +117,19 @@
     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
+/* Centred dialogs (Modal): keep their 1rem gap, or the inset where it is larger, so a
+   tall dialog never reaches under the notch, the home bar or a landscape side. With no
+   insets these equal p-4 and max-h-[calc(100dvh-2rem)]. */
+@utility pad-safe-4 {
+  padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
+    max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+}
+@utility max-h-safe-dialog {
+  max-height: calc(
+    100dvh - max(1rem, env(safe-area-inset-top, 0px)) - max(1rem, env(safe-area-inset-bottom, 0px))
+  );
+}
+
 /* MainLayout: top and sides; below md the TabBar pads the home bar (bottom) itself.
    From md (a phone in landscape gets the sidebar layout) nothing else does, so the shell
    pads the bottom too and the sidebar's last button stays clear of the home bar. */
@@ -217,6 +230,15 @@
   --toastify-color-warning: var(--color-warn);
   --toastify-color-info: var(--color-info);
   --toastify-text-color-light: var(--color-ink);
+}
+
+/* Toasts clear the home bar and a landscape side inset (0 without a notch, so desktop
+   is unchanged). Up to 480px react-toastify already pads with env() itself. */
+@media (min-width: 481px) {
+  body .Toastify__toast-container--bottom-right {
+    bottom: calc(var(--toastify-toast-bottom) + env(safe-area-inset-bottom, 0px));
+    right: calc(var(--toastify-toast-right) + env(safe-area-inset-right, 0px));
+  }
 }
 
 /* Phones: toasts sit above the bottom tab bar (TabBar.jsx) instead of on it.

@@ -69,7 +69,7 @@ const ExitIntentNudge = ({ onExploreDemo, scrollThreshold = 0.7 }) => {
       <div
         ref={cardRef}
         data-demo-card
-        className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 right-4 z-[60] md:bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] md:left-1/2 md:right-auto md:w-[min(92vw,480px)] md:-translate-x-1/2"
+        className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-[calc(1rem+env(safe-area-inset-left,0px))] right-[calc(1rem+env(safe-area-inset-right,0px))] z-[60] md:bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] md:left-1/2 md:right-auto md:w-[min(92vw,480px)] md:-translate-x-1/2"
       >
         <div className="relative flex animate-rise flex-wrap items-center gap-4 rounded-xl border border-line bg-surface px-4 py-3.5 shadow-[0_18px_48px_rgb(23_23_26/0.16)] max-md:max-h-[calc(100dvh-2rem-env(safe-area-inset-bottom))] max-md:gap-y-3 max-md:overflow-y-auto max-md:overscroll-contain max-md:landscape:flex-nowrap max-md:landscape:py-2.5 max-md:landscape:pr-12 md:flex-nowrap md:rounded-lg">
           <div className="min-w-0 flex-1 max-md:basis-full max-md:pr-8 max-md:landscape:basis-0 max-md:landscape:pr-0">
