@@ -98,14 +98,21 @@ const FAQS = [
   },
 ];
 
+// Phones: a 44px touch area around the 20px footer links (look unchanged).
+const FOOTER_LINK =
+  "hover:text-ink max-md:relative max-md:before:absolute max-md:before:-inset-x-2 max-md:before:-inset-y-3 max-md:before:content-['']";
+
 const num = (i) => String(i + 1).padStart(2, "0");
 
 const GoogleButton = ({ onClick, children, small = false }) => (
   <button
     type="button"
     onClick={onClick}
+    // The small header button keeps its 32px look; on phones a 44px touch area surrounds it.
     className={`inline-flex items-center justify-center gap-2.5 rounded-md border border-line-strong bg-surface font-medium text-ink transition-colors hover:bg-paper-2 ${
-      small ? "h-8 px-3 text-[13px]" : "h-11 px-5 text-[14.5px]"
+      small
+        ? "h-8 px-3 text-[13px] max-md:relative max-md:before:absolute max-md:before:-inset-x-1 max-md:before:-inset-y-1.5 max-md:before:content-['']"
+        : "h-11 px-5 text-[14.5px]"
     }`}
   >
     <FcGoogle size={small ? 15 : 19} />
@@ -117,7 +124,7 @@ const DemoLink = ({ onClick, children }) => (
   <button
     type="button"
     onClick={onClick}
-    className="group inline-flex items-center gap-1.5 px-1 text-[14px] font-medium text-ink-2 transition-colors hover:text-ink"
+    className="group inline-flex items-center gap-1.5 px-1 text-[14px] font-medium text-ink-2 transition-colors hover:text-ink max-md:min-h-11"
   >
     {children}
     <FiArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
@@ -125,8 +132,8 @@ const DemoLink = ({ onClick, children }) => (
 );
 
 const Section = ({ label, title, intro, children }) => (
-  <section className="border-t border-line py-20">
-    <div className="grid gap-10 lg:grid-cols-[280px_1fr]">
+  <section className="border-t border-line py-14 md:py-20">
+    <div className="grid gap-8 md:gap-10 lg:grid-cols-[280px_1fr]">
       <div>
         <p className="label-caps">{label}</p>
         <h2 className="mt-3 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink">
@@ -173,7 +180,7 @@ const LandingPage = () => {
       </header>
 
       <main className="mx-auto max-w-6xl px-6 sm:px-10">
-        <section className="animate-rise pb-20 pt-20 sm:pt-28">
+        <section className="animate-rise pb-14 pt-12 sm:pt-28 md:pb-20">
           <p className="label-caps">For job seekers writing to recruiters and hiring managers</p>
           <h1 className="mt-6 max-w-4xl text-[44px] font-semibold leading-[1.02] tracking-[-0.035em] text-ink sm:text-[72px]">
             Turn job applications into{" "}
@@ -185,7 +192,7 @@ const LandingPage = () => {
             Send applications at scale, see when a recruiter clicks your resume link, and get a
             follow-up queue for every application with no reply recorded after 7 days.
           </p>
-          <div className="mt-10 flex flex-wrap items-center gap-4">
+          <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-1 md:gap-y-4">
             <GoogleButton onClick={handleGoogleAuth}>Continue with Google</GoogleButton>
             <DemoLink onClick={handleDemo}>Explore the demo</DemoLink>
           </div>
@@ -193,7 +200,7 @@ const LandingPage = () => {
             Free forever · No credit card needed
           </p>
 
-          <figure className="mt-20 max-w-2xl border-l-2 border-stamp pl-5">
+          <figure className="mt-14 max-w-2xl md:mt-20 border-l-2 border-stamp pl-5">
             <blockquote className="text-[16px] leading-relaxed text-ink-2">
               &ldquo;Built this after losing track of 40+ applications in a spreadsheet. Now every
               follow-up happens on its own.&rdquo;
@@ -204,7 +211,7 @@ const LandingPage = () => {
           </figure>
         </section>
 
-        <section className="border-t border-line py-20">
+        <section className="border-t border-line py-14 md:py-20">
           <p className="label-caps">The life of one application</p>
           <div className="mt-8">
             <ApplicationTimeline />
@@ -277,7 +284,7 @@ const LandingPage = () => {
           <div className="border-t border-line">
             {FAQS.map((item) => (
               <details key={item.q} className="group border-b border-line">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[15px] font-medium text-ink pointer-coarse:select-none pointer-coarse:active:opacity-70 [&::-webkit-details-marker]:hidden">
                   {item.q}
                   <FiPlus
                     size={16}
@@ -290,14 +297,14 @@ const LandingPage = () => {
           </div>
         </Section>
 
-        <section className="border-t border-line py-24">
+        <section className="border-t border-line py-16 md:py-24">
           <h2 className="max-w-2xl text-[36px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[44px]">
             Ready to land more interviews?
           </h2>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-3">
             Manage your job applications, recorded replies, and followups from one place.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
+          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-1 md:gap-y-4">
             <GoogleButton onClick={handleGoogleAuth}>Create your free account</GoogleButton>
             <DemoLink onClick={handleDemo}>or explore the demo</DemoLink>
           </div>
@@ -311,10 +318,10 @@ const LandingPage = () => {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-[13px] text-ink-3 sm:px-10">
           <span>© {new Date().getFullYear()} Mail Tracker. Built to help you get hired faster.</span>
           <nav className="flex gap-5">
-            <a href="/privacy" className="hover:text-ink">
+            <a href="/privacy" className={FOOTER_LINK}>
               Privacy Policy
             </a>
-            <a href="/terms" className="hover:text-ink">
+            <a href="/terms" className={FOOTER_LINK}>
               Terms of Service
             </a>
           </nav>
