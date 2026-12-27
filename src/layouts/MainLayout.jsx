@@ -17,8 +17,9 @@ const MainLayout = () => {
 
   return (
     // h-dvh, not h-screen: 100vh on a phone is taller than the visible area while the
-    // address bar shows.
-    <div className="flex h-dvh overflow-hidden bg-paper">
+    // address bar shows. data-app-shell + pad-safe-shell keep the notch and the side
+    // insets clear (the tab bar pads the home bar itself); env() is 0 without a notch.
+    <div data-app-shell className="pad-safe-shell flex h-dvh overflow-hidden bg-paper">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <Navbar />
@@ -27,7 +28,16 @@ const MainLayout = () => {
           <main ref={mainRef} className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 md:px-7 md:py-6">
             {/* Capped so a row's actions stay within reach of its label on wide screens. */}
             <div className="mx-auto h-full w-full max-w-[1280px]">
-              {needsGmail ? <RequireGmail /> : <Outlet />}
+              {/* Phones: while a signed-in account's Gmail list is still loading (every
+                  launch of the home-screen app), the page stays blank instead of flashing
+                  "Connect a Gmail account". Desktop keeps its old behaviour. */}
+              {needsGmail ? (
+                <div className={context.accountsStatus === "loading" ? "max-md:hidden" : undefined}>
+                  <RequireGmail />
+                </div>
+              ) : (
+                <Outlet />
+              )}
             </div>
           </main>
           <TabBar onReselect={scrollToTop} />

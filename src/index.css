@@ -92,6 +92,56 @@
     scrollbar-width: thin;
     scrollbar-color: var(--color-line-strong) transparent;
   }
+
+  /* viewport-fit=cover (index.html) lets pages reach under the notch and home bar, for
+     the home-screen app. Pages outside the app shell (landing, login, privacy…) pad back
+     out here; the shell pads itself (pad-safe-shell). env() is 0 without a notch, so
+     desktop and ordinary browser tabs don't move. */
+  /* Phones and the home-screen app: inside the app shell the page itself never scrolls,
+     so a pull that reaches the root (on the header, the tab bar, or past the end of a
+     dialog's list) would only trigger pull-to-refresh and reload the app mid-task. Only
+     the vertical axis, and not on desktop, where overscroll on the root also drives
+     touchpad swipe back/forward. Pages outside the shell are documents and keep it. */
+  @media (max-width: 767.98px), (display-mode: standalone) {
+    html:has([data-app-shell]) {
+      overscroll-behavior-y: none;
+    }
+  }
+
+  body:not(:has([data-app-shell])) {
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+}
+
+/* Full-screen phone dialogs: content clears the notch, home bar and landscape sides. */
+@utility pad-safe {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+/* Centred dialogs (Modal): keep their 1rem gap, or the inset where it is larger, so a
+   tall dialog never reaches under the notch, the home bar or a landscape side. With no
+   insets these equal p-4 and max-h-[calc(100dvh-2rem)]. */
+@utility pad-safe-4 {
+  padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
+    max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+}
+@utility max-h-safe-dialog {
+  max-height: calc(
+    100dvh - max(1rem, env(safe-area-inset-top, 0px)) - max(1rem, env(safe-area-inset-bottom, 0px))
+  );
+}
+
+/* MainLayout: top and sides; below md the TabBar pads the home bar (bottom) itself.
+   From md (a phone in landscape gets the sidebar layout) nothing else does, so the shell
+   pads the bottom too and the sidebar's last button stays clear of the home bar. */
+@utility pad-safe-shell {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+    env(safe-area-inset-left, 0px);
+  @media (width >= 48rem) {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
 
 @utility label-caps {
@@ -183,6 +233,15 @@
   --toastify-color-warning: var(--color-warn);
   --toastify-color-info: var(--color-info);
   --toastify-text-color-light: var(--color-ink);
+}
+
+/* Toasts clear the home bar and a landscape side inset (0 without a notch, so desktop
+   is unchanged). Up to 480px react-toastify already pads with env() itself. */
+@media (min-width: 481px) {
+  body .Toastify__toast-container--bottom-right {
+    bottom: calc(var(--toastify-toast-bottom) + env(safe-area-inset-bottom, 0px));
+    right: calc(var(--toastify-toast-right) + env(safe-area-inset-right, 0px));
+  }
 }
 
 /* Phones: toasts sit above the bottom tab bar (TabBar.jsx) instead of on it.

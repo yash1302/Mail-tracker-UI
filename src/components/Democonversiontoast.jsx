@@ -58,7 +58,7 @@ const DemoConversionToast = ({
     <div
       ref={cardRef}
       data-demo-card={paused ? undefined : ""}
-      className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 md:left-auto md:right-5 md:w-[min(92vw,360px)] md:bottom-5 animate-rise rounded-xl border border-line bg-surface shadow-[0_18px_48px_rgb(23_23_26/0.16)] md:rounded-lg max-md:landscape:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:landscape:left-auto max-md:landscape:max-h-[calc(100dvh-8rem)] max-md:landscape:w-[min(440px,78vw)] max-md:landscape:overflow-y-auto max-md:landscape:overscroll-contain ${paused ? "max-md:hidden" : ""}`}
+      className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-[calc(1rem+env(safe-area-inset-left,0px))] right-[calc(1rem+env(safe-area-inset-right,0px))] z-50 md:left-auto md:right-[calc(1.25rem+env(safe-area-inset-right,0px))] md:w-[min(92vw,360px)] md:bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] animate-rise rounded-xl border border-line bg-surface shadow-[0_18px_48px_rgb(23_23_26/0.16)] md:rounded-lg max-md:landscape:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:landscape:left-auto max-md:landscape:max-h-[calc(100dvh-8rem)] max-md:landscape:w-[min(440px,78vw)] max-md:landscape:overflow-y-auto max-md:landscape:overscroll-contain ${paused ? "max-md:hidden" : ""}`}
     >
       <div className="flex items-center gap-2.5 border-b border-line px-4 py-3 max-md:landscape:py-2">
         <Postmark size={20} className="text-stamp" />

@@ -83,7 +83,7 @@ const DemoWalkthrough = ({ steps: allSteps, paused = false, children }) => {
           key={current.key}
           ref={cardRef}
           data-demo-card={paused ? undefined : ""}
-          className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 md:left-auto md:right-5 md:w-[min(92vw,340px)] md:bottom-5 animate-rise rounded-xl bg-ink p-4 text-white shadow-[0_18px_48px_rgb(23_23_26/0.3)] md:rounded-lg max-md:landscape:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:landscape:left-auto max-md:landscape:max-h-[calc(100dvh-8rem)] max-md:landscape:w-[min(360px,64vw)] max-md:landscape:overflow-y-auto max-md:landscape:overscroll-contain max-md:landscape:py-3 ${paused ? "max-md:hidden" : ""}`}
+          className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-[calc(1rem+env(safe-area-inset-left,0px))] right-[calc(1rem+env(safe-area-inset-right,0px))] z-50 md:left-auto md:right-[calc(1.25rem+env(safe-area-inset-right,0px))] md:w-[min(92vw,340px)] md:bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] animate-rise rounded-xl bg-ink p-4 text-white shadow-[0_18px_48px_rgb(23_23_26/0.3)] md:rounded-lg max-md:landscape:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:landscape:left-auto max-md:landscape:max-h-[calc(100dvh-8rem)] max-md:landscape:w-[min(360px,64vw)] max-md:landscape:overflow-y-auto max-md:landscape:overscroll-contain max-md:landscape:py-3 ${paused ? "max-md:hidden" : ""}`}
         >
           {/* Phones in landscape: a narrower card at the right, so the
               highlighted section stays readable on the left. */}

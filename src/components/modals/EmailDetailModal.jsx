@@ -562,7 +562,7 @@ const EmailDetailModal = ({
           role="dialog"
           aria-modal="true"
           onClick={(e) => e.stopPropagation()}
-          className="animate-rise flex h-dvh w-full max-w-2xl flex-col overflow-hidden border-line bg-surface shadow-[0_24px_64px_rgb(23_23_26/0.18)] md:h-auto md:max-h-[90vh] md:rounded-lg md:border"
+          className="animate-rise flex h-dvh w-full max-w-2xl flex-col overflow-hidden border-line bg-surface shadow-[0_24px_64px_rgb(23_23_26/0.18)] max-md:pad-safe md:h-auto md:max-h-[90vh] md:rounded-lg md:border"
         >
           {/* In compose mode on phones the header is the native compose bar: Back, who
               it goes to, Send and a ••• menu (the footer is desktop only). Avatar,
