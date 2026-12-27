@@ -64,18 +64,24 @@ const AutoFollowUpCard = ({ auto, followUpId, replyRecorded, onEdit, onChanged }
       </div>
 
       {canTurnOn && !replyRecorded && (
-        <Button onClick={onEdit} disabled={!!acting}>
+        <Button onClick={onEdit} disabled={!!acting} className="max-md:h-11">
           {auto ? "Turn on again" : "Set up"}
         </Button>
       )}
       {["Active", "Paused", "Failed"].includes(status) && (
         <div className="flex items-center gap-2">
           {status !== "Active" && (
-            <Button icon={FiPlay} onClick={() => run("resume")} loading={acting === "resume"} disabled={!!acting}>
+            <Button
+              icon={FiPlay}
+              onClick={() => run("resume")}
+              loading={acting === "resume"}
+              disabled={!!acting}
+              className="max-md:h-11"
+            >
               Resume
             </Button>
           )}
-          <Button onClick={onEdit} disabled={!!acting}>
+          <Button onClick={onEdit} disabled={!!acting} className="max-md:h-11">
             Edit
           </Button>
           <Menu

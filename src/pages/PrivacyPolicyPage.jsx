@@ -74,7 +74,11 @@ const PrivacyPolicy = () => {
           </h3>
           <ul className="list-disc space-y-1 pl-6 marker:text-ink-3">
             <li>Email templates and saved drafts.</li>
-            <li>Follow-up schedules and application statuses.</li>
+            <li>
+              Follow-ups you write or approve, when they go out, and your time
+              zone.
+            </li>
+            <li>Application statuses.</li>
             <li>Job application and recruiter information you provide.</li>
             <li>Usage information needed to operate and troubleshoot the service.</li>
           </ul>
@@ -91,7 +95,10 @@ const PrivacyPolicy = () => {
             <li>Connect authorized Gmail accounts.</li>
             <li>Send emails using features explicitly requested by users.</li>
             <li>Display email threads, replies, and communication history.</li>
-            <li>Schedule and manage email follow-ups.</li>
+            <li>
+              Schedule and manage email follow-ups, send the automatic
+              follow-ups you turn on, and remind you before they go out.
+            </li>
             <li>
               Track email opens and link clicks when the corresponding
               tracking features are enabled.
@@ -131,6 +138,11 @@ const PrivacyPolicy = () => {
             <li>
               <strong>Send email on your behalf:</strong> to send the emails
               and follow-ups you write, review, or schedule in MailTracker.
+              If you turn on automatic follow-ups for an email, we send them
+              after the number of days you choose, until a reply is recorded or
+              you pause or stop them. We also send a reminder from your Gmail
+              account to your own address before they go out, unless you turn
+              reminders off.
             </li>
             <li>
               <strong>View your email messages when the add-on is running:</strong>{" "}
@@ -139,10 +151,12 @@ const PrivacyPolicy = () => {
             </li>
           </ul>
           <p>
-            If you ask MailTracker to write a reply or follow-up with AI, the
-            saved messages in that conversation and your name are sent to
-            Google's Gemini API to generate the text. This happens only when
-            you use that feature.
+            If you ask MailTracker to write a reply or follow-up with AI, we
+            send your name and the text it needs to Google's Gemini API to
+            generate the draft. For an email you have already sent, that text
+            is the saved messages in the conversation. For an email you are
+            still writing, it is the subject and message you have written so
+            far. This happens only when you use that feature.
           </p>
           <p>
             We do not sell Google user data or use it to serve advertisements.
@@ -276,6 +290,10 @@ const PrivacyPolicy = () => {
               and authorize Gmail permissions.
             </li>
             <li>
+              You can edit, pause, or stop automatic follow-ups at any time,
+              and turn off their reminder emails.
+            </li>
+            <li>
               You can revoke MailTracker's Google account access
               through your Google Account's third-party connections
               settings.
@@ -356,7 +374,7 @@ const PrivacyPolicy = () => {
             Privacy Policy
           </h1>
           <p className="mt-2 font-mono text-[12px] text-ink-3">
-            Last updated: December 26, 2026
+            Last updated: December 27, 2026
           </p>
           <p className="mt-5 text-[15px] leading-7 text-ink-2">
             This policy describes how MailTracker collects, uses,
