@@ -154,6 +154,14 @@ Taste the user has corrected or approved, written down so the next session doesn
   Why: the browser's autofill offered the user's own name and address for someone else's contact, and the keyboard "corrected" `{{variable}}` keys and addresses into words. `autoComplete="off"` changes no pixels on desktop. Reference: `src/components/contacts/ContactModal.jsx`.
   <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/contacts) -->
 
+- **Below `md`, a floating hint card (a tour step, a promo like "Liking what you see?", a nudge) is a full-width `rounded-xl` card above the tab bar with 44px buttons, and only one shows at a time.** It hides (is not dismissed) while a popup is open and comes back where it was when the popup closes (`paused` prop); a second card waits until the first closes; it counts as seen only once it was actually on screen; the phone's Back does not close it, since it is a hint, not something opened. A tour on phones scrolls the highlighted section into view instead of pointing at it, shows "01 / 03" instead of progress dots, skips steps whose section isn't on the page, and keeps its step while the user visits other tabs (module-level, reset on reload). In landscape the card sits at the right (about 360px wide), 8px above the tab bar and below the top bar, instead of covering the screen.
+  Why: on a 375px screen two stacked cards, or a card over a popup's footer, hide the very buttons the user needs; a hint marked seen while hidden is lost for the session. Reference: `paused` in `src/components/Demowalkthrough.jsx` and `src/components/Democonversiontoast.jsx`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/demo-tour) -->
+
+- **Below `md`, while a card is fixed to the bottom of the screen, toasts sit 8px above it instead of over its buttons: give the card `data-demo-card` and call `useToastLift(ref, key)` (`src/hooks/useToastLift.js`).** The lift is capped so a toast never goes under the top bar.
+  Why: a ~5s toast covered the card's Sign up button; native snackbars sit above a bottom sheet for the same reason. Reference: the `--toast-lift` rule in `src/index.css`.
+  <!-- 2026-12-27: chosen by the autopilot, not yet reviewed by the user (mobile/demo-tour) -->
+
 ## Copy
 
 - **Placeholders must fit without being cut off at 320px with the 16px touch font.** In a full-width field inside a card that means about 24 characters or fewer. Shorten the wording instead of letting it be cut; changing the placeholder text on desktop too is acceptable.
