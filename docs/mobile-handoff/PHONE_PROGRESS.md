@@ -8,7 +8,7 @@ At start: `npm run lint` passes, `npm run build` passes (only the existing >500 
 
 | # | Branch | Last finished step | State |
 |---|---|---|---|
-| 0 | `mobile/all` | all 14 merged, end pass (tap-through) done | committed, not pushed |
+| 0 | `mobile/all` | end pass done | pushed |
 | 1 | `mobile/app-shell` | F | pushed, merged into `mobile/all` |
 | 2 | `mobile/compose` | F | pushed, merged into `mobile/all` |
 | 3 | `mobile/email-popup` | F | pushed, merged into `mobile/all` |
@@ -197,3 +197,8 @@ One short line per finished step, newest last, so the next helper knows what cha
 - home-screen-app C: on a real iPhone and Android phone, from the home-screen app: sign in with Google and connect Gmail (they leave the app's scope for Google and must come back signed in, in the app window), and check that pulling down on the top bar no longer reloads the app.
 - home-screen-app: unknown paths could go home on desktop too instead of the router error page; say if you want that.
 - home-screen-app E: `public/favicon.png` (the `alternate icon` for browsers without SVG favicons) is an SVG file under a .png name, so those browsers show no icon; a real PNG exists in commit 79ddbc8 but Chrome would then use it for the tab instead of the SVG (same postmark, slightly different pixels). Also on desktop, Back after Google sign-in still lands on `/oauth-success` and bounces forward (phones/app now skip it). Say if you want either fixed on desktop too.
+- end (real phone only): the keyboard — in compose, a follow-up reply, a draft, contact edit and login, the field you type in stays visible above the keyboard, nothing hides behind it, and the tab bar hides while typing and comes back after.
+- end (real phone only): the notch and home bar in portrait and landscape, in Safari/Chrome and in the home-screen app (headers, tab bar, full-screen dialogs, toasts, demo cards).
+- end (real phone only): swiping back — iOS edge swipe and Android's back gesture/button close one layer at a time (confirm → form → dialog → page) and keep each tab's scroll position.
+- end (real phone only): sign in with Google and connect Gmail from the home-screen app, and come back signed in inside the app window.
+- end: review the `DESIGN.md` rules marked "chosen by the autopilot, not yet reviewed by the user" and keep, change or drop each.
