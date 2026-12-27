@@ -5,6 +5,8 @@ import { Postmark } from "../components/common/Logo.jsx";
 const OAuthSuccess = () => {
   const navigate = useNavigate();
 
+  // replace: this page only hands the token over. Left in history, Back from the
+  // dashboard (the only Back in the home-screen app) would land here and bounce forward.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const token = params.get("token");
@@ -13,9 +15,9 @@ const OAuthSuccess = () => {
     if (token) {
       localStorage.setItem("token", token);
       localStorage.setItem("refreshToken", refreshToken);
-      navigate("/dashboard");
+      navigate("/dashboard", { replace: true });
     } else {
-      navigate("/login");
+      navigate("/login", { replace: true });
     }
   }, [navigate]);
 

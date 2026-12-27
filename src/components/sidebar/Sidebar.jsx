@@ -31,7 +31,9 @@ const SidebarLink = ({ to, label, Icon }) => (
 );
 
 const Sidebar = () => (
-  <aside className="sticky top-0 hidden h-dvh w-14 shrink-0 flex-col border-r border-line bg-paper md:flex lg:w-[232px]">
+  // h-full, not h-dvh: the shell (MainLayout) pads the notch and home bar, so the
+  // sidebar takes the height inside that padding and its last button stays reachable.
+  <aside className="sticky top-0 hidden h-full w-14 shrink-0 flex-col border-r border-line bg-paper md:flex lg:w-[232px]">
     <div className="flex h-14 items-center justify-between px-4 md:max-lg:justify-center md:max-lg:px-0">
       <span className="inline-flex items-center gap-2" title="Mail Tracker">
         <Postmark size={26} className="shrink-0 text-stamp" />

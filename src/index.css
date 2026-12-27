@@ -97,6 +97,14 @@
      the home-screen app. Pages outside the app shell (landing, login, privacy…) pad back
      out here; the shell pads itself (pad-safe-shell). env() is 0 without a notch, so
      desktop and ordinary browser tabs don't move. */
+  /* Inside the app shell the page itself never scrolls, so a pull that reaches the root
+     (on the header, the tab bar, or past the end of a dialog's list) would only trigger
+     pull-to-refresh and reload the app mid-task. Pages outside the shell are documents
+     and keep it. */
+  html:has([data-app-shell]) {
+    overscroll-behavior: none;
+  }
+
   body:not(:has([data-app-shell])) {
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
       env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
@@ -109,10 +117,15 @@
     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
-/* MainLayout: top and sides only; TabBar pads the home bar (bottom) itself. */
+/* MainLayout: top and sides; below md the TabBar pads the home bar (bottom) itself.
+   From md (a phone in landscape gets the sidebar layout) nothing else does, so the shell
+   pads the bottom too and the sidebar's last button stays clear of the home bar. */
 @utility pad-safe-shell {
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
     env(safe-area-inset-left, 0px);
+  @media (width >= 48rem) {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
 
 @utility label-caps {
