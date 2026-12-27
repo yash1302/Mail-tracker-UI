@@ -14,6 +14,7 @@ import ProtectedRoute from "./utils/ProtectedRoute.jsx";
 import LandingPage from "./pages/LandingPage.jsx";
 import PrivacyPolicy from "./pages/PrivacyPolicyPage.jsx";
 import TermsOfService from "./pages/TermsOfServicePage.jsx";
+import Support from "./pages/SupportPage.jsx";
 import OAuthSuccess from "./utils/OAuthSuccess.jsx";
 import { isAppLike } from "./utils/appLike.js";
 
@@ -48,22 +49,10 @@ export const router = createBrowserRouter([
       </PublicRoute>
     ),
   },
-  {
-    path: "/privacy",
-    element: (
-      <PublicRoute>
-        <PrivacyPolicy />
-      </PublicRoute>
-    ),
-  },
-  {
-    path: "/terms",
-    element: (
-      <PublicRoute>
-        <TermsOfService />
-      </PublicRoute>
-    ),
-  },
+  // Not in PublicRoute: the Marketplace links here, so these must also open when signed in.
+  { path: "/privacy", element: <PrivacyPolicy /> },
+  { path: "/terms", element: <TermsOfService /> },
+  { path: "/support", element: <Support /> },
   {
     path: "/oauth-success",
     element: <OAuthSuccess />,
