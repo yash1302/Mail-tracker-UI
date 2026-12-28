@@ -217,7 +217,7 @@ const LandingPage = () => {
 
         <section className="border-t border-line py-14 md:py-20">
           <p className="label-caps">The life of one application</p>
-          <div className="mt-8">
+          <div className="mt-8 md:mt-4">
             <ApplicationTimeline />
           </div>
         </section>

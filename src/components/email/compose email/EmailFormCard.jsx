@@ -32,6 +32,7 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import isEmail from "validator/lib/isEmail";
 import { useBlocker } from "react-router-dom";
+import { refreshSentRecipients } from "../../../hooks/useRecipientSuggestions.js";
 import usePersonalization from "../../../hooks/usePersonalization.js";
 import PersonalizationPanel from "../../personalize/PersonalizationPanel.jsx";
 import VariablePicker from "../../personalize/VariablePicker.jsx";
@@ -216,6 +217,8 @@ const EmailFormCard = ({
   const removeBCCRecipient = (r) =>
     setBCCRecipients((rs) => rs.filter((x) => x !== r));
 
+  const usedEmails = [...recipients, ...ccRecipients, ...bccRecipients];
+
   const addFiles = (files) => {
     const nf = Array.from(files).filter(
       (f) => !attachments.find((a) => a.name === f.name && a.size === f.size),
@@ -230,6 +233,7 @@ const EmailFormCard = ({
       name: f.filename,
       size: f.size,
       mimeType: f.mimeType,
+      url: f.url,
     }));
     setAttachments(nf);
   };
@@ -319,6 +323,7 @@ const EmailFormCard = ({
       } else {
         formData.append("userId", accounts?.[0]?.id);
         const result = await sendEmail(formData);
+        refreshSentRecipients();
         const data = result?.data;
         if (data?.personalized) {
           const hasProblems =
@@ -542,6 +547,7 @@ const EmailFormCard = ({
             setRecipientInput={setRecipientInput}
             handleRecipientKey={handleRecipientKey}
             onCommit={commitRecipients}
+            usedEmails={usedEmails}
           />
           <button
             type="button"
@@ -568,6 +574,7 @@ const EmailFormCard = ({
               setRecipientInput={setCCRecipientInput}
               handleRecipientKey={handleCCRecipientKey}
               onCommit={commitCCRecipients}
+              usedEmails={usedEmails}
             />
             <RecipientInput
               label="BCC"
@@ -580,6 +587,7 @@ const EmailFormCard = ({
               setRecipientInput={setBCCRecipientInput}
               handleRecipientKey={handleBCCRecipientKey}
               onCommit={commitBCCRecipients}
+              usedEmails={usedEmails}
             />
           </div>
         )}
